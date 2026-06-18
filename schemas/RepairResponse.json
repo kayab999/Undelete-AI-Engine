@@ -1,0 +1,46 @@
+{
+  "description": "Response from AI repair.",
+  "properties": {
+    "success": {
+      "title": "Success",
+      "type": "boolean"
+    },
+    "message": {
+      "maxLength": 4096,
+      "title": "Message",
+      "type": "string"
+    },
+    "score": {
+      "anyOf": [
+        {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Score"
+    },
+    "output_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Output Path"
+    }
+  },
+  "required": [
+    "success",
+    "message"
+  ],
+  "title": "RepairResponse",
+  "type": "object"
+}

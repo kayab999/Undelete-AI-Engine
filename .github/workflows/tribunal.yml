@@ -1,0 +1,123 @@
+name: Tribunal — Blast Radius Validation
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Ruff Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install ruff
+        run: python -m pip install --upgrade pip ruff
+      - name: Run ruff
+        run: ruff check src/ tests/
+
+  core-tests:
+    name: Core Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run core tests
+        run: python -m pytest tests/ --ignore=tests/destructive --tb=short -q
+
+  sovereign-controls:
+    name: Sovereign Controls (IPC + Pydantic + Arena Reset)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Frame-Length IPC validation
+        run: python -m pytest tests/test_sovereign_controls.py::TestFrameLengthIPC -v
+      - name: Pydantic contracts validation
+        run: python -m pytest tests/test_sovereign_controls.py::TestPydanticContracts -v
+      - name: Arena Reset validation
+        run: python -m pytest tests/test_sovereign_controls.py::TestArenaReset -v
+
+  destructive-tests:
+    name: Destructive Tests (SIGKILL + Blast Radius)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install psutil
+      - name: Pipeline resilience tests
+        run: python -m pytest tests/test_pipeline_resilience.py -v --tb=short
+      - name: Blast radius test (SIGKILL)
+        run: python -m pytest tests/destructive/test_pipeline_blast_radius.py -v --tb=short
+
+  security:
+    name: Security Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Whitelist security tests
+        run: python -m pytest tests/test_error_handling.py -v -k "whitelist or path_traversal" --tb=short
+      - name: Lock mechanism tests
+        run: python -m pytest tests/test_error_handling.py -v -k "lock" --tb=short
+
+  pydantic-export:
+    name: Pydantic Schema Export Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Validate Pydantic models generate JSON Schema
+        run: |
+          python -c "
+          from src.models.ipc_contracts import (
+              WorkerStatus, BatchResult, ScanRequest,
+              RepairRequest, RepairResponse, PipelineConfig
+          )
+          for model in [WorkerStatus, BatchResult, ScanRequest,
+                        RepairRequest, RepairResponse, PipelineConfig]:
+              schema = model.model_json_schema()
+              assert 'properties' in schema, f'{model.__name__} has no properties'
+              print(f'  ✓ {model.__name__}: {len(schema[\"properties\"])} fields')
+          print('All Pydantic schemas valid.')
+          "

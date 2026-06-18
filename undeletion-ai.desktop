@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Undeletion AI
+Comment=AI-Powered Forensic Undeletion Engine
+Exec=/home/carlos/undeletion/.venv/bin/python3 /home/carlos/undeletion/src/cli.py gui-desktop
+Icon=/home/carlos/undeletion/src/gui/assets/icons/undeletion-icon.png
+Terminal=false
+Type=Application
+Categories=Utility;DataRecovery;
+Keywords=recovery;forensic;ai;undelete;
+StartupNotify=true

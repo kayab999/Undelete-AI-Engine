@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Build & distribution
+build/
+dist/
+*.spec.bak
+
+# Runtime artifacts
+logs/
+recovered_files/
+stress_out/
+scratch/
+*.img
+!data/test_disks/test_disk.img
+
+# Models & datasets (large binaries)
+models/*.pth
+models/*.gguf
+data/processed/
+
+# IDE & OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Secrets
+.env
+.env.*

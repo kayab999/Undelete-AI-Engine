@@ -1,0 +1,21 @@
+{
+  "description": "Request for AI header repair.",
+  "properties": {
+    "file_path": {
+      "minLength": 1,
+      "title": "File Path",
+      "type": "string"
+    },
+    "file_type": {
+      "pattern": "^(jpeg|png|text|zip|docx|mp4)$",
+      "title": "File Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "file_path",
+    "file_type"
+  ],
+  "title": "RepairRequest",
+  "type": "object"
+}

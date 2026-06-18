@@ -1,0 +1,26 @@
+{
+  "description": "Request to start a scan.",
+  "properties": {
+    "image_path": {
+      "minLength": 1,
+      "title": "Image Path",
+      "type": "string"
+    },
+    "output_dir": {
+      "minLength": 1,
+      "title": "Output Dir",
+      "type": "string"
+    },
+    "use_genetic": {
+      "default": false,
+      "title": "Use Genetic",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "image_path",
+    "output_dir"
+  ],
+  "title": "ScanRequest",
+  "type": "object"
+}

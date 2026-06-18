@@ -1,0 +1,27 @@
+{
+  "description": "Configuration for the processing pipeline.",
+  "properties": {
+    "num_workers": {
+      "default": 1,
+      "maximum": 8,
+      "minimum": 1,
+      "title": "Num Workers",
+      "type": "integer"
+    },
+    "chunk_size": {
+      "default": 1024,
+      "maximum": 65536,
+      "minimum": 256,
+      "title": "Chunk Size",
+      "type": "integer"
+    },
+    "max_ram_mb_per_worker": {
+      "default": 256,
+      "minimum": 64,
+      "title": "Max Ram Mb Per Worker",
+      "type": "integer"
+    }
+  },
+  "title": "PipelineConfig",
+  "type": "object"
+}

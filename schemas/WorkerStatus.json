@@ -1,0 +1,27 @@
+{
+  "description": "Status message from worker to main process.",
+  "properties": {
+    "level": {
+      "pattern": "^(FATAL|WARNING|INFO)$",
+      "title": "Level",
+      "type": "string"
+    },
+    "message": {
+      "maxLength": 4096,
+      "title": "Message",
+      "type": "string"
+    },
+    "worker_pid": {
+      "minimum": 0,
+      "title": "Worker Pid",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "level",
+    "message",
+    "worker_pid"
+  ],
+  "title": "WorkerStatus",
+  "type": "object"
+}

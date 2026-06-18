@@ -1,0 +1,22 @@
+# Core
+torch>=2.0.0
+torchvision>=0.15.0
+numpy>=1.24.0
+tqdm>=4.65.0
+matplotlib>=3.7.0
+scikit-learn>=1.2.0
+Pillow>=9.5.0
+rich>=13.3.0
+typer>=0.9.0
+python-magic>=0.4.27
+pydantic>=2.0.0
+
+# MCP Server
+fastmcp>=0.1.0
+
+# Optional: AI Repair (Local LLM)
+llama-cpp-python>=0.2.0
+
+# Optional: AI Repair (Cloud)
+openai>=1.0.0
+PySide6>=6.6.0

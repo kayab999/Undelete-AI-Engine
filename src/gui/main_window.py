@@ -1,0 +1,300 @@
+"""
+Main Window for Undeletion AI Engine GUI.
+"""
+
+import sys
+import os
+import subprocess
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import (
+    QApplication, QMainWindow, QWidget, QHBoxLayout, QStackedWidget, QMessageBox
+)
+
+from src.gui.theme import apply_dark_theme
+from src.gui.widgets.sidebar import Sidebar
+from src.gui.pages.dashboard import DashboardPage
+from src.gui.pages.new_scan import NewScanPage
+from src.gui.pages.scan_progress import ScanProgressPage
+from src.gui.pages.results import ResultsPage
+from src.gui.pages.settings import SettingsPage
+from src.gui.bridge import ScanWorker
+from src.gui.dialogs import MarkdownDialog
+from src.services.manager import UndeletionManager
+from src.utils.logger import logger
+from PySide6.QtWidgets import QMenu, QSystemTrayIcon
+from PySide6.QtGui import QAction
+
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Undeletion AI Engine")
+        self.resize(1100, 700)
+        
+        # Setup Menu Bar
+        self._setup_menu()
+        
+        # Load Application Icon
+        icon_path = os.path.join(os.path.dirname(__file__), "assets", "icons", "undeletion-icon.png")
+        self.tray_icon = None
+        if os.path.exists(icon_path):
+            self.setWindowIcon(QIcon(icon_path))
+            
+            if QSystemTrayIcon.isSystemTrayAvailable():
+                self.tray_icon = QSystemTrayIcon(self)
+                self.tray_icon.setIcon(QIcon(icon_path))
+                self.tray_icon.setToolTip("Undeletion AI Engine")
+                
+                # Tray Context Menu
+                self.tray_menu = QMenu()
+                show_action = QAction("Show Dashboard", self)
+                show_action.triggered.connect(self.show_and_raise)
+                self.tray_menu.addAction(show_action)
+                
+                self.tray_menu.addSeparator()
+                
+                quit_action = QAction("Exit Application", self)
+                quit_action.triggered.connect(self._force_quit)
+                self.tray_menu.addAction(quit_action)
+                
+                self.tray_icon.setContextMenu(self.tray_menu)
+                self.tray_icon.activated.connect(self._tray_activated)
+                self.tray_icon.show()
+                logger.debug("System tray icon initialized with context menu.")
+            else:
+                logger.warning("System tray is not available on this system.")
+        
+        # Central widget and main layout
+        central = QWidget()
+        self.setCentralWidget(central)
+        main_layout = QHBoxLayout(central)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
+        
+        # Sidebar
+        self.sidebar = Sidebar()
+        self.sidebar.page_changed.connect(self._change_page)
+        main_layout.addWidget(self.sidebar)
+        
+        # Stacked Pages
+        self.stack = QStackedWidget()
+        main_layout.addWidget(self.stack, 1)
+        
+        # Initialize Pages
+        self.page_dashboard = DashboardPage()
+        self.page_new_scan = NewScanPage()
+        self.page_scan_progress = ScanProgressPage()
+        self.page_results = ResultsPage()
+        self.page_settings = SettingsPage()
+        
+        self.stack.addWidget(self.page_dashboard)
+        self.stack.addWidget(self.page_new_scan)
+        self.stack.addWidget(self.page_scan_progress)
+        self.stack.addWidget(self.page_results)
+        self.stack.addWidget(self.page_settings)
+        
+        # Connections
+        self.page_dashboard.btn_start.clicked.connect(lambda: self.sidebar.set_active_page(1))
+        self.page_new_scan.scan_requested.connect(self._start_scan)
+        self.page_scan_progress.btn_cancel.clicked.connect(self._cancel_scan)
+        self.page_scan_progress.btn_pause.toggled.connect(self._toggle_pause)
+        self.page_results.btn_open.clicked.connect(self._open_output_dir)
+        
+        # Worker state
+        self.worker = None
+        self.output_dir = ""
+        
+        # Set initial page
+        self.sidebar.set_active_page(0)
+
+    def _setup_menu(self):
+        """Build the menu bar."""
+        menubar = self.menuBar()
+        
+        # Help Menu
+        help_menu = menubar.addMenu("&Help")
+        
+        about_act = help_menu.addAction("About Undeletion AI Engine...")
+        about_act.triggered.connect(self._show_about)
+        
+        manual_act = help_menu.addAction("User Technical Manual...")
+        manual_act.triggered.connect(self._show_manual)
+
+    def _show_about(self):
+        """Show the About dialog rendering README.md."""
+        readme_path = os.path.join(os.path.dirname(__file__), "..", "..", "README.md")
+        dlg = MarkdownDialog("About Undeletion AI Engine", readme_path, self)
+        dlg.exec()
+
+    def _show_manual(self):
+        """Show the User Manual dialog rendering USER_MANUAL.md."""
+        manual_path = os.path.join(os.path.dirname(__file__), "..", "..", "USER_MANUAL.md")
+        dlg = MarkdownDialog("User Technical Manual", manual_path, self)
+        dlg.exec()
+
+    def _change_page(self, index: int):
+        self.stack.setCurrentIndex(index)
+
+    def _start_scan(self, image_path: str, output_dir: str):
+        self.output_dir = output_dir
+        
+        try:
+            manager = UndeletionManager()
+        except Exception as e:
+            QMessageBox.critical(self, "Initialization Error", f"Failed to initialize Manager:\n{e}")
+            return
+            
+        self.worker = ScanWorker(manager, image_path, output_dir)
+        self.worker.started_scan.connect(self._on_scan_started)
+        self.worker.progress_update.connect(self.page_scan_progress.update_progress)
+        self.worker.scan_completed.connect(self._on_scan_completed)
+        self.worker.scan_error.connect(self._on_scan_error)
+        self.worker.finished.connect(self._on_worker_finished)
+        
+        self.worker.start()
+        self.sidebar.set_active_page(2)
+
+    def _on_scan_started(self, total_blocks: int):
+        self.page_scan_progress.reset_for_scan(total_blocks)
+
+    def _on_scan_completed(self, results: list):
+        self.page_results.load_results(results)
+        self.sidebar.set_active_page(3)
+        self.page_dashboard.stat_success.set_value(f"{len(results)}")
+        self.worker = None
+
+    def _on_scan_error(self, err: str):
+        QMessageBox.critical(self, "Scan Error", f"An error occurred during recovery:\n{err}")
+        self.sidebar.set_active_page(1)
+        self.worker = None
+
+    def _on_worker_finished(self):
+        """Handle worker thread termination — detects unexpected crashes."""
+        if self.worker is None:
+            return
+        if self.worker.isRunning():
+            return
+        if self.worker.is_cancelled:
+            return
+        if not self.page_scan_progress.progress.value():
+            return
+        
+        last = self.worker.get_last_progress()
+        if last and last[0] > 0:
+            logger.warning(f"ScanWorker terminated unexpectedly at block {last[0]}. Reconciling state.")
+            self.page_results.load_results([])
+            self.sidebar.set_active_page(3)
+        self.worker = None
+
+    def _cancel_scan(self):
+        reply = QMessageBox.question(self, "Cancel Recovery", "Are you sure you want to cancel the recovery process?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if reply == QMessageBox.StandardButton.Yes and self.worker:
+            self.worker.cancel()
+            self.worker.wait(5000)
+            if self.worker.isRunning():
+                self.worker.terminate()
+                self.worker.wait(1000)
+            self.worker = None
+            self.sidebar.set_active_page(1)
+
+    def _toggle_pause(self, checked: bool):
+        if self.worker:
+            if checked:
+                self.worker.pause()
+                self.page_scan_progress.btn_pause.setText("Resume")
+            else:
+                self.worker.resume()
+                self.page_scan_progress.btn_pause.setText("Pause")
+
+    def _open_output_dir(self):
+        if os.path.exists(self.output_dir):
+            if sys.platform == "win32":
+                os.startfile(self.output_dir)
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", self.output_dir])
+            else:
+                subprocess.Popen(["xdg-open", self.output_dir])
+
+    def show_and_raise(self):
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def _tray_activated(self, reason):
+        if self.tray_icon and reason == QSystemTrayIcon.ActivationReason.Trigger:
+            self.show_and_raise()
+
+    def _force_quit(self):
+        logger.info("Forced quit from tray menu.")
+        self._force_cancel_and_exit()
+        QApplication.quit()
+
+    def _force_cancel_and_exit(self):
+        """Cancel scan without confirmation dialog. Used by closeEvent and tray exit."""
+        if self.worker:
+            logger.info("Force cancelling active scan for exit.")
+            self.worker.cancel()
+            self.worker.wait(5000)
+            if self.worker.isRunning():
+                self.worker.terminate()
+                self.worker.wait(1000)
+            self.worker = None
+
+    def closeEvent(self, event):
+        """Override close event to minimize to tray if a scan is active."""
+        if self.worker and self.worker.isRunning():
+            if self.tray_icon and QSystemTrayIcon.isSystemTrayAvailable():
+                reply = QMessageBox.question(
+                    self, "Scan in Progress",
+                    "A recovery scan is currently running.\n\nDo you want to minimize to the system tray? (Selecting 'No' will terminate the scan and exit)",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No | QMessageBox.StandardButton.Cancel
+                )
+                
+                if reply == QMessageBox.StandardButton.Yes:
+                    self.hide()
+                    self.tray_icon.showMessage(
+                        "Undeletion AI",
+                        "Scanning is continuing in the background.",
+                        QSystemTrayIcon.MessageIcon.Information, 2000
+                    )
+                    event.ignore()
+                    logger.info("Window hidden, scan continues in background.")
+                elif reply == QMessageBox.StandardButton.No:
+                    logger.info("Exiting application during active scan.")
+                    self._force_cancel_and_exit()
+                    event.accept()
+                else:
+                    event.ignore()
+            else:
+                reply = QMessageBox.question(
+                    self, "Scan in Progress",
+                    "A recovery scan is currently running. Exiting now will terminate the scan.\n\nAre you sure you want to exit?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                )
+                if reply == QMessageBox.StandardButton.Yes:
+                    logger.info("Exiting application during active scan (no tray).")
+                    self._force_cancel_and_exit()
+                    event.accept()
+                else:
+                    event.ignore()
+        else:
+            logger.info("Standard application exit.")
+            event.accept()
+
+def launch():
+    app = QApplication(sys.argv)
+    
+    # Apply theme early
+    apply_dark_theme(app)
+    
+    window = MainWindow()
+    
+    # Ensure application quits when window is closed IF tray is not used
+    if not window.tray_icon or not QSystemTrayIcon.isSystemTrayAvailable():
+        app.setQuitOnLastWindowClosed(True)
+    else:
+        app.setQuitOnLastWindowClosed(False)
+    window.show()
+    sys.exit(app.exec())
+
+if __name__ == "__main__":
+    launch()
