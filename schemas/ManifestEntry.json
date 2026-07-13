@@ -1,0 +1,88 @@
+{
+  "$defs": {
+    "CorruptRegion": {
+      "description": "A damaged byte region within a file.",
+      "properties": {
+        "offset": {
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "length": {
+          "minimum": 0,
+          "title": "Length",
+          "type": "integer"
+        },
+        "region_type": {
+          "pattern": "^(header|truncated|structure|marker)$",
+          "title": "Region Type",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 512,
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "offset",
+        "length",
+        "region_type",
+        "description"
+      ],
+      "title": "CorruptRegion",
+      "type": "object"
+    }
+  },
+  "description": "Diagnostics for one corrupted file.",
+  "properties": {
+    "source_path": {
+      "title": "Source Path",
+      "type": "string"
+    },
+    "file_type": {
+      "title": "File Type",
+      "type": "string"
+    },
+    "integrity": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Integrity",
+      "type": "number"
+    },
+    "size_bytes": {
+      "minimum": 0,
+      "title": "Size Bytes",
+      "type": "integer"
+    },
+    "corrupt_regions": {
+      "items": {
+        "$ref": "#/$defs/CorruptRegion"
+      },
+      "title": "Corrupt Regions",
+      "type": "array"
+    },
+    "damage_hints": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Damage Hints",
+      "type": "array"
+    },
+    "repair_attempts": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Repair Attempts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "source_path",
+    "file_type",
+    "integrity",
+    "size_bytes"
+  ],
+  "title": "ManifestEntry",
+  "type": "object"
+}

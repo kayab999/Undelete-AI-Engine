@@ -49,7 +49,8 @@ def test_recovery_from_corrupted_disk(test_env):
     # Even in degraded mode, it should find 'something' if it uses magic bytes,
     # but since we wiped the header, magic bytes might fail.
     # However, this test verifies the pipeline doesn't CRASH.
-    assert isinstance(results, list)
+    from src.models.ipc_contracts import RecoverResponse
+    assert isinstance(results, RecoverResponse)
     
     # Clean up
     if os.path.exists(img_path):

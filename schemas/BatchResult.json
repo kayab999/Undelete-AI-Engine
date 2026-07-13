@@ -1,5 +1,5 @@
 {
-  "description": "Batch of block results from a worker.",
+  "description": "Batch of block results from a worker.\n\nResults tuple: (block_index, label, base64_data_or_null)\nData remains base64-encoded for orjson IPC round-trips.",
   "properties": {
     "results": {
       "items": {
@@ -15,7 +15,6 @@
           {
             "anyOf": [
               {
-                "format": "binary",
                 "type": "string"
               },
               {

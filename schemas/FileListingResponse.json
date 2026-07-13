@@ -1,0 +1,87 @@
+{
+  "$defs": {
+    "FileListingEntry": {
+      "description": "One file in a recovery output directory.",
+      "properties": {
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "bucket": {
+          "title": "Bucket",
+          "type": "string"
+        },
+        "file_type": {
+          "default": "",
+          "title": "File Type",
+          "type": "string"
+        },
+        "integrity": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Integrity",
+          "type": "number"
+        }
+      },
+      "required": [
+        "filename",
+        "path",
+        "bucket"
+      ],
+      "title": "FileListingEntry",
+      "type": "object"
+    }
+  },
+  "description": "Directory listing with integrity metadata.",
+  "properties": {
+    "output_dir": {
+      "title": "Output Dir",
+      "type": "string"
+    },
+    "healthy": {
+      "items": {
+        "$ref": "#/$defs/FileListingEntry"
+      },
+      "title": "Healthy",
+      "type": "array"
+    },
+    "corrupted": {
+      "items": {
+        "$ref": "#/$defs/FileListingEntry"
+      },
+      "title": "Corrupted",
+      "type": "array"
+    },
+    "unrecoverable": {
+      "items": {
+        "$ref": "#/$defs/FileListingEntry"
+      },
+      "title": "Unrecoverable",
+      "type": "array"
+    },
+    "resurrected": {
+      "items": {
+        "$ref": "#/$defs/FileListingEntry"
+      },
+      "title": "Resurrected",
+      "type": "array"
+    },
+    "still_broken": {
+      "items": {
+        "$ref": "#/$defs/FileListingEntry"
+      },
+      "title": "Still Broken",
+      "type": "array"
+    }
+  },
+  "required": [
+    "output_dir"
+  ],
+  "title": "FileListingResponse",
+  "type": "object"
+}

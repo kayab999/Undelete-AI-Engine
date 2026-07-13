@@ -1,0 +1,38 @@
+{
+  "description": "Work batch sent from main process to worker via orjson IPC.",
+  "properties": {
+    "chunk_id": {
+      "minimum": 0,
+      "title": "Chunk Id",
+      "type": "integer"
+    },
+    "blocks": {
+      "items": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "type": "array"
+      },
+      "maxItems": 10000,
+      "title": "Blocks",
+      "type": "array"
+    },
+    "shutdown": {
+      "default": false,
+      "title": "Shutdown",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "chunk_id"
+  ],
+  "title": "InputBatch",
+  "type": "object"
+}

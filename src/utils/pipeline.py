@@ -1,21 +1,45 @@
 import multiprocessing as mp
 import os
 import numpy as np
+import base64
+import queue
 from src.utils.disk_ops import DiskImageReader
 from src.utils.triage import TriageFilter
 from src.models.fragment_classifier import FragmentClassifier
-from src.models.ipc_contracts import BatchResult, WorkerStatus
+from src.models.ipc_contracts import BatchResult, WorkerStatus, InputBatch
 from src.utils.logger import logger
 from src.utils.ipc import SafeSender, SafeReceiver, HeartbeatMonitor
 import torch
 import time
 
 ARENA_RESET_INTERVAL = 10_000
-HEARTBEAT_INTERVAL = 5
+HEARTBEAT_INTERVAL = int(os.getenv("UNDELETE_HEARTBEAT_INTERVAL_SEC", "5"))
+WORKER_IDLE_TIMEOUT = int(os.getenv("UNDELETE_WORKER_IDLE_SEC", "30"))
+INPUT_POLL_INTERVAL = float(os.getenv("UNDELETE_INPUT_POLL_SEC", "1"))
 
 
-def worker_process(input_queue, output_queue, status_queue, heartbeat_queue,
-                   classifier_path, worker_id, max_iterations=ARENA_RESET_INTERVAL):
+class ScanIncompleteError(RuntimeError):
+    """Raised when the pipeline cannot guarantee forensic scan completeness."""
+
+
+def _worker_mem_limit_bytes() -> int:
+    mb = int(os.getenv("UNDELETE_WORKER_MEM_LIMIT_MB", "8192"))
+    return mb * 1024 * 1024
+
+
+def _worker_cpu_limit_seconds() -> int:
+    return int(os.getenv("UNDELETE_WORKER_CPU_SEC", "1800"))
+
+
+def worker_process(
+    input_queue,
+    output_queue,
+    status_queue,
+    heartbeat_queue,
+    classifier_path,
+    worker_id,
+    max_iterations=ARENA_RESET_INTERVAL,
+):
     """
     Ephemeral worker that processes blocks in batches.
     Exits after max_iterations to force Arena Reset (memory cleanup via process death).
@@ -24,40 +48,46 @@ def worker_process(input_queue, output_queue, status_queue, heartbeat_queue,
     """
     import signal
     import gc
+    import resource
+
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+
+    mem_limit = _worker_mem_limit_bytes()
+    cpu_limit = _worker_cpu_limit_seconds()
+    resource.setrlimit(resource.RLIMIT_AS, (mem_limit, mem_limit))
+    resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit, cpu_limit))
 
     pid = os.getpid()
     model = None
     device = None
     triage_filter = None
+    safe_in = SafeReceiver(input_queue)
     safe_out = SafeSender(output_queue)
     safe_status = SafeSender(status_queue)
     safe_heartbeat = SafeSender(heartbeat_queue)
     iterations = 0
     last_heartbeat = time.time()
 
-    def send_heartbeat():
+    def send_heartbeat(force: bool = False):
         nonlocal last_heartbeat
         now = time.time()
-        if now - last_heartbeat >= HEARTBEAT_INTERVAL:
+        if force or (now - last_heartbeat >= HEARTBEAT_INTERVAL):
             hb = WorkerStatus(level="INFO", message="alive", worker_pid=pid)
             safe_heartbeat.send(hb.model_dump())
             last_heartbeat = now
 
     def send_status(level, msg):
-        status = WorkerStatus(level=level, message=msg, worker_pid=pid)
+        status = WorkerStatus(level=level, message=str(msg)[:4096], worker_pid=pid)
         safe_status.send(status.model_dump())
 
     try:
         triage_filter = TriageFilter()
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        
+
         if os.path.exists(classifier_path):
             try:
                 model = FragmentClassifier()
-                model.load_state_dict(
-                    torch.load(classifier_path, map_location=device, weights_only=True)
-                )
+                model.load_state_dict(torch.load(classifier_path, map_location=device, weights_only=True))
                 model.to(device)
                 model.eval()
                 logger.debug(f"Worker {pid} (id={worker_id}) initialized on {device}")
@@ -73,24 +103,38 @@ def worker_process(input_queue, output_queue, status_queue, heartbeat_queue,
         return
 
     try:
+        # Immediate liveness signal so monitors/tests do not race HEARTBEAT_INTERVAL.
+        send_heartbeat(force=True)
         idle_start = time.time()
         while iterations < max_iterations:
             send_heartbeat()
 
             try:
-                batch = input_queue.get(timeout=5)
-                if batch is None:
-                    break
+                raw = safe_in.recv_timeout(INPUT_POLL_INTERVAL)
+                if raw is None:
+                    if time.time() - idle_start > WORKER_IDLE_TIMEOUT:
+                        logger.warning(f"Worker {pid} idle for {WORKER_IDLE_TIMEOUT}s. Exiting.")
+                        break
+                    continue
                 idle_start = time.time()
-            except Exception:
-                if time.time() - idle_start > 30:
-                    logger.warning(f"Worker {pid} idle for 30s. Exiting.")
+            except (ValueError, queue.Empty):
+                if time.time() - idle_start > WORKER_IDLE_TIMEOUT:
+                    logger.warning(f"Worker {pid} idle for {WORKER_IDLE_TIMEOUT}s. Exiting.")
                     break
                 continue
 
             try:
-                indices = [item[0] for item in batch]
-                blocks = [item[1] for item in batch]
+                work = InputBatch.model_validate(raw)
+            except Exception as e:
+                send_status("FATAL", f"Invalid input batch: {e}")
+                break
+
+            if work.shutdown:
+                break
+
+            try:
+                indices = [item[0] for item in work.blocks]
+                blocks = [base64.b64decode(item[1]) for item in work.blocks]
 
                 results = []
                 interesting_blocks = []
@@ -103,22 +147,29 @@ def worker_process(input_queue, output_queue, status_queue, heartbeat_queue,
                     else:
                         results.append((indices[i], -1, None))
 
-                if interesting_blocks and model is not None:
-                    np_batch = np.array([np.frombuffer(b, dtype=np.uint8) for b in interesting_blocks])
-                    tensors = torch.from_numpy(np_batch).to(device)
+                if interesting_blocks:
+                    from src.utils.heuristic_classifier import detect_label, refine_label
 
-                    with torch.no_grad():
-                        outputs = model(tensors)
-                        _, predicted = torch.max(outputs, 1)
-                        labels = predicted.cpu().numpy()
+                    if model is not None:
+                        np_batch = np.array([np.frombuffer(b, dtype=np.uint8) for b in interesting_blocks])
+                        tensors = torch.from_numpy(np_batch).to(device)
 
-                    del tensors, outputs, np_batch
-                    for i, label in enumerate(labels):
-                        results.append((interesting_indices[i], label, interesting_blocks[i]))
-                    del labels
-                elif interesting_blocks:
-                    for i in range(len(interesting_blocks)):
-                        results.append((interesting_indices[i], 0, interesting_blocks[i]))
+                        with torch.no_grad():
+                            outputs = model(tensors)
+                            _, predicted = torch.max(outputs, 1)
+                            labels = predicted.cpu().numpy()
+
+                        del tensors, outputs, np_batch
+                        for i, cnn_label in enumerate(labels):
+                            label = refine_label(interesting_blocks[i], int(cnn_label))
+                            b64 = base64.b64encode(interesting_blocks[i]).decode("ascii")
+                            results.append((interesting_indices[i], label, b64))
+                        del labels
+                    else:
+                        for i in range(len(interesting_blocks)):
+                            label = detect_label(interesting_blocks[i])
+                            b64 = base64.b64encode(interesting_blocks[i]).decode("ascii")
+                            results.append((interesting_indices[i], label, b64))
 
                 batch_result = BatchResult(results=results)
                 safe_out.send(batch_result.model_dump())
@@ -132,8 +183,7 @@ def worker_process(input_queue, output_queue, status_queue, heartbeat_queue,
                 break
 
         if iterations >= max_iterations:
-            logger.info(f"Worker {pid} reached {max_iterations} iterations. "
-                       f"Arena Reset: exiting for clean respawn.")
+            logger.info(f"Worker {pid} reached {max_iterations} iterations. Arena Reset: exiting for clean respawn.")
     finally:
         if model is not None:
             model.cpu()
@@ -156,24 +206,24 @@ class ProcessingPipeline:
         self.image_path = image_path
         self.classifier_path = classifier_path
         self._mp_ctx = mp.get_context("spawn")
-        
+
         requested = int(os.getenv("UNDELETE_WORKERS", num_workers or max(1, mp.cpu_count() - 1)))
         self.num_workers = min(requested, self.MAX_WORKERS)
-        
+
         if requested > self.MAX_WORKERS:
             logger.warning(f"Pipeline: Requested {requested} workers, capping at {self.MAX_WORKERS}.")
-        
+
         self._check_available_ram()
-        
+
         self.chunk_size = chunk_size
         self.input_queue = self._mp_ctx.Queue(maxsize=self.num_workers * 2)
         self.output_queue = self._mp_ctx.Queue()
         self.status_queue = self._mp_ctx.Queue()
         self.heartbeat_queue = self._mp_ctx.Queue()
-        
+
         if not os.path.exists(image_path):
             raise FileNotFoundError(f"Disk image not found: {image_path}")
-        
+
         self.degraded = False
         if not os.path.exists(classifier_path):
             logger.warning("Pipeline: Classifier not found. Degraded mode.")
@@ -188,9 +238,12 @@ class ProcessingPipeline:
                         avail_mb = avail_kb // 1024
                         per_worker = avail_mb // max(1, self.num_workers)
                         if per_worker < self.MIN_AVAIL_RAM_MB:
+                            reduced = max(1, avail_mb // self.MIN_AVAIL_RAM_MB)
                             logger.warning(
-                                f"Pipeline: Low RAM ({avail_mb}MB, ~{per_worker}MB/worker)."
+                                f"Pipeline: Low RAM ({avail_mb}MB, ~{per_worker}MB/worker). "
+                                f"Reducing workers {self.num_workers} → {reduced}."
                             )
+                            self.num_workers = min(self.num_workers, reduced)
                         return
         except (FileNotFoundError, PermissionError, IndexError):
             pass
@@ -198,34 +251,27 @@ class ProcessingPipeline:
     def _spawn_worker(self, worker_id):
         p = self._mp_ctx.Process(
             target=worker_process,
-            args=(self.input_queue, self.output_queue, self.status_queue,
-                  self.heartbeat_queue, self.classifier_path, worker_id)
+            args=(
+                self.input_queue,
+                self.output_queue,
+                self.status_queue,
+                self.heartbeat_queue,
+                self.classifier_path,
+                worker_id,
+            ),
         )
         p.daemon = True
         p.start()
         return p
 
-    def _respawn_worker(self, dead_pid, workers, worker_ids, monitor):
-        """Replace a dead worker with a fresh one."""
-        idx = None
-        for i, p in enumerate(workers):
-            if p.pid == dead_pid:
-                idx = i
-                break
-        if idx is None:
-            return
-
-        old_worker = workers[idx]
-        if old_worker.is_alive():
-            old_worker.terminate()
-            old_worker.join(timeout=2)
-
-        monitor.remove(dead_pid)
-        worker_id = worker_ids[idx]
-        new_worker = self._spawn_worker(worker_id)
-        workers[idx] = new_worker
-        monitor.register(new_worker.pid)
-        logger.info(f"Pipeline: Respawned worker {worker_id} (old PID {dead_pid} → new PID {new_worker.pid})")
+    def _check_worker_status(self, safe_status):
+        if not safe_status.empty():
+            raw = safe_status.recv()
+            try:
+                status = WorkerStatus.model_validate(raw)
+            except Exception:
+                status = WorkerStatus(level="FATAL", message=str(raw), worker_pid=0)
+            raise RuntimeError(f"[{status.level}] Worker {status.worker_pid}: {status.message}")
 
     def run(self, start_block=0):
         """
@@ -235,6 +281,7 @@ class ProcessingPipeline:
         workers = []
         worker_ids = []
         monitor = HeartbeatMonitor()
+        self._workers = workers
 
         for i in range(self.num_workers):
             p = self._spawn_worker(i)
@@ -242,65 +289,77 @@ class ProcessingPipeline:
             worker_ids.append(i)
             monitor.register(p.pid)
 
+        safe_in = SafeSender(self.input_queue)
         safe_out = SafeReceiver(self.output_queue)
         safe_status = SafeReceiver(self.status_queue)
         safe_heartbeat = SafeReceiver(self.heartbeat_queue)
+        received_batches = 0
+
+        def drain_output():
+            nonlocal received_batches
+            while not safe_out.empty():
+                batch_res = safe_out.recv_nowait()
+                if batch_res:
+                    received_batches += 1
+                    yield from self._yield_validated(batch_res)
 
         try:
             with DiskImageReader(self.image_path) as reader:
                 total = reader.total_blocks
                 sent_chunks = 0
-                received_batches = 0
-                
+
                 for i in range(start_block, total, self.chunk_size):
                     self._drain_heartbeats(safe_heartbeat, monitor)
+                    self._check_worker_status(safe_status)
+
+                    for p in workers:
+                        if not p.is_alive():
+                            raise ScanIncompleteError(
+                                f"SCAN_INCOMPLETE: Worker PID {p.pid} exited (code {p.exitcode}). "
+                                "Forensic integrity cannot be guaranteed."
+                            )
 
                     dead = monitor.get_dead_workers()
-                    for dead_pid in dead:
-                        logger.warning(f"Pipeline: Worker PID {dead_pid} died. Respawning.")
-                        self._respawn_worker(dead_pid, workers, worker_ids, monitor)
-
-                    if not safe_status.empty():
-                        raw = safe_status.recv()
-                        try:
-                            status = WorkerStatus.model_validate(raw)
-                        except Exception:
-                            status = WorkerStatus(level="FATAL", message=str(raw), worker_pid=0)
-                        raise RuntimeError(f"[{status.level}] Worker {status.worker_pid}: {status.message}")
+                    if dead:
+                        raise ScanIncompleteError(
+                            f"SCAN_INCOMPLETE: Worker(s) {dead} died during scan. "
+                            "Forensic integrity cannot be guaranteed."
+                        )
 
                     end = min(i + self.chunk_size, total)
-                    chunk = []
-                    for idx in range(i, end):
-                        chunk.append((idx, reader.read_block(idx)))
-                    
+                    encoded_blocks = [
+                        (idx, base64.b64encode(reader.read_block(idx)).decode("ascii"))
+                        for idx in range(i, end)
+                    ]
+                    work_batch = InputBatch(chunk_id=sent_chunks, blocks=encoded_blocks)
+
                     while self.input_queue.full():
-                        yield from self._drain_output(safe_out)
+                        yield from drain_output()
                         time.sleep(0.01)
-                        
-                    self.input_queue.put(chunk)
+
+                    safe_in.send(work_batch.model_dump())
                     sent_chunks += 1
                     if sent_chunks % 10 == 0:
                         logger.debug(f"Pipeline: Sent {sent_chunks} chunks...")
 
-                    yield from self._drain_output(safe_out)
+                    yield from drain_output()
 
             for _ in range(self.num_workers):
-                self.input_queue.put(None)
-            
-            deadline = time.time() + 10
-            while received_batches < sent_chunks and time.time() < deadline:
-                if not safe_status.empty():
-                    raw = safe_status.recv()
-                    try:
-                        status = WorkerStatus.model_validate(raw)
-                    except Exception:
-                        status = WorkerStatus(level="FATAL", message=str(raw), worker_pid=0)
-                    raise RuntimeError(f"[{status.level}] Worker {status.worker_pid}: {status.message}")
+                safe_in.send(InputBatch(chunk_id=0, blocks=[], shutdown=True).model_dump())
 
+            deadline = time.time() + 30
+            while received_batches < sent_chunks and time.time() < deadline:
+                self._check_worker_status(safe_status)
                 batch_res = safe_out.recv_timeout(1)
                 if batch_res is not None:
                     received_batches += 1
                     yield from self._yield_validated(batch_res)
+
+            if received_batches < sent_chunks:
+                raise ScanIncompleteError(
+                    f"SCAN_INCOMPLETE: Received {received_batches}/{sent_chunks} batches. "
+                    "Scan data may be incomplete."
+                )
 
         finally:
             for p in workers:
@@ -318,16 +377,11 @@ class ProcessingPipeline:
                 except Exception:
                     pass
 
-    def _drain_output(self, safe_out):
-        while not safe_out.empty():
-            batch_res = safe_out.recv_nowait()
-            if batch_res:
-                yield from self._yield_validated(batch_res)
-
     def _yield_validated(self, batch_res):
         try:
             validated = BatchResult.model_validate(batch_res)
-            for res in validated.results:
-                yield res
         except Exception as e:
-            logger.warning(f"Pipeline: Invalid batch result rejected: {e}")
+            raise ScanIncompleteError(f"Invalid batch result rejected: {e}") from e
+        for block_index, label, data_b64 in validated.results:
+            block_bytes = base64.b64decode(data_b64) if data_b64 else None
+            yield (block_index, label, block_bytes)

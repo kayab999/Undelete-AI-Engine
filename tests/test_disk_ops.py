@@ -33,5 +33,5 @@ def test_read_out_of_bounds(temp_disk_image):
             reader.read_block(2)
 
 def test_invalid_path():
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(ValueError, match="does not exist"):
         DiskImageReader("/non/existent/path/to/image.img")

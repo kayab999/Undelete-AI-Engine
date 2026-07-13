@@ -1,0 +1,83 @@
+{
+  "$defs": {
+    "RecoveredFileEntry": {
+      "description": "Single recovered file with triage bucket.",
+      "properties": {
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "integrity": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Integrity",
+          "type": "number"
+        },
+        "bucket": {
+          "pattern": "^(healthy|corrupted|unrecoverable)$",
+          "title": "Bucket",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "filename",
+        "type",
+        "integrity",
+        "bucket",
+        "path"
+      ],
+      "title": "RecoveredFileEntry",
+      "type": "object"
+    }
+  },
+  "description": "Structured response from recover/reassembly phase.",
+  "properties": {
+    "healthy_count": {
+      "minimum": 0,
+      "title": "Healthy Count",
+      "type": "integer"
+    },
+    "corrupted_count": {
+      "minimum": 0,
+      "title": "Corrupted Count",
+      "type": "integer"
+    },
+    "unrecoverable_count": {
+      "minimum": 0,
+      "title": "Unrecoverable Count",
+      "type": "integer"
+    },
+    "output_dir": {
+      "title": "Output Dir",
+      "type": "string"
+    },
+    "manifest_path": {
+      "title": "Manifest Path",
+      "type": "string"
+    },
+    "files": {
+      "items": {
+        "$ref": "#/$defs/RecoveredFileEntry"
+      },
+      "title": "Files",
+      "type": "array"
+    }
+  },
+  "required": [
+    "healthy_count",
+    "corrupted_count",
+    "unrecoverable_count",
+    "output_dir",
+    "manifest_path"
+  ],
+  "title": "RecoverResponse",
+  "type": "object"
+}

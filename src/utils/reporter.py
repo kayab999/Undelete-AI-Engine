@@ -130,12 +130,20 @@ class ForensicReporter:
             }
         }
 
-    def add_finding(self, filename: str, file_type: str, integrity_score: float, size_bytes: int):
+    def add_finding(
+        self,
+        filename: str,
+        file_type: str,
+        integrity_score: float,
+        size_bytes: int,
+        bucket: str = "unknown",
+    ):
         self.data["findings"]["recovered_files"].append({
             "name": filename,
             "type": file_type,
             "integrity": f"{integrity_score:.2%}",
-            "size_bytes": size_bytes
+            "size_bytes": size_bytes,
+            "bucket": bucket,
         })
         self.data["findings"]["total_fragments_found"] += 1
 
@@ -157,10 +165,13 @@ class ForensicReporter:
             f.write(f"- **Recovered Files:** {self.data['findings']['total_fragments_found']}\n")
             f.write(f"- **End Time:** {self.data['session']['end_time']}\n\n")
             f.write("## Recovered Files\n")
-            f.write("| Filename | Type | Integrity | Size |\n")
-            f.write("| --- | --- | --- | --- |\n")
+            f.write("| Filename | Type | Bucket | Integrity | Size |\n")
+            f.write("| --- | --- | --- | --- | --- |\n")
             for f_info in self.data["findings"]["recovered_files"]:
-                f.write(f"| {f_info['name']} | {f_info['type']} | {f_info['integrity']} | {f_info['size_bytes']} |\n")
+                f.write(
+                    f"| {f_info['name']} | {f_info['type']} | {f_info.get('bucket', 'unknown')} "
+                    f"| {f_info['integrity']} | {f_info['size_bytes']} |\n"
+                )
 
 if __name__ == "__main__":
     reporter = ScanReporter(1024)

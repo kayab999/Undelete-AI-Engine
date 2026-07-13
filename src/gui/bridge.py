@@ -5,27 +5,34 @@ Ensures the UI does not freeze during heavy IO or AI tasks.
 
 from PySide6.QtCore import QThread, Signal
 from src.services.manager import UndeletionManager
+from src.models.ipc_contracts import ResurrectBatchRequest
 from src.utils.reporter import (
     MAP_UNMAPPED, MAP_JPEG, MAP_PNG, MAP_TEXT, MAP_DISCARDED,
     _LABEL_TO_BYTE,
 )
 from src.utils.logger import logger
 
+
 class ScanWorker(QThread):
-    """
-    Background thread that runs the actual undeletion scan/recovery.
-    Communicates with the GUI via signals.
-    """
+    """Background thread that runs the actual undeletion scan/recovery."""
+
     started_scan = Signal(int)
     progress_update = Signal(int, bytearray, int, int, int)
-    scan_completed = Signal(list)
+    scan_completed = Signal(object)
     scan_error = Signal(str)
 
-    def __init__(self, manager: UndeletionManager, image_path: str, output_dir: str):
+    def __init__(
+        self,
+        manager: UndeletionManager,
+        image_path: str,
+        output_dir: str,
+        use_genetic: bool = False,
+    ):
         super().__init__()
         self.manager = manager
         self.image_path = image_path
         self.output_dir = output_dir
+        self.use_genetic = use_genetic
         self.is_cancelled = False
         self.is_paused = False
         self._last_progress = (0, bytearray(), 0, 0, 0)
@@ -67,15 +74,16 @@ class ScanWorker(QThread):
             import os
             checkpoint_path = os.path.join(self.output_dir, "scan_checkpoint.json")
 
-            results = self.manager.run_full_recovery(
+            response = self.manager.run_full_recovery(
                 image_path=self.image_path,
                 output_dir=self.output_dir,
                 on_fragment=on_fragment_found,
-                checkpoint_path=checkpoint_path
+                checkpoint_path=checkpoint_path,
+                use_genetic=self.use_genetic,
             )
 
             if not self.is_cancelled:
-                self.scan_completed.emit(results)
+                self.scan_completed.emit(response)
 
         except InterruptedError:
             logger.info("ScanWorker: Scan interrupted by user.")
@@ -89,20 +97,19 @@ class ScanWorker(QThread):
             self._cleanup_models()
 
     def _cleanup_models(self):
-        """Explicitly release PyTorch resources to prevent memory leaks."""
         import gc
-        if hasattr(self, 'manager') and self.manager:
-            if hasattr(self.manager, 'reassembler') and self.manager.reassembler:
+        if hasattr(self, "manager") and self.manager:
+            if hasattr(self.manager, "reassembler") and self.manager.reassembler:
                 reasm = self.manager.reassembler
-                if hasattr(reasm, 'classifier'):
+                if hasattr(reasm, "classifier"):
                     reasm.classifier.cpu()
                     del reasm.classifier
-                if hasattr(reasm, 'sequencer'):
+                if hasattr(reasm, "sequencer"):
                     reasm.sequencer.cpu()
                     del reasm.sequencer
-            if hasattr(self.manager, 'clusterer') and self.manager.clusterer:
+            if hasattr(self.manager, "clusterer") and self.manager.clusterer:
                 clust = self.manager.clusterer
-                if hasattr(clust, 'embedder'):
+                if hasattr(clust, "embedder"):
                     clust.embedder.cpu()
                     del clust.embedder
         gc.collect()
@@ -114,7 +121,6 @@ class ScanWorker(QThread):
             pass
 
     def get_last_progress(self):
-        """Return last emitted progress for state reconciliation."""
         return self._last_progress
 
     def cancel(self):
@@ -125,3 +131,25 @@ class ScanWorker(QThread):
 
     def resume(self):
         self.is_paused = False
+
+
+class ResurrectWorker(QThread):
+    """Background thread for Phase 2 resurrection."""
+
+    resurrect_completed = Signal(object)
+    resurrect_error = Signal(str)
+
+    def __init__(self, manager: UndeletionManager, output_dir: str, rules_only: bool = False):
+        super().__init__()
+        self.manager = manager
+        self.output_dir = output_dir
+        self.rules_only = rules_only
+
+    def run(self):
+        try:
+            req = ResurrectBatchRequest(output_dir=self.output_dir, rules_only=self.rules_only)
+            response = self.manager.resurrect_batch(req)
+            self.resurrect_completed.emit(response)
+        except Exception as e:
+            logger.exception("ResurrectWorker failed.")
+            self.resurrect_error.emit(str(e))

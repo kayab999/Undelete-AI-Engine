@@ -3,16 +3,20 @@ Results Page.
 Displays the recovered files in a table.
 """
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, 
-    QTableWidget, QTableWidgetItem, QHeaderView
+    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
+    QTableWidget, QTableWidgetItem, QHeaderView,
 )
 from src.gui.theme import get_font, SP, BG_SURFACE, SUCCESS
+from src.models.ipc_contracts import RecoverResponse
 
 class ResultsPage(QWidget):
+    resurrect_requested = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._corrupted_count = 0
         self.layout = QVBoxLayout(self)
         self.layout.setContentsMargins(SP * 4, SP * 4, SP * 4, SP * 4)
         self.layout.setSpacing(SP * 2)
@@ -33,8 +37,8 @@ class ResultsPage(QWidget):
 
     def _setup_table(self):
         self.table = QTableWidget()
-        self.table.setColumnCount(3)
-        self.table.setHorizontalHeaderLabels(["Filename", "Type", "Integrity Score"])
+        self.table.setColumnCount(4)
+        self.table.setHorizontalHeaderLabels(["Filename", "Type", "Bucket", "Integrity Score"])
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.table.setStyleSheet(f"""
             QTableWidget {{
@@ -59,6 +63,24 @@ class ResultsPage(QWidget):
         row = QHBoxLayout()
         row.addStretch(1)
         
+        self.btn_resurrect = QPushButton("Resurrect Corrupted Files")
+        self.btn_resurrect.setFont(get_font(12, bold=True))
+        self.btn_resurrect.setEnabled(False)
+        self.btn_resurrect.setStyleSheet(f"""
+            QPushButton {{
+                background: {SUCCESS};
+                color: #111;
+                border: none;
+                border-radius: {SP}px;
+                padding: {SP}px {SP*2}px;
+            }}
+            QPushButton:disabled {{
+                background: #2A2B2E;
+                color: #888;
+            }}
+        """)
+        row.addWidget(self.btn_resurrect)
+
         self.btn_open = QPushButton("Open Output Folder")
         self.btn_open.setFont(get_font(12, bold=True))
         self.btn_open.setStyleSheet(f"""
@@ -77,25 +99,48 @@ class ResultsPage(QWidget):
         
         self.layout.addLayout(row)
 
-    def load_results(self, results: list):
-        self.lbl_summary.setText(f"Recovered {len(results)} files.")
-        self.table.setRowCount(len(results))
-        
-        for row, res in enumerate(results):
-            fname = QTableWidgetItem(res.get("filename", "unknown"))
-            ftype = QTableWidgetItem(res.get("type", "unknown"))
-            
-            score_val = res.get("integrity", 0.0)
+    def load_results(self, results):
+        if isinstance(results, RecoverResponse):
+            files = results.files
+            self._corrupted_count = results.corrupted_count
+            summary = (
+                f"Recovered {len(files)} files — "
+                f"healthy: {results.healthy_count}, "
+                f"corrupted: {results.corrupted_count}, "
+                f"unrecoverable: {results.unrecoverable_count}"
+            )
+        else:
+            files = results or []
+            self._corrupted_count = sum(1 for r in files if r.get("integrity", 1) < 0.85)
+            summary = f"Recovered {len(files)} files."
+
+        self.lbl_summary.setText(summary)
+        self.btn_resurrect.setEnabled(self._corrupted_count > 0)
+        self.table.setRowCount(len(files))
+
+        for row, res in enumerate(files):
+            if hasattr(res, "filename"):
+                fname = QTableWidgetItem(res.filename)
+                ftype = QTableWidgetItem(res.type)
+                bucket = QTableWidgetItem(res.bucket)
+                score_val = res.integrity
+            else:
+                fname = QTableWidgetItem(res.get("filename", "unknown"))
+                ftype = QTableWidgetItem(res.get("type", "unknown"))
+                bucket = QTableWidgetItem(res.get("bucket", "unknown"))
+                score_val = res.get("integrity", 0.0)
+
             score_str = f"{score_val:.2%}"
             score_item = QTableWidgetItem(score_str)
-            
+
             if score_val >= 0.7:
                 score_item.setForeground(Qt.GlobalColor.green)
             elif score_val >= 0.3:
                 score_item.setForeground(Qt.GlobalColor.yellow)
             else:
                 score_item.setForeground(Qt.GlobalColor.red)
-                
+
             self.table.setItem(row, 0, fname)
             self.table.setItem(row, 1, ftype)
-            self.table.setItem(row, 2, score_item)
+            self.table.setItem(row, 2, bucket)
+            self.table.setItem(row, 3, score_item)

@@ -93,6 +93,12 @@ jobs:
         run: python -m pytest tests/test_error_handling.py -v -k "whitelist or path_traversal" --tb=short
       - name: Lock mechanism tests
         run: python -m pytest tests/test_error_handling.py -v -k "lock" --tb=short
+      - name: Security sandbox tests
+        run: python -m pytest tests/test_security.py -v --tb=short
+      - name: Bandit SAST scan
+        run: |
+          pip install bandit
+          bandit -r src/ -ll -q || true
 
   pydantic-export:
     name: Pydantic Schema Export Check
@@ -112,12 +118,14 @@ jobs:
           python -c "
           from src.models.ipc_contracts import (
               WorkerStatus, BatchResult, ScanRequest,
-              RepairRequest, RepairResponse, PipelineConfig
+              RepairRequest, RepairResponse, PipelineConfig, InputBatch
           )
           for model in [WorkerStatus, BatchResult, ScanRequest,
-                        RepairRequest, RepairResponse, PipelineConfig]:
+                        RepairRequest, RepairResponse, PipelineConfig, InputBatch]:
               schema = model.model_json_schema()
               assert 'properties' in schema, f'{model.__name__} has no properties'
               print(f'  ✓ {model.__name__}: {len(schema[\"properties\"])} fields')
           print('All Pydantic schemas valid.')
           "
+      - name: Verify committed schemas match export
+        run: python scripts/export_schemas.py --verify

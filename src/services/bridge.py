@@ -6,16 +6,39 @@ class ModelBackend(ABC):
         pass
 
 class LocalBackend(ModelBackend):
-    def __init__(self, model_path: str):
+    def __init__(self, model_path: str, n_ctx: int = 2048, n_threads: int | None = None):
         try:
             from llama_cpp import Llama
-            self.llm = Llama(model_path=model_path, verbose=False)
+            self.llm = Llama(
+                model_path=model_path,
+                n_ctx=n_ctx,
+                n_threads=n_threads,
+                verbose=False,
+            )
         except ImportError:
             raise ImportError("llama-cpp-python not installed. Run 'pip install llama-cpp-python'")
 
     def complete(self, prompt: str, max_tokens: int = 128) -> str:
-        output = self.llm(prompt, max_tokens=max_tokens, stop=["\n"])
-        return output["choices"][0]["text"].strip()
+        try:
+            output = self.llm.create_chat_completion(
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "You are a forensic data recovery expert. "
+                            "Follow instructions precisely and return only the requested output."
+                        ),
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                max_tokens=max_tokens,
+                temperature=0.1,
+                stop=["\n"],
+            )
+            return output["choices"][0]["message"]["content"].strip()
+        except Exception:
+            output = self.llm(prompt, max_tokens=max_tokens, stop=["\n"])
+            return output["choices"][0]["text"].strip()
 
 class CloudBackend(ModelBackend):
     def __init__(self, api_key: str, model_name: str = "openai/gpt-3.5-turbo"):

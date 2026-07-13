@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 from src.gui.theme import get_font, SP, ACCENT, ACCENT2, BG_SURFACE, TEXT_MUTED
 
 class NewScanPage(QWidget):
-    scan_requested = Signal(str, str) # image_path, output_dir
+    scan_requested = Signal(str, str, bool, bool)  # image_path, output_dir, use_genetic, enable_repair
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -149,4 +149,9 @@ class NewScanPage(QWidget):
 
 
     def _emit_run(self):
-        self.scan_requested.emit(self.image_path, self.output_dir)
+        self.scan_requested.emit(
+            self.image_path,
+            self.output_dir,
+            self.chk_genetic.isChecked(),
+            self.chk_repair.isChecked(),
+        )

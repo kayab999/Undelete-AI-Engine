@@ -3,9 +3,12 @@ Safe IPC wrappers for multiprocessing.Queue with Frame-Length Prefixing.
 
 Prevents silent data corruption from truncated payloads by prefixing each
 message with its byte length. Receiver validates length before deserializing.
+
+Security: Uses orjson instead of pickle to prevent RCE from malicious IPC payloads.
+All messages must be Pydantic models with validated schemas.
 """
 
-import pickle
+import orjson
 import struct
 import time
 import multiprocessing as mp
@@ -22,12 +25,12 @@ class SafeSender:
         self.queue = queue
 
     def send(self, obj) -> None:
-        raw = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
+        raw = orjson.dumps(obj)
         frame = struct.pack(HEADER_FORMAT, len(raw)) + raw
         self.queue.put(frame)
 
     def send_timeout(self, obj, timeout: float) -> bool:
-        raw = pickle.dumps(obj, protocol=pickle.HIGHEST_PROTOCOL)
+        raw = orjson.dumps(obj)
         frame = struct.pack(HEADER_FORMAT, len(raw)) + raw
         try:
             self.queue.put(frame, timeout=timeout)
@@ -72,18 +75,16 @@ class SafeReceiver:
         declared_len = struct.unpack(HEADER_FORMAT, frame[:HEADER_SIZE])[0]
         if declared_len > self.max_size:
             raise ValueError(
-                f"IPC: Frame size {declared_len} exceeds max {self.max_size}. "
-                "Rejecting oversized payload."
+                f"IPC: Frame size {declared_len} exceeds max {self.max_size}. Rejecting oversized payload."
             )
         payload = frame[HEADER_SIZE:]
         if len(payload) < declared_len:
             raise ValueError(
-                f"IPC: Truncated payload ({len(payload)} bytes received, "
-                f"{declared_len} declared). Discarding."
+                f"IPC: Truncated payload ({len(payload)} bytes received, {declared_len} declared). Discarding."
             )
         if len(payload) > declared_len:
             payload = payload[:declared_len]
-        return pickle.loads(payload)
+        return orjson.loads(payload)
 
     def empty(self):
         return self.queue.empty()

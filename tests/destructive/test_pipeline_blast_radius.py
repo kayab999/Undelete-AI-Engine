@@ -1,57 +1,33 @@
-import time
 import os
 import signal
-from src.utils.pipeline import ProcessingPipeline
+import tempfile
+import pytest
+from src.utils.pipeline import ProcessingPipeline, ScanIncompleteError
+
 
 def test_pipeline_worker_sigkill_blast_radius():
     """
     Destructive Test: Terminate a pipeline worker abruptly with SIGKILL.
-    Verify that the main process detects the failure via status_queue,
-    terminates the pipeline cleanly, and Blast Radius is contained (no deadlock).
+    Verify the main process detects failure and halts with SCAN_INCOMPLETE.
     """
-    # Create a dummy image
-    image_path = "test_blast.img"
-    with open(image_path, "wb") as f:
-        f.write(b"0" * 1024 * 512) # 512KB
-    
+    with tempfile.NamedTemporaryFile(suffix=".img", delete=False) as tmp:
+        tmp.write(b"0" * 1024 * 512 * 4)
+        image_path = tmp.name
+
     classifier_path = "models/nonexistent.pth"
-    
-    # Initialize pipeline
-    pipeline = ProcessingPipeline(image_path, classifier_path, num_workers=2)
-    
-    # Start pipeline
-    # The pipeline.run() is a generator
+    pipeline = ProcessingPipeline(image_path, classifier_path, num_workers=1, chunk_size=64)
     pipeline_gen = pipeline.run()
-    
-    # Manually trigger the worker processes to start by grabbing a chunk (if possible)
-    # or just let them start.
-    
-    # Need to get access to worker processes to kill one
-    # In the current implementation, they are started inside .run()
-    # This test might need slight refactoring of ProcessingPipeline to allow worker access,
-    # or we use psutil to find them.
-    
-    import psutil
-    time.sleep(1) # Give time to spawn
-    
-    workers = [p for p in psutil.process_iter() if p.name() == 'python' and 'worker_process' in str(p.cmdline())]
-    
-    if workers:
-        worker_pid = workers[0].pid
-        print(f"Killing worker {worker_pid} with SIGKILL")
-        os.kill(worker_pid, signal.SIGKILL)
-        
-    # Now try to consume from the pipeline
+
     try:
-        results = []
-        for res in pipeline_gen:
-            results.append(res)
-    except RuntimeError as e:
-        print(f"Caught expected RuntimeError: {e}")
-        assert "FATAL" in str(e) or "Worker Failure" in str(e)
+        next(pipeline_gen)
+
+        assert pipeline._workers and pipeline._workers[0].is_alive()
+        os.kill(pipeline._workers[0].pid, signal.SIGKILL)
+        pipeline._workers[0].join(timeout=2)
+
+        with pytest.raises(ScanIncompleteError, match="SCAN_INCOMPLETE"):
+            for _ in pipeline_gen:
+                pass
     finally:
-        # Cleanup
         if os.path.exists(image_path):
             os.remove(image_path)
-            
-    print("Blast Radius contained: Main process detected worker death and halted.")

@@ -1,0 +1,33 @@
+{
+  "description": "A damaged byte region within a file.",
+  "properties": {
+    "offset": {
+      "minimum": 0,
+      "title": "Offset",
+      "type": "integer"
+    },
+    "length": {
+      "minimum": 0,
+      "title": "Length",
+      "type": "integer"
+    },
+    "region_type": {
+      "pattern": "^(header|truncated|structure|marker)$",
+      "title": "Region Type",
+      "type": "string"
+    },
+    "description": {
+      "maxLength": 512,
+      "title": "Description",
+      "type": "string"
+    }
+  },
+  "required": [
+    "offset",
+    "length",
+    "region_type",
+    "description"
+  ],
+  "title": "CorruptRegion",
+  "type": "object"
+}

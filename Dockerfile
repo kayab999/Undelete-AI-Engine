@@ -15,23 +15,26 @@ WORKDIR /app
 # Copy requirements first to leverage Docker cache
 COPY requirements.txt .
 
-# Install Python dependencies
-# Using --extra-index-url for CPU-only torch to keep image size smaller
+# Install Python dependencies (CPU-only torch for smaller images)
 RUN pip install --no-cache-dir torch torchvision --extra-index-url https://download.pytorch.org/whl/cpu && \
-    pip install --no-cache-dir -r requirements.txt && \
-    pip install --no-cache-dir llama-cpp-python openai python-magic fastmcp
+    pip install --no-cache-dir -r requirements.txt
 
 # Copy the rest of the application code
 COPY . .
 
-# Ensure the models directory exists (it should be copied if local, but let's be sure)
-RUN mkdir -p models data recovered_files
+RUN mkdir -p models data recovered_files logs && \
+    useradd --create-home --uid 1000 --shell /usr/sbin/nologin undeletion && \
+    chown -R undeletion:undeletion /app
 
 # Environment variables
 ENV PYTHONPATH="/app"
 ENV PYTHONUNBUFFERED=1
+ENV UNDELETE_MCP_HOST=127.0.0.1
+ENV UNDELETE_IMAGE_ROOTS=/app/data:/tmp
 
-# Expose MCP port (if used over network)
+USER undeletion
+
+# Expose MCP port (bind to localhost by default via UNDELETE_MCP_HOST)
 EXPOSE 8000
 
 # Default command (points to the Typer CLI)

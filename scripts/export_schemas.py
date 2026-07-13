@@ -19,12 +19,18 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.models.ipc_contracts import (
     WorkerStatus, BatchResult, ScanRequest,
-    RepairRequest, RepairResponse, PipelineConfig,
+    RepairRequest, RepairResponse, PipelineConfig, InputBatch,
+    RecoverResponse, RecoveredFileEntry, CorruptionManifest, ManifestEntry,
+    CorruptRegion, ResurrectBatchRequest, ResurrectBatchResponse,
+    FileListingResponse, FileListingEntry, RecoveryReport,
 )
 
 ALL_MODELS = [
     WorkerStatus, BatchResult, ScanRequest,
-    RepairRequest, RepairResponse, PipelineConfig,
+    RepairRequest, RepairResponse, PipelineConfig, InputBatch,
+    RecoverResponse, RecoveredFileEntry, CorruptionManifest, ManifestEntry,
+    CorruptRegion, ResurrectBatchRequest, ResurrectBatchResponse,
+    FileListingResponse, FileListingEntry, RecoveryReport,
 ]
 
 

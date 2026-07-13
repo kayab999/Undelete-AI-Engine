@@ -1,0 +1,33 @@
+{
+  "case_id": "txt-header-wipe-contig-v1",
+  "protocol_version": "0.1.0",
+  "description": "Contiguous plain-text payload with first 8 header bytes wiped; reconstruction + rules resurrect stress.",
+  "disk": {
+    "size_mb": 2,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 42,
+    "noise_intensity": 0.02
+  },
+  "files": [
+    {
+      "file_id": "audit_text_01",
+      "format": "text",
+      "start_block": 20,
+      "wipe_header_bytes": 8,
+      "layout": "contiguous",
+      "corruption_applied": "header",
+      "carver_expectation": "partial_or_fails_without_header_heuristics",
+      "success_criteria": {
+        "marker_required": true,
+        "min_byte_similarity": 0.90
+      },
+      "content": {
+        "kind": "template",
+        "marker": "UNDELETION_E2E_AUDIT_MARKER\n",
+        "body": "The quick brown fox jumps over the lazy dog.\nEND_OF_FILE\n",
+        "repeat": 10
+      }
+    }
+  ]
+}

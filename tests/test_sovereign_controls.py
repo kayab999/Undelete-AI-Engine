@@ -10,8 +10,9 @@ from pydantic import ValidationError
 from src.utils.ipc import SafeSender, SafeReceiver, HEADER_FORMAT, HEADER_SIZE
 from src.models.ipc_contracts import (
     WorkerStatus, BatchResult, ScanRequest,
-    RepairRequest, RepairResponse, PipelineConfig,
+    RepairRequest, RepairResponse, PipelineConfig, InputBatch,
 )
+from tests.conftest import send_input_batch
 
 
 class TestArenaReset:
@@ -30,8 +31,8 @@ class TestArenaReset:
 
         for i in range(6):
             block = b"\x01\x02\x03\x04" + b"\x00" * 508
-            input_q.put([(i, block)])
-        input_q.put(None)
+            send_input_batch(input_q, [(i, block)], chunk_id=i)
+        send_input_batch(input_q, [], shutdown=True)
 
         p.join(timeout=15)
         assert p.exitcode == 0
@@ -182,3 +183,11 @@ class TestPydanticContracts:
     def test_pipeline_config_invalid_chunk_size(self):
         with pytest.raises(ValidationError):
             PipelineConfig(chunk_size=100)
+
+    def test_input_batch_valid(self):
+        batch = InputBatch(chunk_id=1, blocks=[(0, "AQIDBA==")])
+        assert batch.chunk_id == 1
+
+    def test_input_batch_shutdown(self):
+        batch = InputBatch(chunk_id=0, blocks=[], shutdown=True)
+        assert batch.shutdown is True

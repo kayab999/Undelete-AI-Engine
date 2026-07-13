@@ -1,0 +1,68 @@
+{
+  "description": "Forensic audit summary for agent consumption.",
+  "properties": {
+    "output_dir": {
+      "title": "Output Dir",
+      "type": "string"
+    },
+    "source_image_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Image Hash"
+    },
+    "healthy_count": {
+      "default": 0,
+      "title": "Healthy Count",
+      "type": "integer"
+    },
+    "corrupted_count": {
+      "default": 0,
+      "title": "Corrupted Count",
+      "type": "integer"
+    },
+    "unrecoverable_count": {
+      "default": 0,
+      "title": "Unrecoverable Count",
+      "type": "integer"
+    },
+    "resurrected_count": {
+      "default": 0,
+      "title": "Resurrected Count",
+      "type": "integer"
+    },
+    "still_broken_count": {
+      "default": 0,
+      "title": "Still Broken Count",
+      "type": "integer"
+    },
+    "manifest_path": {
+      "default": "",
+      "title": "Manifest Path",
+      "type": "string"
+    },
+    "audit_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Audit Path"
+    }
+  },
+  "required": [
+    "output_dir"
+  ],
+  "title": "RecoveryReport",
+  "type": "object"
+}

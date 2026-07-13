@@ -1,32 +1,97 @@
-# Undeletion AI Development Guide
+# Undeletion Development Guide
 
-This document provides the canonical guide to the Undeletion AI project structure, architectural principles, and development workflows.
+Canonical guide to project structure, architectural principles, and development workflows.
+
+## Product boundary (read first)
+
+Before proposing features, read:
+
+- [ADR-006 Product Positioning](docs/ADR-006-product-positioning.md) — what problem we own
+- [What Undeletion Is Not](docs/philosophy/WHAT_UNDELETION_IS_NOT.md) — hard limits
+- [When Carving Ends](docs/philosophy/WHEN_CARVING_ENDS.md) — handoff vs carvers
+
+**Filter:** prefer work that improves evidence, **explicit decisions** (including stop), audit, triage/repair gates, or local-first operation.  
+Do not chase “better PhotoRec” feature parity for its own sake. **Pipeline > Model.** The product is the decision pipeline:
+
+```
+classify → cluster → reassemble → triage → repair
+```
+
+Changelog language: **pipeline capabilities** (e.g. “expanded reconstruction capability for PNG corruption patterns”), not bare “added PNG support.”  
+Measurement claims: only under [docs/validation/BENCHMARK_PROTOCOL.md](docs/validation/BENCHMARK_PROTOCOL.md).
 
 ## Project Structure
-- `src/`: Core engine logic, CLI, and GUI code.
-- `docs/`: Technical decision records (ADRs) and architectural design.
-- `tests/`: Integration and unit tests.
-- `schemas/`: IPC and pipeline configuration contracts.
-- `models/`: Trained models for fragment classification.
+
+| Path | Purpose |
+|------|---------|
+| `src/` | Core engine, CLI, GUI, MCP server |
+| `src/services/manager.py` | Central orchestrator (`UndeletionManager`) |
+| `src/utils/heuristic_classifier.py` | Magic-byte + ASCII block label refinement |
+| `src/utils/pipeline.py` | Ephemeral multiprocess scan workers |
+| `src/repair/rules/` | Layer 0 deterministic repair (jpeg, png, zip, docx, text) |
+| `src/repair/resurrection_bridge.py` | Layer 1 offset-aware GGUF patches |
+| `docs/` | ADRs + product philosophy |
+| `docs/philosophy/` | Positioning limits and carver handoff |
+| `tests/` | Unit, integration, and destructive tests |
+| `schemas/` | Pydantic JSON Schema exports |
+| `models/` | Bundled PyTorch CNN weights (classifier + sequencer) |
+| `scripts/e2e_audit_run.py` | Manual end-to-end corruption audit |
+| `scripts/seal_case_pack.py` | Seal benchmark images + ground truth |
+| `scripts/run_benchmark_protocol.py` | Run protocol metrics on a sealed case |
+| `data/case_packs/` | Sealed reconstruction evidence packs |
 
 ## Architectural Principles
+
 1. **Pydantic-First Contracts:** All IPC messages are strictly validated using Pydantic v2.
-2. **Ephemeral Workers:** Long-running workers are discouraged to prevent memory fragmentation; workers are respawned periodically.
-3. **IPC Frame-Length Prefixing:** All communications between processes are length-prefixed and validated.
-4. **Absolute Path Safety:** All I/O operations are resolved to absolute paths and validated against forbidden system directories.
+2. **Ephemeral Workers:** Workers respawn periodically to prevent memory fragmentation (ADR-002).
+3. **IPC Frame-Length Prefixing:** All inter-process communication is length-prefixed (ADR-001).
+4. **Absolute Path Safety:** I/O paths validated against sandbox rules (ADR-004).
+5. **Two-Phase Separation:** Recover never invokes GGUF inline; Resurrect is explicit (ADR-005).
+6. **Local-First:** Rules and bundled CNNs are the default; GGUF and cloud API are opt-in.
+7. **Pipeline over models:** Stages and audit trails define the product; models are pluggable (ADR-006).
+8. **Claim honesty:** No silent inference as “exact recovery”; failure buckets are first-class.
+
+## Phase Overview
+
+```
+recover  → scan → classify (heuristic + CNN) → cluster → reassemble → triage
+resurrect → rules → [optional GGUF] → validator gate → resurrected/ | still_broken/
+```
 
 ## Development Workflow
-1. **Propose:** Create an ADR if the change affects architecture.
-2. **Validate:** Add tests that simulate fragmentation, corruption, or resource stress.
-3. **Implement:** Follow the Pydantic-first approach for new IPC messages.
-4. **Document:** Keep documentation in `docs/` up to date.
+
+1. **Position:** Check ADR-006 / WHAT_UNDELETION_IS_NOT — does this serve reconstruction after carving limits?
+2. **Propose:** Create or update an ADR for architectural changes.
+3. **Validate:** Add tests — unit tests for rules/heuristics; `test_e2e_text_recovery.py` for pipeline regressions.
+4. **Implement:** Extend Pydantic contracts when adding MCP/CLI fields; run `python3 scripts/export_schemas.py --verify`.
+5. **Document:** Keep `docs/`, `README.md`, and `USER_MANUAL.md` aligned; avoid AI-first marketing copy.
 
 ## Running Tests
-Use `pytest` to run tests:
+
 ```bash
-pytest tests/
+source .venv/bin/activate
+export PYTHONPATH=$(pwd)
+
+pytest tests/ -q
+pytest tests/test_heuristic_classifier.py tests/test_rule_repair.py -q
+pytest tests/test_e2e_text_recovery.py -q          # ~30s integration
+pytest tests/test_benchmark_protocol.py -q           # seal + protocol health
+pytest tests/destructive/ -q                          # IPC stress / blast radius
+
+# Sealed reconstruction evidence (ADR-006 / BENCHMARK_PROTOCOL)
+python3 scripts/seal_case_pack.py --case txt-header-wipe-contig-v1
+python3 scripts/run_benchmark_protocol.py --case txt-header-wipe-contig-v1 --rules-only
 ```
-For destructive/integration tests:
+
+Optional GGUF tests require `llama-cpp-python` and `UNDELETE_REPAIRER_PATH` pointing at a valid GGUF file.
+
+## Key Environment Variables
+
+See `src/config.py` and [CHECKPOINT_RC1.md](CHECKPOINT_RC1.md) for the full table. Common overrides:
+
 ```bash
-pytest tests/destructive/
+export UNDELETE_REPAIRER_PATH=/path/to/model.gguf
+export UNDELETE_HEALTHY_THRESHOLD=0.85
+export UNDELETE_CORRUPT_THRESHOLD=0.30
+export UNDELETE_IMAGE_ROOTS=/tmp:$(pwd)/data
 ```

@@ -1,0 +1,80 @@
+{
+  "protocol_version": "0.1.0",
+  "case_id": "txt-header-wipe-contig-v1",
+  "timestamp_utc": "2026-07-13T02:44:10.579620+00:00",
+  "undeletion_commit": "9ba83b9-dirty",
+  "image_sha256": "0fe4f494a31d94dc3a0d9d0ee7c61f5b915d9e4813efcc6c4f3350e4212b7483",
+  "config": {
+    "rules_only": true,
+    "include_unrecoverable": false,
+    "classifier": "/home/carlos/undeletion/models/best_classifier.pth",
+    "sequencer": "/home/carlos/undeletion/models/best_sequencer.pth",
+    "classifier_exists": true,
+    "sequencer_exists": true
+  },
+  "peer_tools": [],
+  "artifact_metrics": {
+    "exact_match_rate": 0.0,
+    "similarity_pass_rate": 1.0,
+    "marker_hit_rate": 1.0,
+    "output_file_count": 3,
+    "false_file_note": "Not computed without carver cross-check; count is raw outputs"
+  },
+  "decision_metrics": {
+    "phase_violation_count": 0,
+    "triage": {
+      "healthy_count": 0,
+      "corrupted_count": 1,
+      "unrecoverable_count": 1,
+      "files_reported": 2
+    },
+    "resurrect": {
+      "attempted": 1,
+      "resurrected": 1,
+      "still_broken": 0
+    },
+    "explainability": {
+      "recover_response_present": true,
+      "corruption_manifest_present": true,
+      "triage_buckets_used": [
+        "corrupted",
+        "resurrected",
+        "unrecoverable"
+      ]
+    },
+    "manifest_completeness": {
+      "path": "/tmp/undeletion_bench_zihecsp3/out/corruption_manifest.json",
+      "present": true
+    }
+  },
+  "per_file": [
+    {
+      "file_id": "audit_text_01",
+      "format": "text",
+      "exact_match": false,
+      "byte_similarity": 0.9906,
+      "similarity_detail": {
+        "score": 0.9906,
+        "zip_original": 0.9906,
+        "max_len": 0.9906,
+        "body_after_wipe_best": 1.0
+      },
+      "marker_found": true,
+      "meets_success_criteria": true,
+      "best_bucket": "corrupted",
+      "best_name": "recovered_0.text",
+      "best_sha256": "d0c037f76802d4c02311539037e6248c03f6edbec681d6277af8b9d050fe8816"
+    }
+  ],
+  "pipeline_health": {
+    "recover_ok": true,
+    "phase1_no_silent_repair": true,
+    "all_success_criteria_met": true
+  },
+  "output_dir": "/tmp/undeletion_bench_zihecsp3/out",
+  "known_limitations": [
+    "Single-tool run (Undeletion only); no PhotoRec peer comparison.",
+    "Synthetic contiguous text injection; not a full drive corpus.",
+    "Validator-pass / legal authenticity not claimed."
+  ]
+}

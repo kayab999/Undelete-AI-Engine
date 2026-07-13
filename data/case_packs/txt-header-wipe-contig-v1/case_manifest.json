@@ -1,0 +1,20 @@
+{
+  "case_id": "txt-header-wipe-contig-v1",
+  "protocol_version": "0.1.0",
+  "description": "Contiguous plain-text payload with first 8 header bytes wiped; reconstruction + rules resurrect stress.",
+  "image_path": "disk.img",
+  "image_sha256": "0fe4f494a31d94dc3a0d9d0ee7c61f5b915d9e4813efcc6c4f3350e4212b7483",
+  "ground_truth_path": "ground_truth.json",
+  "definition_path": "definition.json",
+  "disk": {
+    "size_mb": 2,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 42,
+    "noise_intensity": 0.02
+  },
+  "carver_expectation": {
+    "audit_text_01": "partial_or_fails_without_header_heuristics"
+  },
+  "seal_note": "Regenerate with: python3 scripts/seal_case_pack.py --case txt-header-wipe-contig-v1"
+}

@@ -135,7 +135,14 @@ class UndeletionUI:
                     use_genetic=use_genetic,
                     checkpoint_path=checkpoint_path
                 )
-                self.console.print(f"[+] Recovery Complete. Found {len(results)} files.")
+                file_count = len(results.files) if hasattr(results, "files") else len(results or [])
+                self.console.print(f"[+] Recovery Complete. Found {file_count} files.")
+                if hasattr(results, "healthy_count"):
+                    self.console.print(
+                        f"    Healthy: {results.healthy_count}, "
+                        f"Corrupted: {results.corrupted_count}, "
+                        f"Unrecoverable: {results.unrecoverable_count}"
+                    )
 
             return results
             

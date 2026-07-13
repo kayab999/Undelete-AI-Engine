@@ -1,31 +1,102 @@
 # User Technical Manual — Undeletion AI Engine
 
-## Getting Started
-1. **Prepare your Image**: Ensure your disk image is in a raw format (`.dd`, `.img`, `.raw`).
-2. **Select Target**: Open the GUI and go to "New Scan". Select your image file.
-3. **Configure**:
-    - **AI Hallucination**: Recommended for images where the start of the file is missing.
-    - **Genetic Reassembly**: Use this if standard Beam Search fails to produce valid files.
+## Overview
+
+Undeletion uses a **two-phase** workflow:
+
+1. **Recover** — scan a disk image, classify fragments, reassemble files, triage by integrity.
+2. **Resurrect** — repair corrupted files with deterministic rules, optionally local GGUF.
+
+Phase 2 is separate and must be invoked explicitly (CLI, MCP, or GUI).
+
+## CLI Workflow
+
+```bash
+source .venv/bin/activate
+export PYTHONPATH=$(pwd)
+
+# Phase 1
+python3 src/cli.py recover disk.img ~/undeletion_output/ --json
+
+# Inspect results
+python3 src/cli.py list-files ~/undeletion_output/
+python3 src/cli.py manifest ~/undeletion_output/
+
+# Phase 2 — rules only (no GGUF, airgap-safe)
+python3 src/cli.py resurrect ~/undeletion_output/ --rules-only
+
+# Phase 2 — rules + local GGUF
+export UNDELETE_REPAIRER_PATH=/path/to/qwen2.5-coder-3b-instruct-q4_k_m.gguf
+python3 src/cli.py resurrect ~/undeletion_output/
+
+# Retry files that landed in unrecoverable/
+python3 src/cli.py resurrect ~/undeletion_output/ --rules-only --include-unrecoverable
+```
+
+### Output directories
+
+| Bucket | Meaning |
+|--------|---------|
+| `healthy/` | Integrity ≥ 0.85 — usable as-is |
+| `corrupted/` | Repairable — Phase 2 target |
+| `unrecoverable/` | Low integrity — use `--include-unrecoverable` to retry |
+| `resurrected/` | Successfully repaired in Phase 2 |
+| `still_broken/` | Phase 2 attempted but below threshold |
+
+## GUI Usage
+
+1. **Prepare your image**: Raw format (`.dd`, `.img`, `.raw`).
+2. **New Scan**: Select image and output directory.
+3. **Genetic Reassembly**: Enable for heavily fragmented, non-contiguous clusters (slower).
+4. **AI repair**: Applies only during **Resurrect** (Phase 2), not during initial recovery.
 
 ## Understanding the Disk Map
-- **Cyan**: JPEG fragments detected.
-- **Green**: PNG fragments detected.
-- **Yellow**: Text/Log fragments detected.
-- **Red**: Junk or discarded blocks.
+
+- **Cyan**: JPEG fragments
+- **Green**: PNG fragments
+- **Yellow**: Text/log fragments
+- **Red**: Junk or discarded blocks
+
+Plain-text blocks are detected by ASCII heuristics even when the CNN mislabels them.
+
+## Models
+
+### Bundled (Phase 1)
+
+- `models/best_classifier.pth` — fragment type CNN (~4 MB)
+- `models/best_sequencer.pth` — continuity scorer (~8 MB)
+
+Missing models → **degraded mode** (magic-byte + heuristic classification only).
+
+### External GGUF (Phase 2, optional)
+
+Not included in the repository. Recommended: **Qwen2.5-Coder-3B-Instruct Q4_K_M**.
+
+```bash
+export UNDELETE_REPAIRER_PATH=/path/to/qwen2.5-coder-3b-instruct-q4_k_m.gguf
+export UNDELETE_REPAIRER_FALLBACK_PATH=/path/to/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf  # optional
+```
+
+Use `--rules-only` when you do not want to load a GGUF at all.
 
 ## Safety Limits
-The software enforces a `MAX_RECOVERY_SIZE_MB` (default 500MB) to protect your system from disk exhaustion. This can be adjusted in the environment variables.
+
+`UNDELETE_MAX_RECOVERY_MB` (default 500) caps total recovered bytes per run to prevent disk exhaustion.
 
 ## Troubleshooting
-- **Model not found**: If the `models/` directory is missing or paths are incorrect, the engine will enter **Degraded Mode**. In this mode, AI-based classification and reassembly are disabled, and the tool relies solely on magic-byte validation and entropy triage.
-- **Another process is using this directory**: This error indicates an active lock file (`.undeletion.lock`) in the output directory. Ensure no other instance of Undeletion AI is running. If a previous instance crashed, the lock should automatically release on Linux, but you can manually delete the `.undeletion.lock` file if you are certain no processes are active.
-- **OOM Errors**: Reduce the `UNDELETE_NUM_WORKERS` environment variable or close other memory-intensive applications.
 
-## Observability & Logs
-Undeletion AI maintains detailed logs for forensic auditing and troubleshooting.
-- **Log Location**: By default, logs are stored in the `logs/` directory relative to the execution path.
-- **Log Level**: You can adjust the verbosity by setting the `LOG_LEVEL` environment variable (e.g., `DEBUG`, `INFO`, `WARNING`, `ERROR`).
-- **File Rotation**: Logs are automatically rotated once they reach 5MB, keeping up to 5 historical backups.
+- **Model not found**: Degraded mode activates; contiguous fragments still reassemble in disk order.
+- **Lock contention**: Delete `.undeletion.lock` in the output dir only if no process is running.
+- **OOM**: Lower `UNDELETE_NUM_WORKERS` or `UNDELETE_REPAIR_N_CTX`.
+- **Resurrect attempted 0**: No files in `corrupted/` — try `--include-unrecoverable` or lower `UNDELETE_CORRUPT_THRESHOLD`.
+- **GGUF import error**: `pip install llama-cpp-python` or use `--rules-only`.
 
-## Security & Path Safety
-The engine resolves all paths to their absolute form and performs validation to prevent accidental overwrites of system-critical directories. Output directories like `/`, `/usr`, or `/etc` will trigger a warning or rejection.
+## Observability
+
+- Logs: `logs/` (rotated at 5 MB, 5 backups)
+- Forensic audit: `<output>/recovery_audit.json` (source image SHA-256)
+- Agent contracts: `<output>/recover_response.json`, `corruption_manifest.json`
+
+## Security
+
+Output must be under `~/undeletion*`, `/tmp`, or `/var/tmp`. Disk images must be under `UNDELETE_IMAGE_ROOTS`. See [ADR-004](docs/ADR-004-security-sandbox.md).

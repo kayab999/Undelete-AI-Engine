@@ -58,18 +58,16 @@ def test_degraded_reassembly_does_not_crash(tmp_path):
         (frag_dir / f"{i}.bin").write_bytes(b"\xff\xd8" + b"\x00" * 510)
     manager.active_groups = {"jpeg": [0, 1]}
 
-    results = manager.run_reassembly(out_dir)
-    assert isinstance(results, list)
+    response = manager.run_reassembly(out_dir)
+    assert response.healthy_count + response.corrupted_count + response.unrecoverable_count >= 0
+    assert isinstance(response.files, list)
 
 
-def test_repair_header_success_message(tmp_path):
-    """Success path must return a formatted score, not raise ValueError."""
+def test_repair_header_delegates_to_resurrect(tmp_path):
+    """Legacy repair_header_for_file must delegate to resurrect_file."""
     from unittest.mock import MagicMock, patch
 
     manager = UndeletionManager(classifier_path="nonexistent.pth", sequencer_path="nonexistent.pth")
-    manager.repair_bridge = MagicMock()
-    manager.repair_bridge.repair_header.return_value = "ffd8ffe0"
-
     sample = tmp_path / "broken.jpg"
     sample.write_bytes(b"\x00" * 64)
 
@@ -80,4 +78,4 @@ def test_repair_header_success_message(tmp_path):
 
     assert "Successfully repaired header" in msg
     assert "score: 0.85" in msg
-    assert (tmp_path / "broken.repaired.jpg").exists()
+    assert (tmp_path / "resurrected" / "broken.jpg").exists()

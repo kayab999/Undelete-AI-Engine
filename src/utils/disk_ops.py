@@ -1,6 +1,7 @@
 import os
 import mmap
 from src.utils.logger import logger
+from src.utils.security import validate_read_path
 from pathlib import Path
 
 class DiskImageReader:
@@ -9,16 +10,8 @@ class DiskImageReader:
     for low-memory, high-speed access to large disk images.
     """
     def __init__(self, image_path, block_size=512):
-        self.image_path = Path(image_path).resolve()
-        
-        # Security & Validation: Ensure path is valid and accessible
-        if not self.image_path.exists():
-            logger.error(f"Disk image path does not exist: {self.image_path}")
-            raise FileNotFoundError(f"Image not found: {self.image_path}")
-        
-        if not self.image_path.is_file():
-            logger.error(f"Disk image path is not a file: {self.image_path}")
-            raise ValueError(f"Not a file: {self.image_path}")
+        safe_path = validate_read_path(str(image_path))
+        self.image_path = Path(safe_path)
 
         self.block_size = block_size
         self.file_size = self.image_path.stat().st_size
@@ -59,6 +52,8 @@ class DiskImageReader:
 
     def calculate_hash(self, algo="sha256"):
         """Computes the hash of the source image for forensic integrity."""
+        if os.getenv("UNDELETE_FORENSIC_HASH", "1") == "0":
+            return "disabled"
         import hashlib
         logger.info(f"Calculating {algo} hash for {self.image_path}...")
         h = hashlib.new(algo)

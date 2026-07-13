@@ -1,0 +1,82 @@
+{
+  "$defs": {
+    "RepairResponse": {
+      "description": "Response from AI repair.",
+      "properties": {
+        "success": {
+          "title": "Success",
+          "type": "boolean"
+        },
+        "message": {
+          "maxLength": 4096,
+          "title": "Message",
+          "type": "string"
+        },
+        "score": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score"
+        },
+        "output_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Path"
+        }
+      },
+      "required": [
+        "success",
+        "message"
+      ],
+      "title": "RepairResponse",
+      "type": "object"
+    }
+  },
+  "description": "Results from batch resurrection.",
+  "properties": {
+    "attempted": {
+      "minimum": 0,
+      "title": "Attempted",
+      "type": "integer"
+    },
+    "resurrected": {
+      "minimum": 0,
+      "title": "Resurrected",
+      "type": "integer"
+    },
+    "still_broken": {
+      "minimum": 0,
+      "title": "Still Broken",
+      "type": "integer"
+    },
+    "results": {
+      "items": {
+        "$ref": "#/$defs/RepairResponse"
+      },
+      "title": "Results",
+      "type": "array"
+    }
+  },
+  "required": [
+    "attempted",
+    "resurrected",
+    "still_broken"
+  ],
+  "title": "ResurrectBatchResponse",
+  "type": "object"
+}

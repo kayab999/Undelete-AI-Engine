@@ -31,13 +31,25 @@ def test_mcp_recovery_uses_full_recovery_path(tmp_dir):
     manager.active_groups = {"jpeg": [0]}
     _scan_cache[img] = manager
 
-    with patch.object(UndeletionManager, "run_full_recovery", return_value=[]) as mock_recovery:
-        result = recover_files(img, tmp_dir)
+    from src.models.ipc_contracts import RecoverResponse
+
+    empty = RecoverResponse(
+        healthy_count=0,
+        corrupted_count=0,
+        unrecoverable_count=0,
+        output_dir=tmp_dir,
+        manifest_path=os.path.join(tmp_dir, "corruption_manifest.json"),
+        files=[],
+    )
+    with patch.object(UndeletionManager, "run_full_recovery", return_value=empty) as mock_recovery:
+        result = recover_files(img, tmp_dir, format="json")
 
     mock_recovery.assert_called_once()
     _, kwargs = mock_recovery.call_args
     assert kwargs.get("skip_scan") is True
-    assert "No recoverable files" in result
+    import json
+    parsed = json.loads(result)
+    assert parsed["healthy_count"] == 0
 
 
 def test_mcp_skip_scan_false_when_output_dirs_differ(tmp_dir):

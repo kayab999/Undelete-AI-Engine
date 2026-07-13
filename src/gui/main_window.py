@@ -17,7 +17,8 @@ from src.gui.pages.new_scan import NewScanPage
 from src.gui.pages.scan_progress import ScanProgressPage
 from src.gui.pages.results import ResultsPage
 from src.gui.pages.settings import SettingsPage
-from src.gui.bridge import ScanWorker
+from src.gui.bridge import ScanWorker, ResurrectWorker
+from src.config import REPAIRER_PATH
 from src.gui.dialogs import MarkdownDialog
 from src.services.manager import UndeletionManager
 from src.utils.logger import logger
@@ -98,10 +99,14 @@ class MainWindow(QMainWindow):
         self.page_scan_progress.btn_cancel.clicked.connect(self._cancel_scan)
         self.page_scan_progress.btn_pause.toggled.connect(self._toggle_pause)
         self.page_results.btn_open.clicked.connect(self._open_output_dir)
+        self.page_results.btn_resurrect.clicked.connect(self._start_resurrect)
         
         # Worker state
         self.worker = None
+        self.resurrect_worker = None
+        self.manager = None
         self.output_dir = ""
+        self._enable_repair = True
         
         # Set initial page
         self.sidebar.set_active_page(0)
@@ -134,16 +139,19 @@ class MainWindow(QMainWindow):
     def _change_page(self, index: int):
         self.stack.setCurrentIndex(index)
 
-    def _start_scan(self, image_path: str, output_dir: str):
+    def _start_scan(self, image_path: str, output_dir: str, use_genetic: bool = False, enable_repair: bool = True):
         self.output_dir = output_dir
+        self._enable_repair = enable_repair
         
         try:
-            manager = UndeletionManager()
+            self.manager = UndeletionManager()
+            if enable_repair:
+                self.manager.enable_ai_repair(REPAIRER_PATH)
         except Exception as e:
             QMessageBox.critical(self, "Initialization Error", f"Failed to initialize Manager:\n{e}")
             return
             
-        self.worker = ScanWorker(manager, image_path, output_dir)
+        self.worker = ScanWorker(self.manager, image_path, output_dir, use_genetic=use_genetic)
         self.worker.started_scan.connect(self._on_scan_started)
         self.worker.progress_update.connect(self.page_scan_progress.update_progress)
         self.worker.scan_completed.connect(self._on_scan_completed)
@@ -156,11 +164,41 @@ class MainWindow(QMainWindow):
     def _on_scan_started(self, total_blocks: int):
         self.page_scan_progress.reset_for_scan(total_blocks)
 
-    def _on_scan_completed(self, results: list):
+    def _on_scan_completed(self, results):
+        count = len(results.files) if hasattr(results, "files") else len(results or [])
         self.page_results.load_results(results)
         self.sidebar.set_active_page(3)
-        self.page_dashboard.stat_success.set_value(f"{len(results)}")
+        self.page_dashboard.stat_success.set_value(f"{count}")
         self.worker = None
+
+    def _start_resurrect(self):
+        if not self.manager or not self.output_dir:
+            QMessageBox.warning(self, "Resurrect", "No recovery session available.")
+            return
+        self.page_results.btn_resurrect.setEnabled(False)
+        self.resurrect_worker = ResurrectWorker(
+            self.manager,
+            self.output_dir,
+            rules_only=not self._enable_repair,
+        )
+        self.resurrect_worker.resurrect_completed.connect(self._on_resurrect_completed)
+        self.resurrect_worker.resurrect_error.connect(self._on_resurrect_error)
+        self.resurrect_worker.start()
+
+    def _on_resurrect_completed(self, response):
+        QMessageBox.information(
+            self,
+            "Resurrection Complete",
+            f"Resurrected {response.resurrected}/{response.attempted} files.\n"
+            f"{response.still_broken} still broken.",
+        )
+        self.page_results.btn_resurrect.setEnabled(response.still_broken > 0)
+        self.resurrect_worker = None
+
+    def _on_resurrect_error(self, err: str):
+        QMessageBox.critical(self, "Resurrect Error", err)
+        self.page_results.btn_resurrect.setEnabled(True)
+        self.resurrect_worker = None
 
     def _on_scan_error(self, err: str):
         QMessageBox.critical(self, "Scan Error", f"An error occurred during recovery:\n{err}")

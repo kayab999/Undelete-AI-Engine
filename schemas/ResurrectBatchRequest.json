@@ -1,0 +1,47 @@
+{
+  "description": "Request to resurrect corrupted files in an output directory.",
+  "properties": {
+    "output_dir": {
+      "minLength": 1,
+      "title": "Output Dir",
+      "type": "string"
+    },
+    "integrity_threshold": {
+      "default": 0.85,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Integrity Threshold",
+      "type": "number"
+    },
+    "rules_only": {
+      "default": false,
+      "title": "Rules Only",
+      "type": "boolean"
+    },
+    "include_unrecoverable": {
+      "default": false,
+      "title": "Include Unrecoverable",
+      "type": "boolean"
+    },
+    "file_paths": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "File Paths"
+    }
+  },
+  "required": [
+    "output_dir"
+  ],
+  "title": "ResurrectBatchRequest",
+  "type": "object"
+}

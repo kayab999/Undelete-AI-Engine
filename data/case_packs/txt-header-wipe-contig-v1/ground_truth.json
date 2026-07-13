@@ -1,0 +1,25 @@
+{
+  "case_id": "txt-header-wipe-contig-v1",
+  "protocol_version": "0.1.0",
+  "block_size": 512,
+  "files": [
+    {
+      "file_id": "audit_text_01",
+      "format": "text",
+      "original_sha256": "35d82a49a2c1c85f3bbb62911abe188a1af56a1ce2266fcdc7dc75245ff522ac",
+      "size_bytes": 850,
+      "block_map": [
+        20,
+        21
+      ],
+      "corruption_applied": "header",
+      "wipe_header_bytes": 8,
+      "layout": "contiguous",
+      "success_criteria": {
+        "marker_required": true,
+        "min_byte_similarity": 0.9
+      },
+      "marker": "UNDELETION_E2E_AUDIT_MARKER\n"
+    }
+  ]
+}
