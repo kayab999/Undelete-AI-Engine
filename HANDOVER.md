@@ -5,7 +5,7 @@
 **Purpose:** Enable **any** human or AI tool to resume work without prior chat context.  
 **Workspace:** `/home/carlos/undeletion`  
 **Branch:** `main`  
-**Freeze status:** **RC1 FROZEN** — expect git tag `v0.1.0-rc1` after the freeze commit.
+**Freeze status:** **RC1 FROZEN** — tag `v0.1.0-rc1` → commit `6e524a4` (2026-07-13).
 
 ---
 
@@ -97,12 +97,18 @@ Full narrative: [`docs/VALUE_PROPOSITION.md`](docs/VALUE_PROPOSITION.md) · [`do
 | Resume from | `git checkout v0.1.0-rc1` or latest `main` after freeze |
 | Large local artifacts | Still ignore/backup: `stress.img`, `dist/`, `.venv` — not part of the product tag |
 
-### If freeze commit is present
+### Resume from freeze
 
-1. `git fetch --tags && git checkout v0.1.0-rc1`  
-2. `source .venv/bin/activate && export PYTHONPATH=$(pwd)`  
-3. `pytest tests/ -q`  
-4. Continue from ROADMAP (case packs, peer protocol, formats).
+```bash
+git checkout v0.1.0-rc1   # or: git checkout main @ 6e524a4
+source .venv/bin/activate
+export PYTHONPATH=$(pwd)
+# CNN weights are gitignored — ensure models/*.pth exist (or run scripts/setup_test_env.py for dummies)
+ls models/best_classifier.pth models/best_sequencer.pth
+pytest tests/ -q
+```
+
+Then continue from ROADMAP (more case packs, peer protocol, formats).
 
 ### Modified tracked files (high signal)
 

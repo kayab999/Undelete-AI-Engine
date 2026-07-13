@@ -1,5 +1,7 @@
 # Undeletion — Evidence-Guided Reconstruction Engine
 
+**RC1 frozen:** tag `v0.1.0-rc1` · see [HANDOVER.md](HANDOVER.md)
+
 Traditional **file carving** recovers what still has enough structure to be identified. When a file is fragmented, partially overwritten, or metadata-damaged, the usual result is a corrupt file—or no result.
 
 **Undeletion addresses that intermediate space.** It is not primarily a recovery tool or a repair tool. It is a **decision pipeline over fragmented evidence**: classify, reassemble, score, and optionally repair—with **explicit, auditable reasons** to reconstruct, fail, or stop. **Local-first.** No cloud required for the default path.
