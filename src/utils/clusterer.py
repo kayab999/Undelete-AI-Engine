@@ -23,7 +23,7 @@ class FragmentClusterer:
         if not blocks:
             return {}
             
-        np_blocks = np.array([np.frombuffer(b, dtype=np.uint8) for b in blocks])
+        np_blocks = np.array([np.frombuffer(b, dtype=np.uint8).copy() for b in blocks])
         tensors = torch.from_numpy(np_blocks).to(self.device)
         
         with torch.no_grad():

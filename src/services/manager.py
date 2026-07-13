@@ -632,6 +632,8 @@ class UndeletionManager:
         counts = {b.value: 0 for b in TriageBucket}
         total_recovered_bytes = 0
         max_bytes = MAX_RECOVERY_SIZE_MB * 1024 * 1024
+        file_seq = 0
+        stop_recovery = False
 
         usage = shutil.disk_usage(output_dir)
         if usage.free < max_bytes:
@@ -642,7 +644,42 @@ class UndeletionManager:
             logger.error(error_msg)
             raise IOError(error_msg)
 
+        def _emit_recovered(data: bytes, class_name: str, cluster_tag: str) -> bool:
+            """Write one recovered candidate. Returns False if safety limit hit."""
+            nonlocal total_recovered_bytes, file_seq, stop_recovery
+            if total_recovered_bytes + len(data) > max_bytes:
+                logger.warning(f"Safety limit reached ({MAX_RECOVERY_SIZE_MB}MB). Stopping recovery.")
+                stop_recovery = True
+                return False
+
+            effective_type, score, bucket = self._score_recovered_data(data, class_name)
+            file_seq += 1
+            # Unique across class groups — avoids recovered_0.text collisions
+            fname = f"recovered_{file_seq:04d}_{class_name}_{cluster_tag}.{effective_type}"
+            bucket_dir = self._bucket_path(output_dir, bucket)
+            fpath = bucket_dir / fname
+            fpath.write_bytes(data)
+
+            total_recovered_bytes += len(data)
+            entry = RecoveredFileEntry(
+                filename=fname,
+                type=effective_type,
+                integrity=score,
+                bucket=bucket.value,
+                path=str(fpath),
+            )
+            file_entries.append(entry)
+            counts[bucket.value] += 1
+
+            if self.forensic_reporter:
+                self.forensic_reporter.add_finding(
+                    fname, effective_type, score, len(data), bucket=bucket.value
+                )
+            return True
+
         for class_name, group_indices in self.active_groups.items():
+            if stop_recovery:
+                break
             if not group_indices:
                 continue
 
@@ -651,8 +688,24 @@ class UndeletionManager:
             clusters = self.clusterer.cluster(group_blocks, indices=group_indices)
 
             for cid, local_indices in clusters.items():
+                if stop_recovery:
+                    break
+                # DBSCAN noise (cid=-1): still emit each fragment as a singleton candidate.
+                # min_samples=2 would otherwise drop single-block files entirely.
                 if cid == -1:
+                    for local_i in local_indices:
+                        if stop_recovery:
+                            break
+                        data = self._reassemble_cluster(
+                            [group_blocks[local_i]],
+                            class_name,
+                            use_genetic=False,
+                            cluster_indices=[group_indices[local_i]],
+                        )
+                        if not _emit_recovered(data, class_name, f"noise{local_i}"):
+                            break
                     continue
+
                 cluster_blocks = [group_blocks[i] for i in local_indices]
                 cluster_indices = [group_indices[i] for i in local_indices]
                 data = self._reassemble_cluster(
@@ -661,32 +714,8 @@ class UndeletionManager:
                     use_genetic=use_genetic,
                     cluster_indices=cluster_indices,
                 )
-
-                if total_recovered_bytes + len(data) > max_bytes:
-                    logger.warning(f"Safety limit reached ({MAX_RECOVERY_SIZE_MB}MB). Stopping recovery.")
+                if not _emit_recovered(data, class_name, f"c{cid}"):
                     break
-
-                effective_type, score, bucket = self._score_recovered_data(data, class_name)
-                fname = f"recovered_{cid}.{effective_type}"
-                bucket_dir = self._bucket_path(output_dir, bucket)
-                fpath = bucket_dir / fname
-                fpath.write_bytes(data)
-
-                total_recovered_bytes += len(data)
-                entry = RecoveredFileEntry(
-                    filename=fname,
-                    type=effective_type,
-                    integrity=score,
-                    bucket=bucket.value,
-                    path=str(fpath),
-                )
-                file_entries.append(entry)
-                counts[bucket.value] += 1
-
-                if self.forensic_reporter:
-                    self.forensic_reporter.add_finding(
-                        fname, effective_type, score, len(data), bucket=bucket.value
-                    )
 
             del group_blocks
 

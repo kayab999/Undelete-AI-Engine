@@ -4,7 +4,6 @@ import json
 import os
 import tempfile
 import shutil
-from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -73,3 +72,25 @@ def test_forensic_reporter_includes_bucket():
     reporter = ForensicReporter("/img.img", "hash", "/out")
     reporter.add_finding("f.jpg", "jpeg", 0.9, 1024, bucket="healthy")
     assert reporter.data["findings"]["recovered_files"][0]["bucket"] == "healthy"
+
+
+def test_singleton_noise_fragments_are_emitted(tmp_dir):
+    """DBSCAN noise (single-block) must still produce recovered candidates."""
+    manager = UndeletionManager(classifier_path="nonexistent.pth", sequencer_path="nonexistent.pth")
+    manager.output_dir = tmp_dir
+    frag_dir = os.path.join(tmp_dir, ".fragments", "text")
+    os.makedirs(frag_dir)
+    # One isolated block — with min_samples=2 this is DBSCAN noise (cid=-1)
+    payload = b"UNDELETION_SINGLETON_MARKER\nhello world\n" + b"x" * 400
+    with open(os.path.join(frag_dir, "42.bin"), "wb") as f:
+        f.write(payload[:512].ljust(512, b"\x00"))
+    manager.active_groups = {name: [] for name in manager.class_map.values()}
+    manager.active_groups["text"] = [42]
+
+    response = manager.run_reassembly(tmp_dir, use_genetic=False)
+    assert response.healthy_count + response.corrupted_count + response.unrecoverable_count >= 1
+    names = [e.filename for e in response.files]
+    assert any("noise" in n or "text" in n for n in names)
+    # Unique naming scheme
+    assert all(n.startswith("recovered_") for n in names)
+    assert len(names) == len(set(names))

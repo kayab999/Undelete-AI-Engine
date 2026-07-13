@@ -23,7 +23,7 @@ class Reassembler:
         self.sequencer.eval()
 
     def classify_blocks(self, blocks):
-        np_blocks = np.array([np.frombuffer(b, dtype=np.uint8) for b in blocks])
+        np_blocks = np.array([np.frombuffer(b, dtype=np.uint8).copy() for b in blocks])
         tensors = torch.from_numpy(np_blocks).to(self.device)
         with torch.no_grad():
             outputs = self.classifier(tensors)
@@ -38,7 +38,11 @@ class Reassembler:
             
         blocks = blocks[:max_fragments]
         n = len(blocks)
-        block_tensors = [torch.from_numpy(np.frombuffer(b, dtype=np.uint8)).to(self.device).unsqueeze(0) for b in blocks]
+        # .copy() — torch requires writable arrays; frombuffer views are read-only
+        block_tensors = [
+            torch.from_numpy(np.frombuffer(b, dtype=np.uint8).copy()).to(self.device).unsqueeze(0)
+            for b in blocks
+        ]
         
         validator = get_validator(file_type)
         header_scores = []

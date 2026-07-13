@@ -21,7 +21,7 @@ if str(project_root) not in sys.path:
 
 from src.config import CLASSIFIER_PATH, SEQUENCER_PATH, REPAIRER_PATH, API_BOOST_ENABLED
 from src.services.manager import UndeletionManager
-from src.models.ipc_contracts import ResurrectBatchRequest, RecoverResponse
+from src.models.ipc_contracts import ResurrectBatchRequest
 from src.utils.reporter import ScanReporter
 from src.utils.logger import logger
 from src.utils.security import validate_output_path, validate_read_path, validate_checkpoint_path

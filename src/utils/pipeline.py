@@ -151,7 +151,9 @@ def worker_process(
                     from src.utils.heuristic_classifier import detect_label, refine_label
 
                     if model is not None:
-                        np_batch = np.array([np.frombuffer(b, dtype=np.uint8) for b in interesting_blocks])
+                        np_batch = np.array(
+                            [np.frombuffer(b, dtype=np.uint8).copy() for b in interesting_blocks]
+                        )
                         tensors = torch.from_numpy(np_batch).to(device)
 
                         with torch.no_grad():
@@ -312,19 +314,37 @@ class ProcessingPipeline:
                     self._drain_heartbeats(safe_heartbeat, monitor)
                     self._check_worker_status(safe_status)
 
-                    for p in workers:
-                        if not p.is_alive():
-                            raise ScanIncompleteError(
-                                f"SCAN_INCOMPLETE: Worker PID {p.pid} exited (code {p.exitcode}). "
-                                "Forensic integrity cannot be guaranteed."
+                    for wi, p in enumerate(workers):
+                        if p.is_alive():
+                            continue
+                        # Exit code 0 = intentional arena reset (ADR-002); respawn clean worker.
+                        if p.exitcode == 0:
+                            old_pid = p.pid
+                            monitor.remove(old_pid)
+                            p.join(timeout=1)
+                            new_p = self._spawn_worker(worker_ids[wi])
+                            workers[wi] = new_p
+                            monitor.register(new_p.pid)
+                            logger.info(
+                                f"Pipeline: Arena reset respawn worker_id={worker_ids[wi]} "
+                                f"(old_pid={old_pid} → new_pid={new_p.pid})"
                             )
+                            continue
+                        raise ScanIncompleteError(
+                            f"SCAN_INCOMPLETE: Worker PID {p.pid} exited (code {p.exitcode}). "
+                            "Forensic integrity cannot be guaranteed."
+                        )
 
                     dead = monitor.get_dead_workers()
                     if dead:
-                        raise ScanIncompleteError(
-                            f"SCAN_INCOMPLETE: Worker(s) {dead} died during scan. "
-                            "Forensic integrity cannot be guaranteed."
-                        )
+                        # Ignore PIDs that were replaced during arena reset
+                        live_pids = {p.pid for p in workers if p.is_alive()}
+                        truly_dead = dead - live_pids
+                        if truly_dead:
+                            raise ScanIncompleteError(
+                                f"SCAN_INCOMPLETE: Worker(s) {truly_dead} died during scan. "
+                                "Forensic integrity cannot be guaranteed."
+                            )
 
                     end = min(i + self.chunk_size, total)
                     encoded_blocks = [
