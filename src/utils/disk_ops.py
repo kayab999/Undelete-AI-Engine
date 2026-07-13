@@ -21,7 +21,12 @@ class DiskImageReader:
         
         # Open file in read-only binary mode
         self.fd = os.open(str(self.image_path), os.O_RDONLY)
-        # Create a read-only mmap of the entire file
+        # Create a read-only mmap of the entire file (length 0 mmap fails on empty files)
+        if self.file_size == 0:
+            os.close(self.fd)
+            self.fd = -1
+            self.mm = None
+            raise ValueError(f"Disk image is empty: {self.image_path}")
         self.mm = mmap.mmap(self.fd, 0, access=mmap.ACCESS_READ)
 
     def read_block(self, block_index):
@@ -47,8 +52,13 @@ class DiskImageReader:
 
     def close(self):
         """Closes the mmap and file descriptor."""
-        self.mm.close()
-        os.close(self.fd)
+        if getattr(self, "mm", None) is not None:
+            self.mm.close()
+            self.mm = None
+        fd = getattr(self, "fd", -1)
+        if fd is not None and fd >= 0:
+            os.close(fd)
+            self.fd = -1
 
     def calculate_hash(self, algo="sha256"):
         """Computes the hash of the source image for forensic integrity."""

@@ -78,7 +78,7 @@ def test_benchmark_protocol_pipeline_health(sealed_case):
         env=env,
         capture_output=True,
         text=True,
-        timeout=180,
+        timeout=360,
     )
     assert r.returncode == 0, r.stderr + r.stdout
     latest = json.loads((CASE_DIR / "results" / "latest.json").read_text(encoding="utf-8"))

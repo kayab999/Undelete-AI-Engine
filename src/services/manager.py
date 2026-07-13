@@ -112,7 +112,11 @@ class UndeletionManager:
     def _load_fragment(self, class_name: str, block_idx: int) -> bytes:
         path = self._get_fragment_path(class_name, block_idx)
         if path and path.exists():
-            return path.read_bytes()
+            data = path.read_bytes()
+            if not data:
+                logger.warning("Empty fragment file: %s", path)
+            return data
+        logger.warning("Missing fragment %s block %s (path=%s)", class_name, block_idx, path)
         return b""
 
     def enable_ai_repair(self, model_path=REPAIRER_PATH):

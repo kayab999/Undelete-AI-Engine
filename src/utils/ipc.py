@@ -56,6 +56,11 @@ class SafeReceiver:
         return self._validate_and_extract(frame)
 
     def recv_timeout(self, timeout: float):
+        """
+        Return payload, or None on timeout/empty.
+        Re-raises ValueError on invalid frames so callers can fail loud
+        (worker treats as FATAL; main pipeline uses nowait drain for poison).
+        """
         try:
             frame = self.queue.get(timeout=timeout)
         except queue_mod.Empty:
@@ -66,11 +71,8 @@ class SafeReceiver:
         try:
             return self._validate_and_extract(frame)
         except ValueError as e:
-            logger.error("IPC: invalid frame discarded (timeout path): %s", e)
-            return None
-        except Exception as e:
-            logger.error("IPC: unexpected frame error (timeout path): %s", e)
-            return None
+            logger.error("IPC: invalid frame (timeout path): %s", e)
+            raise
 
     def recv_nowait(self):
         try:

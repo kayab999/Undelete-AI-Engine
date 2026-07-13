@@ -1,11 +1,22 @@
 import random
 import torch
 import numpy as np
+from src.config import MAX_FRAGMENTS
+from src.utils.logger import logger
 
 class GeneticOptimizer:
     def __init__(self, sequencer, validator, blocks, population_size=None, generations=None, seed=42):
         self.sequencer = sequencer
         self.validator = validator
+        if len(blocks) > MAX_FRAGMENTS:
+            logger.warning(
+                "GeneticOptimizer: truncating cluster from %d to %d fragments "
+                "(UNDELETE_MAX_FRAGMENTS=%d)",
+                len(blocks),
+                MAX_FRAGMENTS,
+                MAX_FRAGMENTS,
+            )
+            blocks = blocks[:MAX_FRAGMENTS]
         self.blocks = blocks
         self.n = len(blocks)
         
@@ -20,8 +31,12 @@ class GeneticOptimizer:
         self.pop_size = population_size or max(50, self.n * 2)
         self.generations = generations or max(50, self.n * 3)
         
-        # Pre-convert blocks to tensors for speed
-        self.block_tensors = [torch.from_numpy(np.frombuffer(b, dtype=np.uint8)).to(next(sequencer.parameters()).device).unsqueeze(0) for b in blocks]
+        # Pre-convert blocks to tensors for speed (.copy() for writable buffers)
+        device = next(sequencer.parameters()).device
+        self.block_tensors = [
+            torch.from_numpy(np.frombuffer(b, dtype=np.uint8).copy()).to(device).unsqueeze(0)
+            for b in blocks
+        ]
         
         # 3. Pre-compute Continuity Matrix (Forensic Optimization)
         # This speeds up fitness calculation from O(Model) to O(1) per transition

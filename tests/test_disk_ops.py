@@ -35,3 +35,11 @@ def test_read_out_of_bounds(temp_disk_image):
 def test_invalid_path():
     with pytest.raises(ValueError, match="does not exist"):
         DiskImageReader("/non/existent/path/to/image.img")
+
+
+def test_empty_image_rejected(tmp_path, monkeypatch):
+    monkeypatch.setenv("UNDELETE_IMAGE_ROOTS", str(tmp_path))
+    empty = tmp_path / "empty.img"
+    empty.write_bytes(b"")
+    with pytest.raises(ValueError, match="empty"):
+        DiskImageReader(str(empty))

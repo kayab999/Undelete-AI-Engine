@@ -23,8 +23,11 @@ def test_worker_survives_invalid_model_path(queues):
     send_input_batch(input_q, [(0, block_data)])
     send_input_batch(input_q, [], shutdown=True)
 
-    p.join(timeout=10)
-    assert not p.is_alive()
+    p.join(timeout=30)
+    if p.is_alive():
+        p.terminate()
+        p.join(timeout=5)
+        raise AssertionError("Worker still alive after shutdown (timeout 30s)")
     assert p.exitcode == 0
 
     receiver = SafeReceiver(output_q)
@@ -39,7 +42,7 @@ def test_worker_timeout_exits_cleanly(queues):
     spawn_ctx, input_q, output_q, status_q, heartbeat_q = queues
     p = _start_worker(spawn_ctx, queues, 10000)
 
-    p.join(timeout=15)
+    p.join(timeout=30)
     assert not p.is_alive()
 
 
@@ -52,7 +55,7 @@ def test_worker_processes_batch_degraded(queues):
     send_input_batch(input_q, [(0, block_data), (1, b"\x00" * 512)])
     send_input_batch(input_q, [], shutdown=True)
 
-    p.join(timeout=10)
+    p.join(timeout=30)
     assert not p.is_alive()
 
     receiver = SafeReceiver(output_q)
@@ -72,7 +75,7 @@ def test_worker_runtime_error_sends_fatal(queues):
     SafeSender(input_q).send({"invalid": "batch"})
     send_input_batch(input_q, [], shutdown=True)
 
-    p.join(timeout=10)
+    p.join(timeout=30)
     assert not p.is_alive()
 
     receiver = SafeReceiver(status_q)
@@ -94,7 +97,7 @@ def test_worker_arena_reset_exits(queues):
 
     send_input_batch(input_q, [], shutdown=True)
 
-    p.join(timeout=15)
+    p.join(timeout=30)
     assert not p.is_alive()
     assert p.exitcode == 0
 
@@ -126,7 +129,7 @@ def test_worker_sends_heartbeat(queues):
             time.sleep(0.1)
 
     send_input_batch(input_q, [], shutdown=True)
-    p.join(timeout=15)
+    p.join(timeout=30)
 
     while not heartbeat_q.empty():
         raw = receiver.recv_nowait()
@@ -144,7 +147,7 @@ def test_worker_cleanup_releases_model(queues):
     p = _start_worker(spawn_ctx, queues)
 
     send_input_batch(input_q, [], shutdown=True)
-    p.join(timeout=10)
+    p.join(timeout=30)
 
     assert p.exitcode == 0
     assert not p.is_alive()

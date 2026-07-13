@@ -28,7 +28,7 @@ from src.utils.security import validate_output_path, validate_read_path, validat
 
 app = typer.Typer(
     name="undelete-ai",
-    help="🔍 AI-Powered Forensic Undeletion Engine",
+    help="🔍 Evidence-Guided Forensic Reconstruction Engine (Pipeline > Model)",
     no_args_is_help=True,
 )
 console = Console()

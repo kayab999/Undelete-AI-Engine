@@ -117,11 +117,15 @@ def worker_process(
                         break
                     continue
                 idle_start = time.time()
-            except (ValueError, queue.Empty):
+            except queue.Empty:
                 if time.time() - idle_start > WORKER_IDLE_TIMEOUT:
                     logger.warning(f"Worker {pid} idle for {WORKER_IDLE_TIMEOUT}s. Exiting.")
                     break
                 continue
+            except ValueError as e:
+                # Malformed framed payload on input channel
+                send_status("FATAL", f"Invalid IPC frame on input: {e}")
+                break
 
             try:
                 work = InputBatch.model_validate(raw)
@@ -267,13 +271,24 @@ class ProcessingPipeline:
         return p
 
     def _check_worker_status(self, safe_status):
-        if not safe_status.empty():
-            raw = safe_status.recv()
+        """Drain status queue; only FATAL aborts the scan (WARNING/INFO are logged)."""
+        while not safe_status.empty():
+            raw = safe_status.recv_nowait()
+            if raw is None:
+                break
             try:
                 status = WorkerStatus.model_validate(raw)
             except Exception:
-                status = WorkerStatus(level="FATAL", message=str(raw), worker_pid=0)
-            raise RuntimeError(f"[{status.level}] Worker {status.worker_pid}: {status.message}")
+                logger.error("Pipeline: invalid worker status frame: %r", raw)
+                raise ScanIncompleteError("SCAN_INCOMPLETE: invalid worker status payload")
+            if status.level == "FATAL":
+                raise RuntimeError(f"[FATAL] Worker {status.worker_pid}: {status.message}")
+            logger.warning(
+                "Pipeline: worker status %s pid=%s: %s",
+                status.level,
+                status.worker_pid,
+                status.message,
+            )
 
     def run(self, start_block=0):
         """
@@ -301,9 +316,11 @@ class ProcessingPipeline:
             nonlocal received_batches
             while not safe_out.empty():
                 batch_res = safe_out.recv_nowait()
-                if batch_res:
-                    received_batches += 1
-                    yield from self._yield_validated(batch_res)
+                if batch_res is None:
+                    # Poisoned/empty frame — logged in SafeReceiver; avoid tight spin
+                    break
+                received_batches += 1
+                yield from self._yield_validated(batch_res)
 
         try:
             with DiskImageReader(self.image_path) as reader:
@@ -370,7 +387,12 @@ class ProcessingPipeline:
             deadline = time.time() + 30
             while received_batches < sent_chunks and time.time() < deadline:
                 self._check_worker_status(safe_status)
-                batch_res = safe_out.recv_timeout(1)
+                try:
+                    batch_res = safe_out.recv_timeout(1)
+                except ValueError as e:
+                    raise ScanIncompleteError(
+                        f"SCAN_INCOMPLETE: invalid IPC frame on output: {e}"
+                    ) from e
                 if batch_res is not None:
                     received_batches += 1
                     yield from self._yield_validated(batch_res)
@@ -390,12 +412,14 @@ class ProcessingPipeline:
     def _drain_heartbeats(self, safe_heartbeat, monitor):
         while not safe_heartbeat.empty():
             raw = safe_heartbeat.recv_nowait()
-            if raw:
-                try:
-                    hb = WorkerStatus.model_validate(raw)
-                    monitor.beat(hb.worker_pid)
-                except Exception:
-                    pass
+            if raw is None:
+                # Invalid frame already logged by SafeReceiver; stop spinning
+                break
+            try:
+                hb = WorkerStatus.model_validate(raw)
+                monitor.beat(hb.worker_pid)
+            except Exception as e:
+                logger.warning("Pipeline: ignoring invalid heartbeat payload: %s", e)
 
     def _yield_validated(self, batch_res):
         try:
