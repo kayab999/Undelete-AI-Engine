@@ -19,6 +19,7 @@ from src.config import (
     SEQUENCER_PATH,
     REPAIRER_PATH,
     MAX_RECOVERY_SIZE_MB,
+    MIN_FREE_DISK_MB,
     HEALTHY_THRESHOLD,
     CORRUPT_THRESHOLD,
     REPAIR_MIN_SCORE,
@@ -343,7 +344,10 @@ class UndeletionManager:
             layers = [a.split(":")[0] for a in attempts] or ["validation"]
             return RepairResponse(
                 success=True,
-                message=f"Resurrected via {'+'.join(layers)}",
+                message=(
+                    f"Resurrected via {'+'.join(layers)} "
+                    f"(score {original_score:.2f} → {final_score:.2f})"
+                ),
                 score=final_score,
                 output_path=str(out_path),
             )
@@ -353,7 +357,10 @@ class UndeletionManager:
             out_path.write_bytes(patched)
         return RepairResponse(
             success=False,
-            message=f"Still broken (score {final_score:.2f}, threshold {integrity_threshold:.2f})",
+            message=(
+                f"Still broken (score {original_score:.2f} → {final_score:.2f}, "
+                f"threshold {integrity_threshold:.2f})"
+            ),
             score=final_score,
             output_path=str(out_path) if out_path.exists() else None,
         )
@@ -450,7 +457,18 @@ class UndeletionManager:
             return RepairResponse(success=False, message="Cloud escalation produced no valid patch.")
 
         patched, score, msg = result
-        out_path = path.with_suffix(f".escalated{path.suffix}")
+        # Keep escalated artifacts inside a sandbox bucket next to the source when possible
+        parent = path.parent
+        if parent.name in ("corrupted", "unrecoverable", "still_broken", "healthy", "resurrected"):
+            out_dir = parent.parent / "resurrected"
+        else:
+            out_dir = parent / "resurrected"
+        try:
+            out_dir = Path(validate_output_path(str(out_dir)))
+        except ValueError:
+            out_dir = Path(validate_output_path(str(parent)))
+        out_dir.mkdir(parents=True, exist_ok=True)
+        out_path = out_dir / f"{path.stem}.escalated{path.suffix}"
         out_path.write_bytes(patched)
         return RepairResponse(success=True, message=f"escalation: {msg}", score=score, output_path=str(out_path))
 
@@ -635,11 +653,27 @@ class UndeletionManager:
         file_seq = 0
         stop_recovery = False
 
+        # Free-space gate: require a modest floor, not the full recovery cap.
+        # Cap still enforced incrementally via total_recovered_bytes.
         usage = shutil.disk_usage(output_dir)
-        if usage.free < max_bytes:
+        min_free = MIN_FREE_DISK_MB * 1024 * 1024
+        # If fragments already on disk, estimate remaining work ~ fragment total (bounded).
+        frag_root = Path(output_dir) / ".fragments"
+        planned = 0
+        if frag_root.is_dir():
+            for p in frag_root.rglob("*.bin"):
+                try:
+                    planned += p.stat().st_size
+                except OSError:
+                    pass
+        planned = min(planned, max_bytes) if planned else min_free
+        required_free = max(min_free, min(planned, max_bytes // 4 if max_bytes else min_free))
+        if usage.free < required_free:
             error_msg = (
                 f"Insufficient disk space on {output_dir}. "
-                f"Required: {MAX_RECOVERY_SIZE_MB}MB, Available: {usage.free // (1024 * 1024)}MB"
+                f"Required free: ~{required_free // (1024 * 1024)}MB "
+                f"(min_floor={MIN_FREE_DISK_MB}MB, recovery_cap={MAX_RECOVERY_SIZE_MB}MB), "
+                f"Available: {usage.free // (1024 * 1024)}MB"
             )
             logger.error(error_msg)
             raise IOError(error_msg)
@@ -690,19 +724,36 @@ class UndeletionManager:
             for cid, local_indices in clusters.items():
                 if stop_recovery:
                     break
-                # DBSCAN noise (cid=-1): still emit each fragment as a singleton candidate.
-                # min_samples=2 would otherwise drop single-block files entirely.
+                # DBSCAN noise (cid=-1): do not drop. Group into contiguous disk runs
+                # so single-block files are kept and multi-block files that failed
+                # semantic clustering still reassemble in physical order.
                 if cid == -1:
-                    for local_i in local_indices:
+                    ordered_local = sorted(local_indices, key=lambda i: group_indices[i])
+                    runs: list[list[int]] = []
+                    current_run: list[int] = []
+                    for local_i in ordered_local:
+                        if not current_run:
+                            current_run = [local_i]
+                        elif group_indices[local_i] == group_indices[current_run[-1]] + 1:
+                            current_run.append(local_i)
+                        else:
+                            runs.append(current_run)
+                            current_run = [local_i]
+                    if current_run:
+                        runs.append(current_run)
+
+                    for run_i, run in enumerate(runs):
                         if stop_recovery:
                             break
+                        run_blocks = [group_blocks[i] for i in run]
+                        run_indices = [group_indices[i] for i in run]
                         data = self._reassemble_cluster(
-                            [group_blocks[local_i]],
+                            run_blocks,
                             class_name,
                             use_genetic=False,
-                            cluster_indices=[group_indices[local_i]],
+                            cluster_indices=run_indices,
                         )
-                        if not _emit_recovered(data, class_name, f"noise{local_i}"):
+                        if not _emit_recovered(data, class_name, f"noise{run_i}"):
                             break
                     continue
 

@@ -37,8 +37,17 @@ class ResurrectionBridge:
         return self.repair_bridge.repair_header(fragment_hex, file_type)
 
     def apply_patch(self, data: bytes, offset: int, patch_hex: str, patch_len: int) -> bytes | None:
-        """Splice patch at offset, replacing patch_len bytes."""
+        """
+        Splice patch at offset, replacing exactly patch_len original bytes.
+
+        If the model returns a different length hex blob, clamp/pad to patch_len
+        so file layout length is preserved (validator still gates acceptance).
+        """
         if not patch_hex or not self.hex_pattern.match(patch_hex):
+            return None
+        if offset < 0 or offset > len(data):
+            return None
+        if patch_len < 0:
             return None
         try:
             patch_bytes = bytes.fromhex(patch_hex)
@@ -46,7 +55,31 @@ class ResurrectionBridge:
             return None
         if len(patch_bytes) > self.max_patch_size:
             patch_bytes = patch_bytes[: self.max_patch_size]
+            logger.debug("GGUF patch clamped to max_patch_size=%d", self.max_patch_size)
+
+        # Normalize to declared region length to avoid silent file-size drift
+        if len(patch_bytes) > patch_len:
+            logger.debug(
+                "GGUF patch longer than region (%d > %d); truncating",
+                len(patch_bytes),
+                patch_len,
+            )
+            patch_bytes = patch_bytes[:patch_len]
+        elif len(patch_bytes) < patch_len:
+            # Prefer original bytes as tail fill rather than inventing zeros blindly
+            # when the model under-produces relative to the damaged region.
+            end = min(offset + patch_len, len(data))
+            original_region = data[offset:end]
+            fill = original_region[len(patch_bytes) :] if len(original_region) > len(patch_bytes) else b""
+            if len(patch_bytes) + len(fill) < patch_len:
+                fill = fill + b"\x00" * (patch_len - len(patch_bytes) - len(fill))
+            patch_bytes = patch_bytes + fill[: patch_len - len(patch_bytes)]
+            logger.debug("GGUF patch shorter than region; padded to %d bytes", patch_len)
+
         end = offset + patch_len
+        if end > len(data):
+            # Allow short extension only at EOF header rebuild
+            return data[:offset] + patch_bytes
         return data[:offset] + patch_bytes + data[end:]
 
     def resurrect_at_offset(

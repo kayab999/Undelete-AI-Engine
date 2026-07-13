@@ -77,6 +77,7 @@ class TestFrameLengthIPC:
 
         fake_frame = struct.pack(HEADER_FORMAT, 1000) + b"\x00" * 10
         q.put(fake_frame)
+        # recv() raises; recv_nowait logs and returns None
 
         with pytest.raises(ValueError, match="Truncated payload"):
             receiver.recv()
@@ -109,6 +110,13 @@ class TestFrameLengthIPC:
 
         with pytest.raises(ValueError, match="Expected bytes frame"):
             receiver.recv()
+
+    def test_recv_nowait_invalid_frame_logs_and_returns_none(self):
+        q = mp.Queue()
+        receiver = SafeReceiver(q)
+        fake_frame = struct.pack(HEADER_FORMAT, 1000) + b"\x00" * 10
+        q.put(fake_frame)
+        assert receiver.recv_nowait() is None
 
     def test_recv_timeout_returns_none(self):
         q = mp.Queue()

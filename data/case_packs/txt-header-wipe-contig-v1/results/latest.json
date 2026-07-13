@@ -1,8 +1,8 @@
 {
   "protocol_version": "0.1.0",
   "case_id": "txt-header-wipe-contig-v1",
-  "timestamp_utc": "2026-07-13T02:44:10.579620+00:00",
-  "undeletion_commit": "9ba83b9-dirty",
+  "timestamp_utc": "2026-07-13T03:54:03.645643+00:00",
+  "undeletion_commit": "cc6c80d-dirty",
   "image_sha256": "0fe4f494a31d94dc3a0d9d0ee7c61f5b915d9e4813efcc6c4f3350e4212b7483",
   "config": {
     "rules_only": true,
@@ -43,7 +43,7 @@
       ]
     },
     "manifest_completeness": {
-      "path": "/tmp/undeletion_bench_zihecsp3/out/corruption_manifest.json",
+      "path": "/tmp/undeletion_bench_vyg4jf_l/out/corruption_manifest.json",
       "present": true
     }
   },
@@ -62,7 +62,7 @@
       "marker_found": true,
       "meets_success_criteria": true,
       "best_bucket": "corrupted",
-      "best_name": "recovered_0.text",
+      "best_name": "recovered_0002_text_c0.text",
       "best_sha256": "d0c037f76802d4c02311539037e6248c03f6edbec681d6277af8b9d050fe8816"
     }
   ],
@@ -71,7 +71,7 @@
     "phase1_no_silent_repair": true,
     "all_success_criteria_met": true
   },
-  "output_dir": "/tmp/undeletion_bench_zihecsp3/out",
+  "output_dir": "/tmp/undeletion_bench_vyg4jf_l/out",
   "known_limitations": [
     "Single-tool run (Undeletion only); no PhotoRec peer comparison.",
     "Synthetic contiguous text injection; not a full drive corpus.",

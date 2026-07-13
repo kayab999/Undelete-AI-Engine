@@ -8,14 +8,18 @@ Security: Uses orjson instead of pickle to prevent RCE from malicious IPC payloa
 All messages must be Pydantic models with validated schemas.
 """
 
+import logging
 import orjson
 import struct
 import time
 import multiprocessing as mp
+import queue as queue_mod
 
 HEADER_FORMAT = "!Q"
 HEADER_SIZE = struct.calcsize(HEADER_FORMAT)
 MAX_MESSAGE_SIZE = 64 * 1024 * 1024
+
+logger = logging.getLogger("undelete_ai")
 
 
 class SafeSender:
@@ -35,7 +39,8 @@ class SafeSender:
         try:
             self.queue.put(frame, timeout=timeout)
             return True
-        except Exception:
+        except Exception as e:
+            logger.warning("IPC send_timeout failed: %s", e)
             return False
 
 
@@ -53,15 +58,35 @@ class SafeReceiver:
     def recv_timeout(self, timeout: float):
         try:
             frame = self.queue.get(timeout=timeout)
+        except queue_mod.Empty:
+            return None
+        except Exception as e:
+            logger.warning("IPC recv_timeout queue error: %s", e)
+            return None
+        try:
             return self._validate_and_extract(frame)
-        except Exception:
+        except ValueError as e:
+            logger.error("IPC: invalid frame discarded (timeout path): %s", e)
+            return None
+        except Exception as e:
+            logger.error("IPC: unexpected frame error (timeout path): %s", e)
             return None
 
     def recv_nowait(self):
         try:
             frame = self.queue.get_nowait()
+        except queue_mod.Empty:
+            return None
+        except Exception as e:
+            logger.warning("IPC recv_nowait queue error: %s", e)
+            return None
+        try:
             return self._validate_and_extract(frame)
-        except Exception:
+        except ValueError as e:
+            logger.error("IPC: invalid frame discarded (nowait path): %s", e)
+            return None
+        except Exception as e:
+            logger.error("IPC: unexpected frame error (nowait path): %s", e)
             return None
 
     def _validate_and_extract(self, frame):

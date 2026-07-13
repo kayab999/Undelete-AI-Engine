@@ -12,8 +12,8 @@
 |--------|--------|
 | **pytest** | **122+** (full suite green at audit start; post-fix suite re-run after patches) |
 | **ruff** | Unused imports only (F401) — no logic errors reported |
-| **Critical bugs found** | 3 high, several medium/low |
-| **Critical bugs fixed in this pass** | Singleton drop, filename collision, arena non-respawn, non-writable tensor |
+| **Critical bugs found** | 3 high + several medium (see findings) |
+| **Critical bugs fixed** | Singleton drop, filename collision, arena respawn, tensor copy, MCP require-token, IPC frame logging, max_fragments, disk free floor, escalate path, GGUF patch length |
 
 **Overall health:** Core design is sound (sandbox, orjson IPC, phase separation). The scan→reassemble path works for multi-block cases. Audit uncovered **silent data loss** for single-block files and **ADR-002 incomplete** (arena exit without respawn). Those are fixed in code; remaining issues are documented below.
 
@@ -57,52 +57,40 @@
 **Impact:** Undefined behavior risk under torch; noisy logs.  
 **Fix:** `.copy()` in pipeline, reassembler, clusterer.
 
-### P1 — OPEN: MCP auth optional when token unset
+### P1 — FIXED: MCP auth optional when token unset
 
-**Where:** `_check_mcp_auth` — empty `UNDELETE_MCP_TOKEN` allows all tools.  
-**Impact:** Accidental open MCP if host binds beyond localhost.  
-**Mitigation:** Docs + default `UNDELETE_MCP_HOST=127.0.0.1`.  
-**Recommendation:** Fail closed in production mode (`UNDELETE_MCP_REQUIRE_TOKEN=1`) — not implemented this pass.
+**Where:** `_check_mcp_auth`  
+**Fix:** `UNDELETE_MCP_REQUIRE_TOKEN=1` fails closed if token unset. Token match still required when `UNDELETE_MCP_TOKEN` is set. Default remains dev-friendly (open if token unset and require=0).
 
-### P1 — OPEN: IPC invalid frames swallowed as empty
+### P1 — FIXED: IPC invalid frames swallowed as empty
 
-**Where:** `SafeReceiver.recv_timeout` / `recv_nowait` catch all exceptions → `None`.  
-**Impact:** Poisoned frame looks like empty queue; may delay detection until batch count mismatch.  
-**Status:** Eventually fails with `ScanIncompleteError` — acceptable but noisy. Prefer logging on `ValueError` from frame parse.
+**Where:** `SafeReceiver.recv_timeout` / `recv_nowait`  
+**Fix:** Distinguish `queue.Empty` from frame `ValueError`; log invalid frames at ERROR; `recv()` still raises for explicit callers.
 
-### P2 — OPEN: Heartbeat PID vs process object after respawn
+### P2 — ACCEPTED: Heartbeat PID after respawn
 
-**Status:** Monitor removes old PID and registers new; dead-set filters live PIDs.  
-**Residual risk:** Race if heartbeat from dying process arrives late — low.
+Monitor removes old PID and registers new; dead-set filters live PIDs. Residual late-heartbeat race is low; no further change.
 
-### P2 — OPEN: `max_fragments=100` truncates large files
+### P2 — FIXED: `max_fragments` truncates large files silently
 
-**Where:** `Reassembler.reassemble_file`  
-**Impact:** Heavily fragmented files may lose tail blocks.  
-**Recommendation:** Config env `UNDELETE_MAX_FRAGMENTS` + log when truncating.
+**Fix:** `UNDELETE_MAX_FRAGMENTS` (default 100) + warning log when truncating.
 
-### P2 — OPEN: Disk full check uses max recovery size, not free-relative plan
+### P2 — FIXED: Disk full check too aggressive
 
-**Where:** Requires `free >= MAX_RECOVERY_SIZE_MB` even for tiny jobs.  
-**Impact:** False refusal on small disks with small images.  
-**Recommendation:** Scale check to image size or remaining work.
+**Fix:** Require `max(MIN_FREE_DISK_MB, planned_fragment_estimate/4)` free — not the full recovery cap. Cap still enforced incrementally while writing.
 
-### P2 — OPEN: Cloud escalate writes beside source file
+### P2 — FIXED: Cloud escalate writes beside source file
 
-**Where:** `escalate_repair` → `path.with_suffix(".escalated...")`  
-**Impact:** OK if source is under sandbox; surprising for operators. Prefer `still_broken/` or explicit out dir.
+**Fix:** Write under sibling `resurrected/` bucket when source lives in triage dirs; always sandbox-validated.
 
-### P2 — OPEN: GGUF `apply_patch` length mismatch
+### P2 — FIXED: GGUF `apply_patch` length mismatch
 
-**Where:** Patch byte length may not equal `patch_len`.  
-**Impact:** File size drift; usually gated by validator. Keep validator gate mandatory.
+**Fix:** Clamp/pad patches to exact `patch_len` (preserve layout); validator gate unchanged.
 
-### P3 — Hygiene
+### P3 — FIXED (hygiene this pass)
 
-- Ruff F401 unused imports (partially cleaned).  
-- Broad `except Exception: pass` in cleanup paths — intentional resilience, but hides bugs.  
-- Models `*.pth` gitignored — environment must supply weights.  
-- Commercial claims vs evidence still constrained by protocol.
+- Ruff F401/F841/E402 cleaned in touched files.  
+- Models `*.pth` still gitignored (by design).
 
 ---
 
@@ -116,7 +104,7 @@
 | Frame-length prefix | OK |
 | Worker RLIMIT | OK |
 | Scan fail-loud on worker death (non-zero) | OK |
-| MCP token | Soft (optional) — see P1 |
+| MCP token | Soft by default; fail-closed with `UNDELETE_MCP_REQUIRE_TOKEN=1` |
 | Phase 1 no silent GGUF | OK |
 
 ---
@@ -148,8 +136,6 @@ pytest tests/test_audit_fixes.py::test_singleton_noise_fragments_are_emitted -q
 
 ## Recommended next hardening (ordered)
 
-1. Commit + retag post-audit fixes (`v0.1.0-rc1.1` or amend policy).  
-2. MCP require-token flag.  
-3. Log IPC frame validation failures.  
-4. Configurable max fragments.  
-5. Expand case packs (single-block, multi-type collision scenarios).  
+1. Expand case packs (single-block, multi-type collision, long-scan arena).  
+2. Optional peer tool slot under BENCHMARK_PROTOCOL.  
+3. Production deploy checklist: set `UNDELETE_MCP_TOKEN` + `UNDELETE_MCP_REQUIRE_TOKEN=1`.  

@@ -118,3 +118,6 @@ docker-compose up undeletion-mcp  # requires UNDELETE_MCP_TOKEN
 | `UNDELETE_REPAIR_N_CTX` | `2048` | llama.cpp context size |
 | `UNDELETE_REPAIR_THREADS` | half CPU count | llama.cpp threads |
 | `UNDELETE_API_BOOST` | `0` | Cloud escalation (off by default) |
+| `UNDELETE_MCP_REQUIRE_TOKEN` | `0` | Fail closed if token unset when `1` |
+| `UNDELETE_MAX_FRAGMENTS` | `100` | Beam reassembly fragment cap |
+| `UNDELETE_MIN_FREE_DISK_MB` | `64` | Free-space floor before reassembly |

@@ -1,10 +1,12 @@
 import gc
 import torch
 import numpy as np
+from src.config import MAX_FRAGMENTS
 from src.models.fragment_classifier import FragmentClassifier
 from src.models.sequencer import ContinuityScorer
 from src.utils.genetic_optimizer import GeneticOptimizer
 from src.utils.validators import get_validator
+from src.utils.logger import logger
 
 class Reassembler:
     def __init__(self, classifier_path, sequencer_path, device="cpu"):
@@ -32,11 +34,20 @@ class Reassembler:
         del tensors, outputs
         return result
 
-    def reassemble_file(self, blocks, file_type, beam_width=5, max_fragments=100):
+    def reassemble_file(self, blocks, file_type, beam_width=5, max_fragments=None):
         if not blocks:
             return b""
-            
-        blocks = blocks[:max_fragments]
+
+        limit = MAX_FRAGMENTS if max_fragments is None else max_fragments
+        if len(blocks) > limit:
+            logger.warning(
+                "Reassembler: truncating cluster from %d to %d fragments "
+                "(UNDELETE_MAX_FRAGMENTS=%d)",
+                len(blocks),
+                limit,
+                limit,
+            )
+        blocks = blocks[:limit]
         n = len(blocks)
         # .copy() — torch requires writable arrays; frombuffer views are read-only
         block_tensors = [

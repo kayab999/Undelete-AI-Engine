@@ -6,12 +6,12 @@ import tempfile
 
 import pytest
 
+from src.models.ipc_contracts import InputBatch
+from src.utils.ipc import SafeSender
+
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "integration: end-to-end tests (slower)")
-
-from src.models.ipc_contracts import InputBatch
-from src.utils.ipc import SafeSender
 
 
 @pytest.fixture(scope="session")

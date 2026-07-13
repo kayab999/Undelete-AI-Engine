@@ -10,7 +10,13 @@ import os
 import shutil
 from pathlib import Path
 import mcp.server.fastmcp as fastmcp
-from src.config import CLASSIFIER_PATH, SEQUENCER_PATH, REPAIRER_PATH, API_BOOST_ENABLED
+from src.config import (
+    CLASSIFIER_PATH,
+    SEQUENCER_PATH,
+    REPAIRER_PATH,
+    API_BOOST_ENABLED,
+    MCP_REQUIRE_TOKEN,
+)
 from src.services.manager import UndeletionManager
 from src.models.ipc_contracts import (
     ScanRequest,
@@ -37,8 +43,20 @@ def _canonical_image_key(image_path: str) -> str:
 
 
 def _check_mcp_auth(auth_token: str | None) -> str | None:
+    """
+    Auth gate for MCP tools.
+
+    - If UNDELETE_MCP_TOKEN is set: require matching auth_token.
+    - If UNDELETE_MCP_REQUIRE_TOKEN=1 and token unset: refuse all tools (fail closed).
+    - Otherwise (dev default): allow unauthenticated localhost use.
+    """
     required = os.getenv("UNDELETE_MCP_TOKEN", "").strip()
     if not required:
+        if MCP_REQUIRE_TOKEN:
+            return (
+                "Error: MCP token required but UNDELETE_MCP_TOKEN is unset. "
+                "Set UNDELETE_MCP_TOKEN or disable UNDELETE_MCP_REQUIRE_TOKEN."
+            )
         return None
     if not auth_token or auth_token != required:
         return "Error: Unauthorized. Provide valid auth_token."

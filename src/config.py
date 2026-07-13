@@ -40,7 +40,10 @@ ENTROPY_THRESHOLD = (0.1, 7.9)
 MIN_EPS = float(os.getenv("UNDELETE_MIN_EPS", 0.1))
 
 # Safety Limits
-MAX_RECOVERY_SIZE_MB = int(os.getenv("UNDELETE_MAX_RECOVERY_MB", 500)) # Prevent DoS by disk filling
+MAX_RECOVERY_SIZE_MB = int(os.getenv("UNDELETE_MAX_RECOVERY_MB", 500))  # Cap total recovered bytes
+# Minimum free space required = max(MIN_FREE_DISK_MB, planned work estimate)
+MIN_FREE_DISK_MB = int(os.getenv("UNDELETE_MIN_FREE_DISK_MB", "64"))
+MAX_FRAGMENTS = int(os.getenv("UNDELETE_MAX_FRAGMENTS", "100"))  # Beam reassembly cap
 
 # Triage thresholds (Phase 1 → Phase 2 routing)
 HEALTHY_THRESHOLD = float(os.getenv("UNDELETE_HEALTHY_THRESHOLD", "0.85"))
@@ -53,3 +56,6 @@ REPAIR_MIN_SCORE = float(os.getenv("UNDELETE_REPAIR_MIN_SCORE", "0.30"))
 
 # API escalation (Phase 3 — disabled by default)
 API_BOOST_ENABLED = os.getenv("UNDELETE_API_BOOST", "0").strip() in ("1", "true", "yes")
+
+# MCP: when true, refuse all tools unless UNDELETE_MCP_TOKEN is set and matches
+MCP_REQUIRE_TOKEN = os.getenv("UNDELETE_MCP_REQUIRE_TOKEN", "0").strip().lower() in ("1", "true", "yes")

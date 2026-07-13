@@ -12,12 +12,13 @@ from src.mcp_server import (
     get_corruption_manifest,
     resurrect_batch,
     list_recovered_files,
-    get_recovery_report,
     escalate_repair,
     _scan_cache,
+    _check_mcp_auth,
 )
 from src.models.ipc_contracts import RecoverResponse
 from src.services.manager import UndeletionManager
+import src.mcp_server as mcp_mod
 
 
 @pytest.fixture
@@ -27,6 +28,27 @@ def tmp_dir():
     if os.path.exists(d):
         shutil.rmtree(d)
     _scan_cache.clear()
+
+
+def test_mcp_auth_allow_when_token_unset(monkeypatch):
+    monkeypatch.delenv("UNDELETE_MCP_TOKEN", raising=False)
+    monkeypatch.setattr(mcp_mod, "MCP_REQUIRE_TOKEN", False)
+    assert _check_mcp_auth(None) is None
+
+
+def test_mcp_auth_require_token_fail_closed(monkeypatch):
+    monkeypatch.delenv("UNDELETE_MCP_TOKEN", raising=False)
+    monkeypatch.setattr(mcp_mod, "MCP_REQUIRE_TOKEN", True)
+    err = _check_mcp_auth(None)
+    assert err is not None
+    assert "token required" in err.lower() or "UNDELETE_MCP_TOKEN" in err
+
+
+def test_mcp_auth_token_mismatch(monkeypatch):
+    monkeypatch.setenv("UNDELETE_MCP_TOKEN", "secret")
+    monkeypatch.setattr(mcp_mod, "MCP_REQUIRE_TOKEN", False)
+    assert _check_mcp_auth("wrong") is not None
+    assert _check_mcp_auth("secret") is None
 
 
 def test_recover_files_returns_json(tmp_dir):
