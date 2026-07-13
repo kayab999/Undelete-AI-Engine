@@ -5,7 +5,7 @@
 **Purpose:** Enable **any** human or AI tool to resume work without prior chat context.  
 **Workspace:** `/home/carlos/undeletion`  
 **Branch:** `main`  
-**Freeze status:** **RC1 FROZEN** — tag `v0.1.0-rc1` → commit `f786e33` (2026-07-13).
+**Freeze status:** **RC1 FROZEN** (2026-07-13) — git tag **`v0.1.0-rc1`** on `main` (run `git rev-parse v0.1.0-rc1^{commit}` for the tip SHA).
 
 ---
 
