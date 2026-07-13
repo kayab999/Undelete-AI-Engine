@@ -100,7 +100,7 @@ Full narrative: [`docs/VALUE_PROPOSITION.md`](docs/VALUE_PROPOSITION.md) · [`do
 ### Resume from freeze
 
 ```bash
-git checkout v0.1.0-rc1   # commit f786e33
+git checkout v0.1.0-rc1
 source .venv/bin/activate
 export PYTHONPATH=$(pwd)
 # CNN weights are gitignored — ensure models/*.pth exist (or run scripts/setup_test_env.py for dummies)
