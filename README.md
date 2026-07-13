@@ -63,6 +63,7 @@ python3 src/cli.py mcp
 | [When carving ends](docs/philosophy/WHEN_CARVING_ENDS.md) | Handoff vs PhotoRec-class tools |
 | [What Undeletion is not](docs/philosophy/WHAT_UNDELETION_IS_NOT.md) | Limits that build trust |
 | [Benchmark protocol](docs/validation/BENCHMARK_PROTOCOL.md) | How we measure—before what we claim |
+| [Technical audit](docs/validation/TECHNICAL_AUDIT.md) | Bug findings + fixes (code health) |
 | [User Manual](USER_MANUAL.md) | Operator workflow |
 | [Development Guide](DEVELOPMENT_GUIDE.md) | Structure & principles |
 | [Roadmap](ROADMAP.md) | Post-RC1 objectives |
