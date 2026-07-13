@@ -5,7 +5,7 @@
 **Purpose:** Enable **any** human or AI tool to resume work without prior chat context.  
 **Workspace:** `/home/carlos/undeletion`  
 **Branch:** `main`  
-**Freeze status:** **RC1 FROZEN** — tag `v0.1.0-rc1` → commit `04b457a` (2026-07-13).
+**Freeze status:** **RC1 FROZEN** — tag `v0.1.0-rc1` → commit `f786e33` (2026-07-13).
 
 ---
 
@@ -100,7 +100,7 @@ Full narrative: [`docs/VALUE_PROPOSITION.md`](docs/VALUE_PROPOSITION.md) · [`do
 ### Resume from freeze
 
 ```bash
-git checkout v0.1.0-rc1   # or: git checkout main @ 6e524a4
+git checkout v0.1.0-rc1   # commit f786e33
 source .venv/bin/activate
 export PYTHONPATH=$(pwd)
 # CNN weights are gitignored — ensure models/*.pth exist (or run scripts/setup_test_env.py for dummies)
