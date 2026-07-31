@@ -3,6 +3,16 @@
 **Purpose:** Create the annotated git tag as a **conscious last act**, not as a side-effect of the release commit.  
 **Do not** auto-push. Prefer a clean host after `scripts/verify_release.py`.
 
+**Tag target:** the commit that is **release-ready on a clean tree after the final gate** (may be the main release commit or a tiny docs follow-up that only fixes audit/release-readiness text). Confirm:
+
+```bash
+git rev-parse HEAD
+git status --porcelain   # must be empty
+python3 scripts/verify_release.py   # 19/19 PASS
+```
+
+Do **not** tag an intermediate dirty tree.
+
 Related:
 
 - Commit message: [`COMMIT_MESSAGE_v0.1.0-rc2.txt`](COMMIT_MESSAGE_v0.1.0-rc2.txt)

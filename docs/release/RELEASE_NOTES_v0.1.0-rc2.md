@@ -6,6 +6,21 @@
 
 RC2 consolidates the post-RC1 hardening, integrity, evidence, scale, and peer-handoff work into a **distributable, documented** candidate. It is not consumer GA.
 
+### Release-readiness supersession
+
+| Snapshot | Tests / gate | Use for ship? |
+| --- | ---: | --- |
+| RC1 technical audit (historical) | **128 passed** | No — archive only |
+| RC2 `verify_release.py` | **183 passed** · **19/19 PASS** | **Yes** |
+
+```text
+RC1 technical audit baseline: 128 passed.
+RC2 release verification: 183 tests passing, verify_release 19/19 PASS.
+This RC2 consolidation supersedes the RC1 audit snapshot for release-readiness.
+```
+
+Also verified at RC2 close: ruff clean · bandit medium+ clean · SBOM generated · MCP fail-closed in release mode.
+
 ---
 
 ## What changed since RC1
