@@ -1,0 +1,111 @@
+{
+  "tool": "undeletion",
+  "case_id": "mixed-noise-v1",
+  "timestamp_utc": "2026-07-30T23:15:26.169984+00:00",
+  "image_sha256": "6dea6f09697667dec1cf9a0c42a59137f9db9127659a148c0d464dcffa6c367e",
+  "undeletion_commit": "997267b-dirty",
+  "config": {
+    "rules_only": true,
+    "include_unrecoverable": false,
+    "classifier": "/home/carlos/undeletion/models/best_classifier.pth",
+    "sequencer": "/home/carlos/undeletion/models/best_sequencer.pth",
+    "classifier_exists": true,
+    "sequencer_exists": true
+  },
+  "artifact_metrics": {
+    "exact_match_rate": 0.0,
+    "similarity_pass_rate": 1.0,
+    "marker_hit_rate": 0.25,
+    "output_file_count": 5,
+    "false_file_count": 2,
+    "false_file_rate": 0.4,
+    "false_file_note": "Outputs not best-matched to any ground-truth object above similarity 0.35; junk/noise may inflate this.",
+    "matched_output_count": 3
+  },
+  "false_file_analysis": {
+    "false_file_count": 2,
+    "candidate_count": 5,
+    "false_file_rate": 0.4,
+    "rejections_before_write": 0,
+    "rejection_log_present": false
+  },
+  "decision_metrics": {
+    "phase_violation_count": 0,
+    "triage_consistency_rate": 1.0,
+    "triage": {
+      "healthy_count": 1,
+      "corrupted_count": 2,
+      "unrecoverable_count": 2,
+      "files_reported": 5
+    },
+    "explainability": {
+      "recover_response_present": true,
+      "corruption_manifest_present": true,
+      "candidate_rejections_present": false,
+      "triage_buckets_used": [
+        "corrupted",
+        "healthy",
+        "unrecoverable"
+      ]
+    },
+    "manifest_completeness": {
+      "present": true
+    },
+    "candidate_rejections_count": 0
+  },
+  "pipeline_health": {
+    "recover_ok": true,
+    "phase1_no_silent_repair": true,
+    "all_success_criteria_met": true,
+    "scan_complete": true
+  },
+  "per_file": [
+    {
+      "file_id": "txt_clean_01",
+      "format": "text",
+      "byte_similarity": 0.8117,
+      "marker_found": true,
+      "meets_success_criteria": true,
+      "best_bucket": "healthy",
+      "best_name": "recovered_0004_text_c0.text",
+      "triage_consistent": true
+    },
+    {
+      "file_id": "jpeg_noncontig_01",
+      "format": "jpeg",
+      "byte_similarity": 0.435,
+      "marker_found": false,
+      "meets_success_criteria": true,
+      "best_bucket": "corrupted",
+      "best_name": "recovered_0001_jpeg_noise0.jpeg",
+      "triage_consistent": true
+    },
+    {
+      "file_id": "png_header_01",
+      "format": "png",
+      "byte_similarity": 0.0226,
+      "marker_found": false,
+      "meets_success_criteria": true,
+      "best_bucket": "unrecoverable",
+      "best_name": "recovered_0003_png_c1.png",
+      "triage_consistent": true
+    },
+    {
+      "file_id": "zip_trunc_01",
+      "format": "zip",
+      "byte_similarity": 0.8901,
+      "marker_found": false,
+      "meets_success_criteria": true,
+      "best_bucket": "corrupted",
+      "best_name": "recovered_0005_zip_noise0.zip",
+      "triage_consistent": true
+    }
+  ],
+  "known_limitations": [
+    "Synthetic miniature payloads \u2014 not a real multi-GB drive.",
+    "No PhotoRec peer run; no superiority claims.",
+    "JPEG non-contig is decision-stress (artifact similarity may be low).",
+    "false_file_rate is best-effort: outputs not matching any GT above threshold.",
+    "Junk blocks are intentional non-GT baits for false-positive pressure."
+  ]
+}

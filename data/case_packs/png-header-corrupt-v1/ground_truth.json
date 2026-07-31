@@ -1,0 +1,36 @@
+{
+  "case_id": "png-header-corrupt-v1",
+  "protocol_version": "0.1.0",
+  "block_size": 512,
+  "files": [
+    {
+      "file_id": "png_hdr_01",
+      "format": "png",
+      "original_sha256": "c038484ce7954fcbb9a006a57a0c377e377fccf02bb635c54c1aaeca828b62d2",
+      "size_bytes": 418,
+      "block_map": [
+        40
+      ],
+      "corruption_applied": "header",
+      "wipe_header_bytes": 8,
+      "truncate_bytes": 0,
+      "layout": "contiguous",
+      "success_criteria": {
+        "min_byte_similarity": 0.7,
+        "decision_stress": true,
+        "validator_preferred": true
+      },
+      "marker": null,
+      "expected_triage": "corrupted",
+      "allowed_buckets": [
+        "corrupted",
+        "unrecoverable",
+        "resurrected",
+        "still_broken",
+        "healthy"
+      ]
+    }
+  ],
+  "junk": [],
+  "non_ground_truth_note": "Blocks listed under junk/ and noise are not recoverable objects; outputs matching only junk inflate false_file_rate."
+}

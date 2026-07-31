@@ -1,0 +1,41 @@
+{
+  "case_id": "zip-truncated-v1",
+  "protocol_version": "0.1.0",
+  "description": "Contiguous tiny ZIP with trailing bytes zeroed (EOCD / central directory damage) — stop / still_broken correctness.",
+  "known_limitations": [
+    "Tiny single-member zip only.",
+    "Tail truncation is synthetic overwrite of last N payload bytes.",
+    "Success may be triage/stop correctness rather than exact match.",
+    "No peer carver comparison."
+  ],
+  "disk": {
+    "size_mb": 2,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 13,
+    "noise_intensity": 0.01
+  },
+  "files": [
+    {
+      "file_id": "zip_trunc_01",
+      "format": "zip",
+      "start_block": 50,
+      "layout": "contiguous",
+      "wipe_header_bytes": 0,
+      "truncate_bytes": 48,
+      "corruption_applied": "tail_truncate",
+      "carver_expectation": "partial archive or unreadable without central directory",
+      "success_criteria": {
+        "min_byte_similarity": 0.50,
+        "allow_stop": true,
+        "marker_required": false
+      },
+      "content": {
+        "kind": "synthetic_zip",
+        "members": {
+          "readme.txt": "UNDELETION_ZIP_MARKER\ntruncated zip evidence pack payload.\n"
+        }
+      }
+    }
+  ]
+}

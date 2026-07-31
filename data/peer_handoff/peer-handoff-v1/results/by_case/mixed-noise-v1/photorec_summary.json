@@ -1,0 +1,141 @@
+{
+  "case_id": "mixed-noise-v1",
+  "command": "/home/carlos/undeletion/.tools/testdisk-7.2/photorec_static /log /d /tmp/photorec_mixed-noise-v1_c5hz_nnw/recup /cmd /home/carlos/undeletion/data/case_packs/mixed-noise-v1/disk.img partition_none,options,mode_ext2,fileopt,everything,enable,search",
+  "exit_code": 0,
+  "wall_time_sec": 0.033,
+  "version": "PhotoRec 7.2, Data Recovery Utility, February 2024",
+  "score": {
+    "tool": "photorec",
+    "artifact_metrics": {
+      "exact_match_rate": 0.0,
+      "similarity_pass_rate": 0.0,
+      "marker_hit_rate": 0.25,
+      "candidates_written": 5,
+      "candidates_mapped_to_gt": 1,
+      "false_file_count": 4,
+      "false_file_rate": 0.8,
+      "unmapped_output_count": 4,
+      "match_threshold": 0.35,
+      "match_policy": "sim>=threshold OR marker present; score=max(zip0,aligned)",
+      "note": "File count is NOT a headline metric. PhotoRec has no phase/triage decision trail equivalent to Undeletion. Aligned recovery ratio credits partial carves after header wipe."
+    },
+    "per_file": [
+      {
+        "file_id": "txt_clean_01",
+        "format": "text",
+        "exact_match": false,
+        "byte_similarity": 0.1899,
+        "byte_similarity_zip0": 0.0,
+        "byte_recovery_ratio_aligned": 0.1899,
+        "similarity_detail": {
+          "score": 0.0,
+          "zip_original": 0.0,
+          "max_len": 0.0,
+          "body_after_wipe_best": 0.0032
+        },
+        "marker_found": true,
+        "meets_artifact_criteria": false,
+        "decision_stress_gt": false,
+        "best_name": "f0000011.txt",
+        "best_size": 120,
+        "carver_expectation": "signature/heuristic carve should often succeed"
+      },
+      {
+        "file_id": "jpeg_noncontig_01",
+        "format": "jpeg",
+        "exact_match": false,
+        "byte_similarity": 0.0688,
+        "byte_similarity_zip0": 0.0688,
+        "byte_recovery_ratio_aligned": 0.0688,
+        "similarity_detail": {
+          "score": 0.0688,
+          "zip_original": 0.0688,
+          "max_len": 0.001,
+          "body_after_wipe_best": 0.0
+        },
+        "marker_found": false,
+        "meets_artifact_criteria": false,
+        "decision_stress_gt": true,
+        "best_name": "f0000214.dovecot",
+        "best_size": 81920,
+        "carver_expectation": "partial fragments; full reassembly hard"
+      },
+      {
+        "file_id": "png_header_01",
+        "format": "png",
+        "exact_match": false,
+        "byte_similarity": 0.0645,
+        "byte_similarity_zip0": 0.0645,
+        "byte_recovery_ratio_aligned": 0.0645,
+        "similarity_detail": {
+          "score": 0.0645,
+          "zip_original": 0.0645,
+          "max_len": 0.0002,
+          "body_after_wipe_best": 0.0
+        },
+        "marker_found": false,
+        "meets_artifact_criteria": false,
+        "decision_stress_gt": true,
+        "best_name": "f0000214.dovecot",
+        "best_size": 81920,
+        "carver_expectation": "PNG magic missing \u2014 classic carve may fail"
+      },
+      {
+        "file_id": "zip_trunc_01",
+        "format": "zip",
+        "exact_match": false,
+        "byte_similarity": 0.3132,
+        "byte_similarity_zip0": 0.3132,
+        "byte_recovery_ratio_aligned": 0.3132,
+        "similarity_detail": {
+          "score": 0.3132,
+          "zip_original": 0.3132,
+          "max_len": 0.0007,
+          "body_after_wipe_best": 0.0
+        },
+        "marker_found": false,
+        "meets_artifact_criteria": false,
+        "decision_stress_gt": false,
+        "best_name": "f0000214.dovecot",
+        "best_size": 81920,
+        "carver_expectation": "EOCD/central dir damaged"
+      }
+    ],
+    "candidate_inventory": [
+      {
+        "name": "f0000011.txt",
+        "size": 120,
+        "sha256": "a762d4c7af87259b1eb9ef48513b2e88b47bd0f7ccdc577d408076e0c197d25c",
+        "rel": "recup.1/f0000011.txt"
+      },
+      {
+        "name": "f0000214.dovecot",
+        "size": 81920,
+        "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+        "rel": "recup.1/f0000214.dovecot"
+      },
+      {
+        "name": "f0003799.dovecot",
+        "size": 81920,
+        "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+        "rel": "recup.1/f0003799.dovecot"
+      },
+      {
+        "name": "f0004902.dovecot",
+        "size": 81920,
+        "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+        "rel": "recup.1/f0004902.dovecot"
+      },
+      {
+        "name": "f0007977.dovecot",
+        "size": 81920,
+        "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+        "rel": "recup.1/f0007977.dovecot"
+      }
+    ],
+    "decision_metrics": {
+      "available": false,
+      "reason": "Peer carver produces candidates, not Undeletion-class decision stages."
+    }
+  }
+}

@@ -113,7 +113,7 @@ class ForensicReporter:
     """
     def __init__(self, image_path: str, image_hash: str, output_dir: str):
         self.data = {
-            "version": "1.0.0-RC1",
+            "version": __import__("src.version", fromlist=["__version__"]).__version__,
             "session": {
                 "start_time": time.strftime("%Y-%m-%d %H:%M:%S"),
                 "image_path": str(image_path),
@@ -148,30 +148,31 @@ class ForensicReporter:
         self.data["findings"]["total_fragments_found"] += 1
 
     def save_report(self, file_path: str):
-        """Saves the report as a formatted JSON and a Markdown summary."""
+        """Saves the report as a formatted JSON and a Markdown summary (atomic writes)."""
+        from src.utils.io_atomic import write_text_atomic
+
         self.data["session"]["end_time"] = time.strftime("%Y-%m-%d %H:%M:%S")
-        
-        # 1. JSON Report
-        with open(file_path, "w") as f:
-            json.dump(self.data, f, indent=4)
-            
-        # 2. Markdown Summary
+
+        write_text_atomic(file_path, json.dumps(self.data, indent=4))
+
         md_path = file_path.replace(".json", ".md")
-        with open(md_path, "w") as f:
-            f.write("# Forensic Recovery Report\n\n")
-            f.write(f"**Image:** `{self.data['session']['image_path']}`\n")
-            f.write(f"**SHA256:** `{self.data['session']['image_sha256']}`\n\n")
-            f.write("## Summary\n")
-            f.write(f"- **Recovered Files:** {self.data['findings']['total_fragments_found']}\n")
-            f.write(f"- **End Time:** {self.data['session']['end_time']}\n\n")
-            f.write("## Recovered Files\n")
-            f.write("| Filename | Type | Bucket | Integrity | Size |\n")
-            f.write("| --- | --- | --- | --- | --- |\n")
-            for f_info in self.data["findings"]["recovered_files"]:
-                f.write(
-                    f"| {f_info['name']} | {f_info['type']} | {f_info.get('bucket', 'unknown')} "
-                    f"| {f_info['integrity']} | {f_info['size_bytes']} |\n"
-                )
+        lines = [
+            "# Forensic Recovery Report\n\n",
+            f"**Image:** `{self.data['session']['image_path']}`\n",
+            f"**SHA256:** `{self.data['session']['image_sha256']}`\n\n",
+            "## Summary\n",
+            f"- **Recovered Files:** {self.data['findings']['total_fragments_found']}\n",
+            f"- **End Time:** {self.data['session']['end_time']}\n\n",
+            "## Recovered Files\n",
+            "| Filename | Type | Bucket | Integrity | Size |\n",
+            "| --- | --- | --- | --- | --- |\n",
+        ]
+        for f_info in self.data["findings"]["recovered_files"]:
+            lines.append(
+                f"| {f_info['name']} | {f_info['type']} | {f_info.get('bucket', 'unknown')} "
+                f"| {f_info['integrity']} | {f_info['size_bytes']} |\n"
+            )
+        write_text_atomic(md_path, "".join(lines))
 
 if __name__ == "__main__":
     reporter = ScanReporter(1024)

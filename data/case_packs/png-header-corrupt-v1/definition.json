@@ -1,0 +1,41 @@
+{
+  "case_id": "png-header-corrupt-v1",
+  "protocol_version": "0.1.0",
+  "description": "Contiguous synthetic PNG with leading signature bytes wiped — Phase 1 triage + rules resurrection stress.",
+  "known_limitations": [
+    "Only leading-byte header wipe; not chunk CRC or IDAT body corruption.",
+    "Synthetic image; not multi-chunk real-world PNG corpus.",
+    "No peer carver comparison in this pack."
+  ],
+  "disk": {
+    "size_mb": 2,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 11,
+    "noise_intensity": 0.01
+  },
+  "files": [
+    {
+      "file_id": "png_hdr_01",
+      "format": "png",
+      "start_block": 40,
+      "layout": "contiguous",
+      "wipe_header_bytes": 8,
+      "corruption_applied": "header",
+      "carver_expectation": "classic signature carve likely fails without PNG magic",
+      "expected_triage": "corrupted",
+      "allowed_buckets": ["corrupted", "unrecoverable", "resurrected", "still_broken", "healthy"],
+      "success_criteria": {
+        "min_byte_similarity": 0.70,
+        "decision_stress": true,
+        "validator_preferred": true
+      },
+      "content": {
+        "kind": "synthetic_png",
+        "width": 64,
+        "height": 64,
+        "seed": 11
+      }
+    }
+  ]
+}

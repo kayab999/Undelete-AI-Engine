@@ -5,12 +5,20 @@
 set -e
 
 PROJECT_NAME="undeletion-ai"
-VERSION="RC2"
+VERSION="v0.1.0-rc2"
 DIST_DIR="dist"
 BUILD_DIR="build"
 OUTPUT_NAME="${PROJECT_NAME}-${VERSION}"
 
 echo "🚀 Starting build process for ${OUTPUT_NAME}..."
+
+# Release security defaults (MCP fail-closed when packaging / frozen)
+export UNDELETE_RELEASE=1
+export UNDELETE_MCP_REQUIRE_TOKEN="${UNDELETE_MCP_REQUIRE_TOKEN:-1}"
+# Token must be injected by the operator for packaged MCP; do not hardcode secrets.
+if [ -z "${UNDELETE_MCP_TOKEN:-}" ]; then
+  echo "⚠️  UNDELETE_MCP_TOKEN unset — packaged MCP will refuse tools until token is set."
+fi
 
 # 1. Clean up
 rm -rf "${DIST_DIR}" "${BUILD_DIR}" *.spec

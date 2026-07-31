@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
 
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHONPATH: ${{ github.workspace }}
+  QT_QPA_PLATFORM: offscreen
+
 jobs:
   lint:
     name: Ruff Lint
@@ -16,40 +21,60 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install ruff
-        run: python -m pip install --upgrade pip ruff
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-dev.lock
+      - name: Install locked tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.lock
       - name: Run ruff
         run: ruff check src/ tests/
 
   core-tests:
     name: Core Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install dependencies
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-dev.lock
+      - name: Install locked dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.lock
+          pip install -r requirements-dev.lock
+      - name: System library for python-magic
+        run: sudo apt-get update && sudo apt-get install -y libmagic1
       - name: Run core tests
         run: python -m pytest tests/ --ignore=tests/destructive --tb=short -q
 
   sovereign-controls:
     name: Sovereign Controls (IPC + Pydantic + Arena Reset)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install dependencies
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-dev.lock
+      - name: Install locked dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.lock
+          pip install -r requirements-dev.lock
+      - name: System library for python-magic
+        run: sudo apt-get update && sudo apt-get install -y libmagic1
       - name: Frame-Length IPC validation
         run: python -m pytest tests/test_sovereign_controls.py::TestFrameLengthIPC -v
       - name: Pydantic contracts validation
@@ -60,17 +85,23 @@ jobs:
   destructive-tests:
     name: Destructive Tests (SIGKILL + Blast Radius)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install dependencies
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-dev.lock
+      - name: Install locked dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install psutil
+          pip install -r requirements.lock
+          pip install -r requirements-dev.lock
+      - name: System library for python-magic
+        run: sudo apt-get update && sudo apt-get install -y libmagic1
       - name: Pipeline resilience tests
         run: python -m pytest tests/test_pipeline_resilience.py -v --tb=short
       - name: Blast radius test (SIGKILL)
@@ -79,40 +110,50 @@ jobs:
   security:
     name: Security Validation
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install dependencies
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-dev.lock
+      - name: Install locked dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.lock
+          pip install -r requirements-dev.lock
+      - name: System library for python-magic
+        run: sudo apt-get update && sudo apt-get install -y libmagic1
       - name: Whitelist security tests
         run: python -m pytest tests/test_error_handling.py -v -k "whitelist or path_traversal" --tb=short
       - name: Lock mechanism tests
         run: python -m pytest tests/test_error_handling.py -v -k "lock" --tb=short
       - name: Security sandbox tests
         run: python -m pytest tests/test_security.py -v --tb=short
-      - name: Bandit SAST scan
-        run: |
-          pip install bandit
-          bandit -r src/ -ll -q || true
+      - name: Bandit SAST gate (medium+ fails)
+        run: bandit -c bandit.yaml -r src/ -ll
 
   pydantic-export:
     name: Pydantic Schema Export Check
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: Install dependencies
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-dev.lock
+      - name: Install locked dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.lock
+          pip install -r requirements-dev.lock
       - name: Validate Pydantic models generate JSON Schema
         run: |
           python -c "

@@ -1,0 +1,20 @@
+{
+  "case_id": "png-header-corrupt-v1",
+  "protocol_version": "0.1.0",
+  "description": "Contiguous synthetic PNG with leading signature bytes wiped \u2014 Phase 1 triage + rules resurrection stress.",
+  "image_path": "disk.img",
+  "image_sha256": "b944f80492c6c74cd0dcab17b6b3591afaac2e7802e697fabc891cda7a071889",
+  "ground_truth_path": "ground_truth.json",
+  "definition_path": "definition.json",
+  "disk": {
+    "size_mb": 2,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 11,
+    "noise_intensity": 0.01
+  },
+  "carver_expectation": {
+    "png_hdr_01": "classic signature carve likely fails without PNG magic"
+  },
+  "seal_note": "Regenerate with: python3 scripts/seal_case_pack.py --case png-header-corrupt-v1"
+}

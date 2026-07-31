@@ -1,0 +1,20 @@
+{
+  "case_id": "jpeg-noncontig-v1",
+  "protocol_version": "0.1.0",
+  "description": "Synthetic JPEG written on non-contiguous blocks (gaps) to stress reassembly order; no header wipe.",
+  "image_path": "disk.img",
+  "image_sha256": "cb60426b3a5af14775fe770413d4d204881ed5d5ac6fc761c401d31a5f648579",
+  "ground_truth_path": "ground_truth.json",
+  "definition_path": "definition.json",
+  "disk": {
+    "size_mb": 2,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 7,
+    "noise_intensity": 0.01
+  },
+  "carver_expectation": {
+    "jpeg_frag_01": "signature carve may find SOI but reassembly without layout is hard"
+  },
+  "seal_note": "Regenerate with: python3 scripts/seal_case_pack.py --case jpeg-noncontig-v1"
+}

@@ -29,6 +29,15 @@ models/*.pth
 models/*.gguf
 data/processed/
 
+# Optional local peer tools (PhotoRec/TestDisk static) — not a CI dependency
+.tools/
+photorec.log
+**/photorec.log
+
+# Peer handoff ephemeral run dirs (summaries under results/ are tracked)
+data/peer_handoff/**/results/handoff_*.json
+!data/peer_handoff/**/results/handoff_latest.json
+
 # IDE & OS
 .idea/
 .vscode/
@@ -38,3 +47,9 @@ data/processed/
 # Secrets
 .env
 .env.*
+
+# Security audit run outputs (workflow uploads artifacts; local noise)
+reports/security/
+# Local audit tool logs
+reports/audits/logs/
+data/case_packs/**/results/scale/run_*.json

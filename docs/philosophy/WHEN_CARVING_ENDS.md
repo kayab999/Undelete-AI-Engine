@@ -63,7 +63,18 @@ Without published, reproducible comparisons:
 - Do not use “when PhotoRec returns garbage, use us” as a factual claim  
 - Do use: **when file carving reaches its limits, reconstruction continues here**
 
-When benchmarks exist (same synthetic images, metrics on *valid* outputs, not file counts alone), this document should gain a “Measured scenarios” section—not marketing slogans.
+### Measured scenarios (protocol, not marketing)
+
+Under [`BENCHMARK_PROTOCOL.md`](../validation/BENCHMARK_PROTOCOL.md) and pack `peer-handoff-v1`:
+
+| Case | Role | What we measured |
+|------|------|------------------|
+| `txt-header-wipe-contig-v1` | Contiguous baseline | PhotoRec may emit a text candidate (marker present); Undeletion continues with triage/manifests and `phase_violation_count = 0` |
+| `mixed-noise-v1` | Handoff stress | Fragmentation + header wipe + junk baits; Undeletion reports decision metrics (`triage_consistency_rate`, rejections, phase separation) beyond candidate dumps |
+
+**Report:** [`reports/peer_handoff_report.md`](../../reports/peer_handoff_report.md)
+
+**Claims still forbidden without broader protocol coverage:** general win rates vs PhotoRec; “when PhotoRec returns garbage, use us” as a universal fact.
 
 ## Practical complementarity
 

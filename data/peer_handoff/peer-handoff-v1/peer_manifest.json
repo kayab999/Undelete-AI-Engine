@@ -1,0 +1,19 @@
+{
+  "peer_tool": "photorec",
+  "version": "PhotoRec 7.2, Data Recovery Utility, February 2024",
+  "binary_path": "/home/carlos/undeletion/.tools/testdisk-7.2/photorec_static",
+  "binary_present": true,
+  "command_template": "photorec /log /d <out>/recup /cmd <image> partition_none,options,mode_ext2,fileopt,everything,enable,search",
+  "filesystem_option": "partition_none + mode_ext2 (whole raw image, no FS table)",
+  "file_types": "everything,enable",
+  "output_policy": "default recup.* under peer run dir",
+  "ci_dependency": false,
+  "peer_run_manual": false,
+  "host": {
+    "os": "Linux-6.14.0-37-generic-x86_64-with-glibc2.41",
+    "python": "3.13.3",
+    "cpu_count": 4,
+    "machine": "x86_64"
+  },
+  "source_note": "Local optional binary. Prefer UNDELETE_PHOTOREC_BIN or .tools/testdisk-7.2/photorec_static. Not installed by CI."
+}

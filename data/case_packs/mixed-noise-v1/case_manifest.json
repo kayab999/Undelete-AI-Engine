@@ -1,0 +1,23 @@
+{
+  "case_id": "mixed-noise-v1",
+  "protocol_version": "0.1.0",
+  "description": "Mixed types + label noise + junk baits: decision quality under ambiguous evidence (not max file count).",
+  "image_path": "disk.img",
+  "image_sha256": "6dea6f09697667dec1cf9a0c42a59137f9db9127659a148c0d464dcffa6c367e",
+  "ground_truth_path": "ground_truth.json",
+  "definition_path": "definition.json",
+  "disk": {
+    "size_mb": 4,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 99,
+    "noise_intensity": 0.03
+  },
+  "carver_expectation": {
+    "txt_clean_01": "signature/heuristic carve should often succeed",
+    "jpeg_noncontig_01": "partial fragments; full reassembly hard",
+    "png_header_01": "PNG magic missing \u2014 classic carve may fail",
+    "zip_trunc_01": "EOCD/central dir damaged"
+  },
+  "seal_note": "Regenerate with: python3 scripts/seal_case_pack.py --case mixed-noise-v1"
+}

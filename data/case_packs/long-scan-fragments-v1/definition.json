@@ -1,0 +1,88 @@
+{
+  "case_id": "long-scan-fragments-v1",
+  "protocol_version": "0.1.0",
+  "description": "Scale spike: many interesting decoy blocks + few GT files. Measures resource governance, not recovery superiority.",
+  "known_limitations": [
+    "Synthetic scale case — not a real multi-GB forensic drive.",
+    "Decoy density is for stress, not realistic filesystem layout.",
+    "Quality gates apply only to small GT subset; false_file_rate may be elevated under junk.",
+    "No peer claims."
+  ],
+  "disk": {
+    "size_mb": 24,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 2026,
+    "noise_intensity": 0.01
+  },
+  "files": [
+    {
+      "file_id": "txt_anchor_01",
+      "format": "text",
+      "start_block": 20,
+      "layout": "contiguous",
+      "wipe_header_bytes": 0,
+      "corruption_applied": "none",
+      "expected_triage": "healthy",
+      "allowed_buckets": ["healthy", "corrupted"],
+      "success_criteria": {
+        "marker_required": true,
+        "min_byte_similarity": 0.50,
+        "decision_stress": true
+      },
+      "content": {
+        "kind": "template",
+        "marker": "UNDELETION_SCALE_TXT_MARKER\n",
+        "body": "Scale spike anchor text payload for quality gate.\n",
+        "repeat": 12
+      }
+    },
+    {
+      "file_id": "png_header_01",
+      "format": "png",
+      "start_block": 100,
+      "layout": "contiguous",
+      "wipe_header_bytes": 8,
+      "corruption_applied": "header",
+      "expected_triage": "corrupted",
+      "allowed_buckets": ["corrupted", "unrecoverable", "healthy", "resurrected", "still_broken"],
+      "success_criteria": {
+        "decision_stress": true,
+        "min_byte_similarity": 0.70
+      },
+      "content": {
+        "kind": "synthetic_png",
+        "width": 40,
+        "height": 40,
+        "seed": 2026
+      }
+    }
+  ],
+  "junk": [
+    {
+      "kind": "orphan_text",
+      "start_block": 200,
+      "blocks": 2
+    }
+  ],
+  "junk_patterns": [
+    {
+      "kind": "partial_jpeg_soi",
+      "start_block": 500,
+      "stride": 11,
+      "count": 1200
+    },
+    {
+      "kind": "partial_png_sig",
+      "start_block": 501,
+      "stride": 19,
+      "count": 600
+    },
+    {
+      "kind": "noise_block",
+      "start_block": 503,
+      "stride": 23,
+      "count": 400
+    }
+  ]
+}

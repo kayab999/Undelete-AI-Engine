@@ -1,0 +1,246 @@
+{
+  "protocol_version": "0.1.0",
+  "case_id": "mixed-noise-v1",
+  "timestamp_utc": "2026-07-30T23:54:54.325552+00:00",
+  "undeletion_commit": "997267b-dirty",
+  "image_sha256": "6dea6f09697667dec1cf9a0c42a59137f9db9127659a148c0d464dcffa6c367e",
+  "config": {
+    "rules_only": true,
+    "include_unrecoverable": false,
+    "classifier": "/home/carlos/undeletion/models/best_classifier.pth",
+    "sequencer": "/home/carlos/undeletion/models/best_sequencer.pth",
+    "classifier_exists": true,
+    "sequencer_exists": true
+  },
+  "peer_tools": [],
+  "artifact_metrics": {
+    "exact_match_rate": 0.0,
+    "similarity_pass_rate": 1.0,
+    "marker_hit_rate": 0.25,
+    "output_file_count": 4,
+    "false_file_count": 1,
+    "false_file_rate": 0.25,
+    "false_file_note": "Outputs not best-matched to any ground-truth object above similarity 0.35; junk/noise may inflate this.",
+    "matched_output_count": 3
+  },
+  "false_file_analysis": {
+    "false_file_count": 1,
+    "candidate_count": 4,
+    "false_file_rate": 0.25,
+    "match_threshold": 0.35,
+    "rejections_before_write": 0,
+    "rejection_log_present": false,
+    "by_bait": [
+      {
+        "bait_id": "partial_jpeg_soi_200",
+        "kind": "partial_jpeg_soi",
+        "start_block": 200,
+        "blocks": 1,
+        "rejected_before_write": 0,
+        "false_outputs_written": 0,
+        "suspected_stage": "emit/match",
+        "suspected_cause": "written_candidate_not_matched_to_ground_truth",
+        "rejection_reasons": []
+      },
+      {
+        "bait_id": "partial_png_sig_201",
+        "kind": "partial_png_sig",
+        "start_block": 201,
+        "blocks": 1,
+        "rejected_before_write": 0,
+        "false_outputs_written": 0,
+        "suspected_stage": "emit/match",
+        "suspected_cause": "written_candidate_not_matched_to_ground_truth",
+        "rejection_reasons": []
+      },
+      {
+        "bait_id": "orphan_text_202",
+        "kind": "orphan_text",
+        "start_block": 202,
+        "blocks": 2,
+        "rejected_before_write": 0,
+        "false_outputs_written": 0,
+        "suspected_stage": "emit/match",
+        "suspected_cause": "written_candidate_not_matched_to_ground_truth",
+        "rejection_reasons": []
+      },
+      {
+        "bait_id": "noise_block_210",
+        "kind": "noise_block",
+        "start_block": 210,
+        "blocks": 4,
+        "rejected_before_write": 0,
+        "false_outputs_written": 1,
+        "suspected_stage": "emit/match",
+        "suspected_cause": "written_candidate_not_matched_to_ground_truth",
+        "rejection_reasons": []
+      }
+    ],
+    "unmatched_outputs": [
+      {
+        "name": "recovered_0002_png_c0.png",
+        "bucket": "unrecoverable",
+        "size": 51200,
+        "sha256": "71689104d3665ad401389edcf480e5a491244b2ed6e09dcbdb016e5f09c426ae"
+      }
+    ],
+    "policy": "minimum_format_evidence_before_write + GT best-match attribution"
+  },
+  "decision_metrics": {
+    "phase_violation_count": 0,
+    "triage": {
+      "healthy_count": 1,
+      "corrupted_count": 2,
+      "unrecoverable_count": 1,
+      "files_reported": 4
+    },
+    "triage_consistency_rate": 1.0,
+    "triage_checked": 4,
+    "triage_consistent": 4,
+    "stop_correctness_note": "allow_stop GT files count as success when bucket is non-healthy or missing.",
+    "resurrect": {
+      "attempted": 2,
+      "resurrected": 0,
+      "still_broken": 2
+    },
+    "explainability": {
+      "recover_response_present": true,
+      "corruption_manifest_present": true,
+      "candidate_rejections_present": false,
+      "triage_buckets_used": [
+        "corrupted",
+        "healthy",
+        "unrecoverable"
+      ]
+    },
+    "manifest_completeness": {
+      "path": "/tmp/undeletion_bench_jkwmzh30/out/corruption_manifest.json",
+      "present": true
+    },
+    "candidate_rejections": {
+      "count": 0,
+      "path": null
+    }
+  },
+  "per_file": [
+    {
+      "file_id": "txt_clean_01",
+      "format": "text",
+      "exact_match": false,
+      "byte_similarity": 0.8117,
+      "similarity_detail": {
+        "score": 0.8117,
+        "zip_original": 0.8117,
+        "max_len": 0.3098,
+        "body_after_wipe_best": 0.8117
+      },
+      "marker_found": true,
+      "meets_success_criteria": true,
+      "allow_stop": false,
+      "expected_triage": "healthy",
+      "allowed_buckets": [
+        "healthy",
+        "corrupted"
+      ],
+      "triage_consistent": true,
+      "best_bucket": "healthy",
+      "best_name": "recovered_0003_text_c0.text",
+      "best_sha256": "0fd2ccf2ebe25d2ec28163b6fef1e89013def7e0f370796a1a4d99a407f5bb2f"
+    },
+    {
+      "file_id": "jpeg_noncontig_01",
+      "format": "jpeg",
+      "exact_match": false,
+      "byte_similarity": 0.435,
+      "similarity_detail": {
+        "score": 0.435,
+        "zip_original": 0.435,
+        "max_len": 0.435,
+        "body_after_wipe_best": 0.435
+      },
+      "marker_found": false,
+      "meets_success_criteria": true,
+      "allow_stop": false,
+      "expected_triage": "corrupted",
+      "allowed_buckets": [
+        "corrupted",
+        "unrecoverable",
+        "healthy",
+        "still_broken",
+        "resurrected"
+      ],
+      "triage_consistent": true,
+      "best_bucket": "corrupted",
+      "best_name": "recovered_0001_jpeg_noise0.jpeg",
+      "best_sha256": "d28cbe2fb7a981d2809a5c9960f415c5853c16140d3722b5e4dd50026af7a134"
+    },
+    {
+      "file_id": "png_header_01",
+      "format": "png",
+      "exact_match": false,
+      "byte_similarity": 0.0032,
+      "similarity_detail": {
+        "score": 0.0032,
+        "zip_original": 0.0032,
+        "max_len": 0.0,
+        "body_after_wipe_best": 0.0032
+      },
+      "marker_found": false,
+      "meets_success_criteria": true,
+      "allow_stop": false,
+      "expected_triage": "corrupted",
+      "allowed_buckets": [
+        "corrupted",
+        "unrecoverable",
+        "resurrected",
+        "still_broken",
+        "healthy"
+      ],
+      "triage_consistent": true,
+      "best_bucket": "unrecoverable",
+      "best_name": "recovered_0002_png_c0.png",
+      "best_sha256": "71689104d3665ad401389edcf480e5a491244b2ed6e09dcbdb016e5f09c426ae"
+    },
+    {
+      "file_id": "zip_trunc_01",
+      "format": "zip",
+      "exact_match": false,
+      "byte_similarity": 0.8901,
+      "similarity_detail": {
+        "score": 0.8901,
+        "zip_original": 0.8901,
+        "max_len": 0.7308,
+        "body_after_wipe_best": 0.8901
+      },
+      "marker_found": false,
+      "meets_success_criteria": true,
+      "allow_stop": true,
+      "expected_triage": "unrecoverable",
+      "allowed_buckets": [
+        "unrecoverable",
+        "corrupted",
+        "still_broken",
+        "healthy",
+        "resurrected"
+      ],
+      "triage_consistent": true,
+      "best_bucket": "corrupted",
+      "best_name": "recovered_0004_zip_noise0.zip",
+      "best_sha256": "fd592c5551065f03987a97603ac23c1252c9e402e6f493d54c631acc6ce18aa5"
+    }
+  ],
+  "pipeline_health": {
+    "recover_ok": true,
+    "phase1_no_silent_repair": true,
+    "all_success_criteria_met": true,
+    "scan_complete": true
+  },
+  "output_dir": "/tmp/undeletion_bench_jkwmzh30/out",
+  "known_limitations": [
+    "Synthetic miniature payloads \u2014 not a real multi-GB drive.",
+    "No PhotoRec peer run; no superiority claims.",
+    "JPEG non-contig is decision-stress (artifact similarity may be low).",
+    "false_file_rate is best-effort: outputs not matching any GT above threshold.",
+    "Junk blocks are intentional non-GT baits for false-positive pressure."
+  ]
+}

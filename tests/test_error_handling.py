@@ -2,9 +2,9 @@ import os
 import pytest
 import tempfile
 import shutil
-import fcntl
 from pathlib import Path
 from src.services.manager import UndeletionManager
+from src.utils.output_lock import acquire_output_lock, OutputLockedError, lock_path_for
 
 @pytest.fixture
 def tmp_dir():
@@ -13,28 +13,23 @@ def tmp_dir():
     if os.path.exists(d):
         shutil.rmtree(d)
 
-def test_lock_contention_with_pid(tmp_dir):
+def test_lock_contention_with_live_holder(tmp_dir, monkeypatch):
+    """Held output lock must block concurrent full recovery with OutputLockedError."""
+    monkeypatch.setenv("UNDELETE_IMAGE_ROOTS", tmp_dir)
     manager = UndeletionManager()
-    lock_path = Path(tmp_dir) / ".undeletion.lock"
-    
-    with open(lock_path, "w") as f:
-        f.write("PID: 99999\n")
-    
-    lock_file = open(lock_path, "r+")
-    fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    
+    held = acquire_output_lock(tmp_dir, "scan")
+
     dummy_img = os.path.join(tmp_dir, "test.img")
     with open(dummy_img, "wb") as f:
         f.write(b"\0" * 1024)
-    
-    manager.run_scan = lambda *a, **kw: None
-    manager.run_reassembly = lambda *a, **kw: []
-    
-    results = manager.run_full_recovery(dummy_img, tmp_dir)
-    assert results == []
-    
-    assert not os.path.exists(lock_path)
-    lock_file.close()
+
+    try:
+        with pytest.raises(OutputLockedError):
+            manager.run_full_recovery(dummy_img, tmp_dir)
+    finally:
+        held.release()
+
+    assert not lock_path_for(tmp_dir).exists()
 
 def test_path_traversal_prevention():
     manager = UndeletionManager()

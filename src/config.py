@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 # Base directory of the project
@@ -44,6 +45,17 @@ MAX_RECOVERY_SIZE_MB = int(os.getenv("UNDELETE_MAX_RECOVERY_MB", 500))  # Cap to
 # Minimum free space required = max(MIN_FREE_DISK_MB, planned work estimate)
 MIN_FREE_DISK_MB = int(os.getenv("UNDELETE_MIN_FREE_DISK_MB", "64"))
 MAX_FRAGMENTS = int(os.getenv("UNDELETE_MAX_FRAGMENTS", "100"))  # Beam reassembly cap
+# Phase-1 fragment store on disk (SF-2) — independent of recovered-file cap
+MAX_FRAGMENT_STORE_MB = int(os.getenv("UNDELETE_MAX_FRAGMENT_MB", "2048"))
+MAX_FRAGMENT_COUNT = int(os.getenv("UNDELETE_MAX_FRAGMENT_COUNT", "0"))  # 0 = no count limit
+# GUI pause must stay below worker idle timeout (SF-3)
+WORKER_IDLE_SEC = int(os.getenv("UNDELETE_WORKER_IDLE_SEC", "30"))
+MAX_PAUSE_SEC = int(
+    os.getenv(
+        "UNDELETE_MAX_PAUSE_SEC",
+        str(max(5, WORKER_IDLE_SEC // 2)),
+    )
+)
 
 # Triage thresholds (Phase 1 → Phase 2 routing)
 HEALTHY_THRESHOLD = float(os.getenv("UNDELETE_HEALTHY_THRESHOLD", "0.85"))
@@ -57,5 +69,23 @@ REPAIR_MIN_SCORE = float(os.getenv("UNDELETE_REPAIR_MIN_SCORE", "0.30"))
 # API escalation (Phase 3 — disabled by default)
 API_BOOST_ENABLED = os.getenv("UNDELETE_API_BOOST", "0").strip() in ("1", "true", "yes")
 
+
+def _resolve_mcp_require_token() -> bool:
+    """
+    MCP auth policy:
+    - Explicit UNDELETE_MCP_REQUIRE_TOKEN always wins.
+    - If unset: fail-closed for release (UNDELETE_RELEASE=1) or frozen binaries;
+      soft-open only for pure local development.
+    """
+    raw = os.getenv("UNDELETE_MCP_REQUIRE_TOKEN")
+    if raw is not None and str(raw).strip() != "":
+        return str(raw).strip().lower() in ("1", "true", "yes")
+    if os.getenv("UNDELETE_RELEASE", "").strip().lower() in ("1", "true", "yes"):
+        return True
+    if getattr(sys, "frozen", False):
+        return True
+    return False
+
+
 # MCP: when true, refuse all tools unless UNDELETE_MCP_TOKEN is set and matches
-MCP_REQUIRE_TOKEN = os.getenv("UNDELETE_MCP_REQUIRE_TOKEN", "0").strip().lower() in ("1", "true", "yes")
+MCP_REQUIRE_TOKEN = _resolve_mcp_require_token()

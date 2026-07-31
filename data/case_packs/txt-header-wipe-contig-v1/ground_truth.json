@@ -14,12 +14,17 @@
       ],
       "corruption_applied": "header",
       "wipe_header_bytes": 8,
+      "truncate_bytes": 0,
       "layout": "contiguous",
       "success_criteria": {
         "marker_required": true,
         "min_byte_similarity": 0.9
       },
-      "marker": "UNDELETION_E2E_AUDIT_MARKER\n"
+      "marker": "UNDELETION_E2E_AUDIT_MARKER\n",
+      "expected_triage": null,
+      "allowed_buckets": null
     }
-  ]
+  ],
+  "junk": [],
+  "non_ground_truth_note": "Blocks listed under junk/ and noise are not recoverable objects; outputs matching only junk inflate false_file_rate."
 }

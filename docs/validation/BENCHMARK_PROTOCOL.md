@@ -152,7 +152,10 @@ See also [WHAT_UNDELETION_IS_NOT](../philosophy/WHAT_UNDELETION_IS_NOT.md).
 |--------|------|
 | [`scripts/seal_case_pack.py`](../../scripts/seal_case_pack.py) | Build `disk.img` bit-for-bit from `definition.json`; write `ground_truth.json` + `case_manifest.json` (image SHA-256) |
 | [`scripts/run_benchmark_protocol.py`](../../scripts/run_benchmark_protocol.py) | Run Undeletion Phase 1+2; emit artifact + decision metrics under `results/` |
+| [`scripts/run_peer_handoff.py`](../../scripts/run_peer_handoff.py) | Optional PhotoRec peer + Undeletion on named cases; handoff report (**no superiority claims**; PhotoRec **not** a CI dep) |
+| [`scripts/run_scale_spike.py`](../../scripts/run_scale_spike.py) | Resource-governance spike (wall/RSS/fragments/checkpoint) — not recovery superiority |
 | [`tests/test_benchmark_protocol.py`](../../tests/test_benchmark_protocol.py) | Deterministic seal + pipeline health gate |
+| [`tests/test_peer_handoff.py`](../../tests/test_peer_handoff.py) | Handoff definition + peer scoring without requiring PhotoRec in CI |
 
 ```bash
 export PYTHONPATH=$(pwd)
@@ -183,15 +186,47 @@ Also recorded: `max_len` (stricter padding penalty) and `body_after_wipe_best` (
 
 ## 8. Results
 
-**No peer superiority claims.** Tables below are **Undeletion-only**, synthetic case pack, protocol `0.1.0`.
+**No peer superiority claims.** File count is never a headline metric.
+
+### 8.0 Peer handoff (`peer-handoff-v1`)
+
+Handoff pack (not a carver replacement war):
+
+| Item | Location |
+|------|----------|
+| Definition | [`data/peer_handoff/peer-handoff-v1/definition.json`](../../data/peer_handoff/peer-handoff-v1/definition.json) |
+| Peer manifest | `data/peer_handoff/peer-handoff-v1/peer_manifest.json` |
+| Machine results | `data/peer_handoff/peer-handoff-v1/results/handoff_latest.json` |
+| Human report | [`reports/peer_handoff_report.md`](../../reports/peer_handoff_report.md) |
+
+| case_id | Role | Peer | Undeletion decision gates (typical) |
+|---------|------|------|--------------------------------------|
+| `txt-header-wipe-contig-v1` | contiguous baseline | PhotoRec optional | `phase_violation_count=0`, criteria met |
+| `mixed-noise-v1` | handoff stress | PhotoRec optional | `phase_violation_count=0`, `triage_consistency_rate=1.0` |
+
+```bash
+export PYTHONPATH=$(pwd)
+# optional local peer (never a CI dependency):
+# export UNDELETE_PHOTOREC_BIN=/path/to/photorec_static
+python3 scripts/run_peer_handoff.py --handoff peer-handoff-v1
+```
+
+**Allowed narrative only:** on named sealed cases, carving produces a candidate set; Undeletion produces a phase-separated decision trail.  
+**Forbidden:** “Undeletion is better than PhotoRec,” “recovers more files in general,” “use instead of PhotoRec.”
+
+**Governance note (RC2):** Peer-handoff runs are **optional evidence artifacts**. They do not convert into general comparative claims. PhotoRec is **not** a CI dependency and is **not** bundled in the product.
+
+See also [WHEN_CARVING_ENDS](../philosophy/WHEN_CARVING_ENDS.md) measured scenarios · [RELEASE_NOTES_v0.1.0-rc2](../release/RELEASE_NOTES_v0.1.0-rc2.md).
 
 ### 8.1 Case pack status
 
 | case_id | Image SHA-256 (prefix) | Ground truth | Peer tools | Status |
 |---------|------------------------|--------------|------------|--------|
-| `txt-header-wipe-contig-v1` | `0fe4f494a31d94dc…` | 1× text, header wipe 8 B, contiguous | none | Sealed + run |
+| `txt-header-wipe-contig-v1` | `0fe4f494a31d94dc…` | 1× text, header wipe 8 B, contiguous | PhotoRec (optional, handoff) | Sealed + run |
+| `mixed-noise-v1` | `6dea6f09697667de…` | mixed + junk baits | PhotoRec (optional, handoff) | Sealed + run |
+| `peer-handoff-v1` | (references above) | multi-case | PhotoRec 7.2 when present | Handoff report |
 
-Full hash: `0fe4f494a31d94dc3a0d9d0ee7c61f5b915d9e4813efcc6c4f3350e4212b7483`  
+Full hash (`txt-…`): `0fe4f494a31d94dc3a0d9d0ee7c61f5b915d9e4813efcc6c4f3350e4212b7483`  
 Regenerate: `python3 scripts/seal_case_pack.py --case txt-header-wipe-contig-v1`
 
 ### 8.2 Run snapshot (`txt-header-wipe-contig-v1`, rules-only)

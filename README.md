@@ -1,6 +1,6 @@
 # Undeletion — Evidence-Guided Reconstruction Engine
 
-**RC1 frozen:** tag `v0.1.0-rc1` · see [HANDOVER.md](HANDOVER.md)
+**Current candidate:** `v0.1.0-rc2` · prior freeze `v0.1.0-rc1` · see [release notes](docs/release/RELEASE_NOTES_v0.1.0-rc2.md) · [HANDOVER.md](HANDOVER.md)
 
 Traditional **file carving** recovers what still has enough structure to be identified. When a file is fragmented, partially overwritten, or metadata-damaged, the usual result is a corrupt file—or no result.
 
@@ -36,7 +36,9 @@ We promise **process**, not miracles: not “we always reconstruct,” but “we
 2. **Resurrect** — explicit rules + optional local GGUF → validator gate → `resurrected/` or `still_broken/`.
 
 ```bash
-source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.lock
+pip install -r requirements-dev.lock   # tests / ruff / bandit
 export PYTHONPATH=$PYTHONPATH:$(pwd)
 
 # Phase 1
@@ -58,25 +60,29 @@ python3 src/cli.py mcp
 | Document | Purpose |
 |----------|---------|
 | **[HANDOVER.md](HANDOVER.md)** | **Cold-start for any human/AI tool** — audit, git risk, bootstrap, filters |
+| **[RC2 Release Notes](docs/release/RELEASE_NOTES_v0.1.0-rc2.md)** | What changed; **allowed / forbidden claims** |
+| [Deploy checklist](docs/release/DEPLOY_CHECKLIST.md) | Release MCP/GUI/sandbox gate |
+| [Known limitations](docs/release/KNOWN_LIMITATIONS.md) | Explicit product limits |
 | [Value proposition](docs/VALUE_PROPOSITION.md) | Pipeline > Model; process promise; claim discipline |
 | [ADR-006 Positioning](docs/ADR-006-product-positioning.md) | Decision pipeline; drift filter for future engineering |
 | [When carving ends](docs/philosophy/WHEN_CARVING_ENDS.md) | Handoff vs PhotoRec-class tools |
 | [What Undeletion is not](docs/philosophy/WHAT_UNDELETION_IS_NOT.md) | Limits that build trust |
 | [Benchmark protocol](docs/validation/BENCHMARK_PROTOCOL.md) | How we measure—before what we claim |
 | [Technical audit](docs/validation/TECHNICAL_AUDIT.md) | Bug findings + fixes (code health) |
+| [SBOM](sbom/) | CycloneDX / SPDX from lockfiles |
 | [User Manual](USER_MANUAL.md) | Operator workflow |
 | [Development Guide](DEVELOPMENT_GUIDE.md) | Structure & principles |
-| [Roadmap](ROADMAP.md) | Post-RC1 objectives |
+| [Roadmap](ROADMAP.md) | Post-RC2 objectives |
 | [Manifesto](MANIFESTO.md) | Collaborator tenets |
 | [Architecture ADRs](docs/) | IPC, workers, contracts, security, resurrection |
-| [RC1 Checkpoint](CHECKPOINT_RC1.md) | Resume / env table |
+| [RC1 Checkpoint](CHECKPOINT_RC1.md) | Historical freeze / env table |
 
 ## Security model (Enterprise RC)
 
 - **Write sandbox:** Output and checkpoints under safe roots (`validate_output_path`).
 - **Read sandbox:** Disk images under `UNDELETE_IMAGE_ROOTS`; sensitive paths blocked.
 - **IPC:** orjson + frame-length prefixing — no pickle.
-- **MCP:** `UNDELETE_MCP_TOKEN`; bind localhost by default.
+- **MCP:** `UNDELETE_MCP_TOKEN` + require-token under release (`UNDELETE_RELEASE=1`); bind localhost by default.
 - **Integrity:** Scans fail loud (`ScanIncompleteError`) on worker death or lost batches.
 
 ## Models (optional stages)
@@ -92,16 +98,24 @@ GGUF is external — not shipped. See [ADR-005](docs/ADR-005-resurrection-archit
 ## Tests & reconstruction evidence
 
 ```bash
-pytest tests/ -q                              # 122 tests collected
+ruff check src/ tests/
+bandit -c bandit.yaml -r src/ -ll             # medium+ fails
+export QT_QPA_PLATFORM=offscreen              # GUI lifecycle (pytest-qt)
+pytest tests/ -q
 pytest tests/test_e2e_text_recovery.py -q
 pytest tests/test_benchmark_protocol.py -q
 
-# Sealed case pack (protocol: measure before claim)
-python3 scripts/seal_case_pack.py --case txt-header-wipe-contig-v1
+# Sealed case packs (protocol: measure before claim — Evidence Sprint v0.2)
+python3 scripts/seal_case_pack.py --all
 python3 scripts/run_benchmark_protocol.py --case txt-header-wipe-contig-v1 --rules-only
+python3 scripts/run_benchmark_protocol.py --case jpeg-noncontig-v1 --rules-only
+python3 scripts/run_benchmark_protocol.py --case png-header-corrupt-v1 --rules-only
+python3 scripts/run_benchmark_protocol.py --case zip-truncated-v1 --rules-only
+python3 scripts/run_benchmark_protocol.py --case mixed-noise-v1 --rules-only
 ```
 
-See [Benchmark protocol](docs/validation/BENCHMARK_PROTOCOL.md) — first pack is Undeletion-only; no peer superiority claims.
+See [Benchmark protocol](docs/validation/BENCHMARK_PROTOCOL.md) and [Evidence Sprint v0.2](docs/validation/BENCHMARK_EVIDENCE_SPRINT_V0.2.md).  
+Packs are Undeletion-only unless peer runs are added under the protocol — **no superiority claims without peers**.
 
 ---
 *Evidence-guided reconstruction. Local-first. Part of the Sovereign Tools Ecosystem.*

@@ -1,0 +1,115 @@
+{
+  "protocol_version": "0.1.0",
+  "case_id": "zip-truncated-v1",
+  "timestamp_utc": "2026-07-30T23:53:51.878644+00:00",
+  "undeletion_commit": "997267b-dirty",
+  "image_sha256": "728e1b56cba71c07b199f9f7af86e2207151bf5d9d585c4b8690a5ead54f1861",
+  "config": {
+    "rules_only": true,
+    "include_unrecoverable": false,
+    "classifier": "/home/carlos/undeletion/models/best_classifier.pth",
+    "sequencer": "/home/carlos/undeletion/models/best_sequencer.pth",
+    "classifier_exists": true,
+    "sequencer_exists": true
+  },
+  "peer_tools": [],
+  "artifact_metrics": {
+    "exact_match_rate": 0.0,
+    "similarity_pass_rate": 1.0,
+    "marker_hit_rate": 0.0,
+    "output_file_count": 2,
+    "false_file_count": 1,
+    "false_file_rate": 0.5,
+    "false_file_note": "Outputs not best-matched to any ground-truth object above similarity 0.35; junk/noise may inflate this.",
+    "matched_output_count": 1
+  },
+  "false_file_analysis": {
+    "false_file_count": 1,
+    "candidate_count": 2,
+    "false_file_rate": 0.5,
+    "match_threshold": 0.35,
+    "rejections_before_write": 1,
+    "rejection_log_present": true,
+    "by_bait": [],
+    "unmatched_outputs": [
+      {
+        "name": "recovered_0001_png_c0.png",
+        "bucket": "unrecoverable",
+        "size": 19968,
+        "sha256": "c359c0f4b1dc3db9c4f7e7a47ccfaab14924631b3c2f3924204f2a530e50a4f0"
+      }
+    ],
+    "policy": "minimum_format_evidence_before_write + GT best-match attribution"
+  },
+  "decision_metrics": {
+    "phase_violation_count": 0,
+    "triage": {
+      "healthy_count": 0,
+      "corrupted_count": 1,
+      "unrecoverable_count": 1,
+      "files_reported": 2
+    },
+    "triage_consistency_rate": null,
+    "triage_checked": 0,
+    "triage_consistent": 0,
+    "stop_correctness_note": "allow_stop GT files count as success when bucket is non-healthy or missing.",
+    "resurrect": {
+      "attempted": 1,
+      "resurrected": 0,
+      "still_broken": 1
+    },
+    "explainability": {
+      "recover_response_present": true,
+      "corruption_manifest_present": true,
+      "candidate_rejections_present": true,
+      "triage_buckets_used": [
+        "corrupted",
+        "unrecoverable"
+      ]
+    },
+    "manifest_completeness": {
+      "path": "/tmp/undeletion_bench_tw6rq394/out/corruption_manifest.json",
+      "present": true
+    },
+    "candidate_rejections": {
+      "count": 1,
+      "path": "/tmp/undeletion_bench_tw6rq394/out/candidate_rejections.json"
+    }
+  },
+  "per_file": [
+    {
+      "file_id": "zip_trunc_01",
+      "format": "zip",
+      "exact_match": false,
+      "byte_similarity": 0.887,
+      "similarity_detail": {
+        "score": 0.887,
+        "zip_original": 0.887,
+        "max_len": 0.7232,
+        "body_after_wipe_best": 0.887
+      },
+      "marker_found": false,
+      "meets_success_criteria": true,
+      "allow_stop": true,
+      "expected_triage": null,
+      "allowed_buckets": null,
+      "triage_consistent": null,
+      "best_bucket": "corrupted",
+      "best_name": "recovered_0002_zip_noise0.zip",
+      "best_sha256": "1c949142d71f59f5debcb64f8bb9581864fdb231efd43e40ac6f6a4be7486a29"
+    }
+  ],
+  "pipeline_health": {
+    "recover_ok": true,
+    "phase1_no_silent_repair": true,
+    "all_success_criteria_met": true,
+    "scan_complete": true
+  },
+  "output_dir": "/tmp/undeletion_bench_tw6rq394/out",
+  "known_limitations": [
+    "Tiny single-member zip only.",
+    "Tail truncation is synthetic overwrite of last N payload bytes.",
+    "Success may be triage/stop correctness rather than exact match.",
+    "No peer carver comparison."
+  ]
+}

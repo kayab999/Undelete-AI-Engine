@@ -1,0 +1,30 @@
+{
+  "case_id": "zip-truncated-v1",
+  "protocol_version": "0.1.0",
+  "block_size": 512,
+  "files": [
+    {
+      "file_id": "zip_trunc_01",
+      "format": "zip",
+      "original_sha256": "b6cf801151afc31985d8420eb8228d32fbe9b644450e1d2643c2ada92762e46b",
+      "size_bytes": 177,
+      "block_map": [
+        50
+      ],
+      "corruption_applied": "tail_truncate",
+      "wipe_header_bytes": 0,
+      "truncate_bytes": 48,
+      "layout": "contiguous",
+      "success_criteria": {
+        "min_byte_similarity": 0.5,
+        "allow_stop": true,
+        "marker_required": false
+      },
+      "marker": null,
+      "expected_triage": null,
+      "allowed_buckets": null
+    }
+  ],
+  "junk": [],
+  "non_ground_truth_note": "Blocks listed under junk/ and noise are not recoverable objects; outputs matching only junk inflate false_file_rate."
+}

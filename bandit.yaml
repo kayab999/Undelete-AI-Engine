@@ -1,0 +1,12 @@
+# Bandit config — Undeletion release engineering
+# CI: bandit -c bandit.yaml -r src/ -ll
+# Policy: medium+ severity fails CI; low is informational only (use -l to see).
+
+skips: []
+
+# Exclude generated / vendored if added later
+exclude_dirs:
+  - tests
+  - .venv
+  - dist
+  - build

@@ -81,12 +81,26 @@ Use `--rules-only` when you do not want to load a GGUF at all.
 
 ## Safety Limits
 
-`UNDELETE_MAX_RECOVERY_MB` (default 500) caps total recovered bytes per run to prevent disk exhaustion.
+| Variable | Default | Role |
+|----------|---------|------|
+| `UNDELETE_MAX_RECOVERY_MB` | 500 | Cap total **recovered file** bytes at reassembly |
+| `UNDELETE_MAX_FRAGMENT_MB` | 2048 | Cap `.fragments/` growth during **scan** |
+| `UNDELETE_MAX_FRAGMENT_COUNT` | 0 (off) | Cap number of fragment files during scan |
+| `UNDELETE_MIN_FREE_DISK_MB` | 64 | Free-space floor before scan/reassembly |
+| `UNDELETE_MAX_PAUSE_SEC` | ~half of worker idle | GUI pause auto-resumes after this budget |
+
+Scratch cleanup only touches `output/.scratch` and `output/.tmp` — never `healthy/`, manifests, or audits.
+
+### MCP (agents)
+
+- Dev: soft-open only if token unset **and** not release/frozen.
+- Release / `UNDELETE_RELEASE=1` / PyInstaller: **token required** (`UNDELETE_MCP_TOKEN`).
+- Local override: `UNDELETE_MCP_REQUIRE_TOKEN=0` (dev only).
 
 ## Troubleshooting
 
 - **Model not found**: Degraded mode activates; contiguous fragments still reassemble in disk order.
-- **Lock contention**: Delete `.undeletion.lock` in the output dir only if no process is running.
+- **Lock contention**: Another operation is writing the same output dir. Wait for it to finish, or if the process is dead, remove `.undeletion.lock` only when no Undeletion PID is alive. Message includes holder PID and operation (`scan` / `full_recovery` / `resurrect` / …).
 - **OOM**: Lower `UNDELETE_NUM_WORKERS` or `UNDELETE_REPAIR_N_CTX`.
 - **Resurrect attempted 0**: No files in `corrupted/` — try `--include-unrecoverable` or lower `UNDELETE_CORRUPT_THRESHOLD`.
 - **GGUF import error**: `pip install llama-cpp-python` or use `--rules-only`.

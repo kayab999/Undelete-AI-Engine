@@ -156,6 +156,7 @@ class MainWindow(QMainWindow):
         self.worker.progress_update.connect(self.page_scan_progress.update_progress)
         self.worker.scan_completed.connect(self._on_scan_completed)
         self.worker.scan_error.connect(self._on_scan_error)
+        self.worker.pause_auto_resumed.connect(self._on_pause_auto_resumed)
         self.worker.finished.connect(self._on_worker_finished)
         
         self.worker.start()
@@ -243,6 +244,18 @@ class MainWindow(QMainWindow):
                 self.worker.resume()
                 self.page_scan_progress.btn_pause.setText("Pause")
 
+    def _on_pause_auto_resumed(self, message: str):
+        """SF-3: pause budget exhausted — keep UI toggle in sync with worker state."""
+        self.page_scan_progress.btn_pause.blockSignals(True)
+        self.page_scan_progress.btn_pause.setChecked(False)
+        self.page_scan_progress.btn_pause.setText("Pause")
+        self.page_scan_progress.btn_pause.blockSignals(False)
+        QMessageBox.warning(
+            self,
+            "Pause Limit Reached",
+            f"{message}\n\nLong pauses can kill background workers and invalidate the scan.",
+        )
+
     def _open_output_dir(self):
         if os.path.exists(self.output_dir):
             if sys.platform == "win32":
@@ -315,8 +328,43 @@ class MainWindow(QMainWindow):
                 else:
                     event.ignore()
         else:
-            logger.info("Standard application exit.")
-            event.accept()
+            # No active scan: explicit minimize-vs-quit when tray is usable (no silent ghost).
+            tray_ok = bool(
+                self.tray_icon
+                and QSystemTrayIcon.isSystemTrayAvailable()
+                and self.tray_icon.isVisible()
+            )
+            if not tray_ok:
+                logger.info("Standard application exit (no usable tray).")
+                event.accept()
+                return
+
+            box = QMessageBox(self)
+            box.setWindowTitle("Close Undeletion")
+            box.setText("The application can stay in the system tray or quit completely.")
+            minimize_btn = box.addButton("Minimize to tray", QMessageBox.ButtonRole.AcceptRole)
+            quit_btn = box.addButton("Quit", QMessageBox.ButtonRole.DestructiveRole)
+            box.addButton(QMessageBox.StandardButton.Cancel)
+            box.exec()
+            clicked = box.clickedButton()
+            if clicked == minimize_btn:
+                self.hide()
+                self.tray_icon.showMessage(
+                    "Undeletion AI",
+                    "Still running in the system tray. Use tray menu to Exit.",
+                    QSystemTrayIcon.MessageIcon.Information,
+                    2500,
+                )
+                event.ignore()
+                logger.info("Window minimized to tray (explicit).")
+                return
+            if clicked == quit_btn:
+                logger.info("Explicit quit from close dialog.")
+                self._force_cancel_and_exit()
+                event.accept()
+                return
+            event.ignore()
+
 
 def launch():
     app = QApplication(sys.argv)

@@ -1,0 +1,24 @@
+Undeletion v0.1.0-rc2
+
+RC2 release consolidation.
+
+Highlights:
+- 183 tests passing
+- ruff clean
+- bandit medium+ gate
+- MCP fail-closed in release mode
+- SBOM: CycloneDX + SPDX
+- deploy checklist and known limitations
+- peer-handoff-v1 evidence under BENCHMARK_PROTOCOL
+- scale spike closed; IPC/checkpoint refactor deferred
+- cluster policy deferred unless measured trigger appears
+
+Allowed claim:
+When file carving reaches its limits, Undeletion continues with an
+auditable reconstruction phase.
+
+Not claimed:
+- better than PhotoRec in general
+- more recovered files in general
+- guaranteed reconstruction under insufficient evidence
+- bit-exact recovery after irreversible header wipe

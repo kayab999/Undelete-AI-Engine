@@ -1,0 +1,81 @@
+{
+  "case_id": "txt-header-wipe-contig-v1",
+  "command": "/home/carlos/undeletion/.tools/testdisk-7.2/photorec_static /log /d /tmp/photorec_txt-header-wipe-contig-v1_k1h53fmv/recup /cmd /home/carlos/undeletion/data/case_packs/txt-header-wipe-contig-v1/disk.img partition_none,options,mode_ext2,fileopt,everything,enable,search",
+  "exit_code": 0,
+  "wall_time_sec": 0.03,
+  "version": "PhotoRec 7.2, Data Recovery Utility, February 2024",
+  "score": {
+    "tool": "photorec",
+    "artifact_metrics": {
+      "exact_match_rate": 0.0,
+      "similarity_pass_rate": 0.0,
+      "marker_hit_rate": 1.0,
+      "candidates_written": 5,
+      "candidates_mapped_to_gt": 1,
+      "false_file_count": 4,
+      "false_file_rate": 0.8,
+      "unmapped_output_count": 4,
+      "match_threshold": 0.35,
+      "match_policy": "sim>=threshold OR marker present; score=max(zip0,aligned)",
+      "note": "File count is NOT a headline metric. PhotoRec has no phase/triage decision trail equivalent to Undeletion. Aligned recovery ratio credits partial carves after header wipe."
+    },
+    "per_file": [
+      {
+        "file_id": "audit_text_01",
+        "format": "text",
+        "exact_match": false,
+        "byte_similarity": 0.3976,
+        "byte_similarity_zip0": 0.0141,
+        "byte_recovery_ratio_aligned": 0.3976,
+        "similarity_detail": {
+          "score": 0.0141,
+          "zip_original": 0.0141,
+          "max_len": 0.0141,
+          "body_after_wipe_best": 0.0238
+        },
+        "marker_found": true,
+        "meets_artifact_criteria": false,
+        "decision_stress_gt": false,
+        "best_name": "f0000021.txt",
+        "best_size": 338,
+        "carver_expectation": "partial_or_fails_without_header_heuristics"
+      }
+    ],
+    "candidate_inventory": [
+      {
+        "name": "f0000021.txt",
+        "size": 338,
+        "sha256": "afd837a91f6752c0cff1db06467d3822d965375f917910305c757aa6e2dbc741",
+        "rel": "recup.1/f0000021.txt"
+      },
+      {
+        "name": "f0000344.dovecot",
+        "size": 81920,
+        "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+        "rel": "recup.1/f0000344.dovecot"
+      },
+      {
+        "name": "f0000738.dovecot",
+        "size": 81920,
+        "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+        "rel": "recup.1/f0000738.dovecot"
+      },
+      {
+        "name": "f0001232.dovecot",
+        "size": 81920,
+        "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+        "rel": "recup.1/f0001232.dovecot"
+      },
+      {
+        "name": "f0002379.dovecot",
+        "size": 81920,
+        "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+        "rel": "recup.1/f0002379.dovecot"
+      }
+    ],
+    "decision_metrics": {
+      "available": false,
+      "reason": "Peer carver produces candidates, not Undeletion-class decision stages."
+    }
+  }
+}

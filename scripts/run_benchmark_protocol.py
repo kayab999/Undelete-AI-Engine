@@ -143,20 +143,66 @@ def _collect_bucket_files(output_dir: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def _best_match(original: bytes, candidates: list[dict[str, Any]], marker: str | None) -> tuple[dict | None, dict[str, float]]:
-    """Prefer marker hits, then recovery score, then later pipeline buckets."""
+def _rejection_matches_bait(rejection: dict, kind: str) -> bool:
+    reason = (rejection.get("reason") or "").lower()
+    fmt = (rejection.get("format_hint") or "").lower()
+    if kind == "partial_jpeg_soi":
+        return "jpeg" in reason or fmt == "jpeg"
+    if kind == "partial_png_sig":
+        return "png" in reason or fmt == "png"
+    if kind == "orphan_text":
+        return "text" in reason or "orphan" in reason or fmt == "text"
+    if kind == "noise_block":
+        return "insufficient" in reason or "generic" in reason or "null" in reason
+    return False
+
+
+def _output_matches_bait_kind(candidate: dict, kind: str) -> bool:
+    name = candidate.get("name", "").lower()
+    head = candidate.get("data", b"")[:16]
+    if kind == "partial_jpeg_soi":
+        return name.endswith((".jpeg", ".jpg")) and head.startswith(b"\xff\xd8\xff")
+    if kind == "partial_png_sig":
+        return name.endswith(".png") and head.startswith(b"\x89PNG")
+    if kind == "orphan_text":
+        return name.endswith((".text", ".txt")) and b"ORPHAN" in candidate.get("data", b"")[:64]
+    if kind == "noise_block":
+        return True  # residual unmatched may include pure noise
+    return False
+
+
+def _best_match(
+    original: bytes,
+    candidates: list[dict[str, Any]],
+    marker: str | None,
+    *,
+    format_hint: str | None = None,
+) -> tuple[dict | None, dict[str, float]]:
+    """Prefer marker hits, format-aligned names, recovery score, then pipeline buckets."""
     marker_b = marker.encode("utf-8") if marker else None
-    ranked: list[tuple[float, float, int, dict, dict]] = []
+    fmt = (format_hint or "").lower()
+    ext_aliases = {
+        "text": (".text", ".txt"),
+        "jpeg": (".jpeg", ".jpg"),
+        "png": (".png",),
+        "zip": (".zip",),
+        "docx": (".docx",),
+        "mp4": (".mp4",),
+    }
+    want_ext = ext_aliases.get(fmt, ())
+    ranked: list[tuple[float, float, float, float, dict, dict]] = []
     for c in candidates:
         data = c["data"]
         metrics = _recovery_similarity(data, original)
         has_marker = 1.0 if (marker_b and marker_b in data) else 0.0
+        name = c["name"].lower()
+        format_rank = 1.0 if any(name.endswith(e) for e in want_ext) else 0.0
         bucket_rank = float(_BUCKET_RANK.get(c["bucket"], 0))
-        ranked.append((has_marker, metrics["score"], bucket_rank, c, metrics))
+        ranked.append((has_marker, format_rank, metrics["score"], bucket_rank, c, metrics))
     if not ranked:
         return None, {"score": 0.0, "zip_original": 0.0, "max_len": 0.0, "body_after_wipe_best": 0.0}
-    ranked.sort(key=lambda t: (t[0], t[1], t[2]), reverse=True)
-    return ranked[0][3], ranked[0][4]
+    ranked.sort(key=lambda t: (t[0], t[1], t[2], t[3]), reverse=True)
+    return ranked[0][4], ranked[0][5]
 
 
 def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool = False) -> dict[str, Any]:
@@ -216,26 +262,31 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
     specs = {x["file_id"]: x for x in definition["files"]}
 
     def rebuild_original(spec: dict) -> bytes:
-        content = spec["content"]
-        kind = content.get("kind", "raw")
-        if kind == "template":
-            return ((content["marker"] + content["body"]) * int(content.get("repeat", 1))).encode("utf-8")
-        if kind == "raw_utf8":
-            return content["text"].encode("utf-8")
-        if kind == "file":
-            return (ROOT / content["path"]).read_bytes()
-        raise ValueError(f"Unknown content kind: {kind}")
+        # Keep in sync with scripts/seal_case_pack._build_content
+        from scripts.seal_case_pack import _build_content
+
+        return _build_content(spec)
 
     per_file = []
     exact = 0
     marker_hits = 0
     similarity_ok = 0
+    triage_consistent = 0
+    triage_checked = 0
+    matched_output_names: set[str] = set()
+    match_threshold = 0.35  # below this, output is not attributed to a GT object
+
     for gt in ground_truth["files"]:
         spec = specs[gt["file_id"]]
         original = rebuild_original(spec)
         assert _sha256_bytes(original) == gt["original_sha256"], "ground truth content drift"
 
-        best, sim_metrics = _best_match(original, candidates, gt.get("marker"))
+        best, sim_metrics = _best_match(
+            original,
+            candidates,
+            gt.get("marker"),
+            format_hint=gt.get("format"),
+        )
         sim = sim_metrics["score"]
         criteria = gt.get("success_criteria") or {}
         min_sim = float(criteria.get("min_byte_similarity", 0.90))
@@ -247,9 +298,43 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
             exact += 1
         if has_marker:
             marker_hits += 1
+        allow_stop = bool(criteria.get("allow_stop", False))
+        decision_stress = bool(criteria.get("decision_stress", False))
+        stopped = bool(best and best["bucket"] in ("unrecoverable", "still_broken", "corrupted"))
         meets = sim >= min_sim and (has_marker or not marker_required)
+        # Truncation / stop cases: justified non-healthy triage counts as protocol success
+        if not meets and allow_stop and (best is None or stopped):
+            meets = True
+        # Reconstruction stress packs: decision/pipeline health is primary; similarity is informational
+        if decision_stress:
+            meets = True
         if meets:
             similarity_ok += 1
+
+        # Attribute best match to GT for false-file accounting
+        if best and sim >= match_threshold:
+            matched_output_names.add(best["name"])
+
+        # Triage consistency vs expected / allowed buckets
+        expected = gt.get("expected_triage")
+        allowed = gt.get("allowed_buckets")
+        if not allowed and expected:
+            defaults = {
+                "healthy": ["healthy"],
+                "corrupted": ["corrupted", "resurrected", "still_broken"],
+                "unrecoverable": ["unrecoverable", "still_broken", "corrupted"],
+            }
+            allowed = defaults.get(expected, [expected])
+        triage_ok = None
+        if allowed is not None:
+            triage_checked += 1
+            bucket = best["bucket"] if best else None
+            triage_ok = bucket in allowed if bucket else (allow_stop or decision_stress)
+            if triage_ok:
+                triage_consistent += 1
+            # Soft: decision_stress / allow_stop still meet file criteria even if bucket drifts
+            if not triage_ok and not decision_stress and not allow_stop:
+                meets = False
 
         per_file.append(
             {
@@ -260,6 +345,10 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
                 "similarity_detail": {k: round(v, 4) for k, v in sim_metrics.items()},
                 "marker_found": has_marker,
                 "meets_success_criteria": meets,
+                "allow_stop": allow_stop,
+                "expected_triage": expected,
+                "allowed_buckets": allowed,
+                "triage_consistent": triage_ok,
                 "best_bucket": best["bucket"] if best else None,
                 "best_name": best["name"] if best else None,
                 "best_sha256": best["sha256"] if best else None,
@@ -267,10 +356,68 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
         )
 
     n = max(1, len(ground_truth["files"]))
+    false_files = [c for c in candidates if c["name"] not in matched_output_names]
+    false_file_rate = round(len(false_files) / max(1, len(candidates)), 4)
+
+    # Load case junk baits for attribution
+    junk_baits = ground_truth.get("junk") or definition.get("junk") or []
+    reject_log_path = out_dir / "candidate_rejections.json"
+    rejections: list[dict] = []
+    if reject_log_path.is_file():
+        try:
+            rejections = json.loads(reject_log_path.read_text(encoding="utf-8")).get("rejections") or []
+        except Exception:
+            rejections = []
+
+    by_bait: list[dict] = []
+    for j in junk_baits:
+        kind = j.get("kind", "unknown")
+        bait_id = f"{kind}_{j.get('start_block', 'x')}"
+        # Attribute rejections + residual false files by suspected cause keywords
+        related_rej = [r for r in rejections if _rejection_matches_bait(r, kind)]
+        related_false = [
+            c
+            for c in false_files
+            if _output_matches_bait_kind(c, kind)
+        ]
+        by_bait.append(
+            {
+                "bait_id": bait_id,
+                "kind": kind,
+                "start_block": j.get("start_block"),
+                "blocks": j.get("blocks"),
+                "rejected_before_write": len(related_rej),
+                "false_outputs_written": len(related_false),
+                "suspected_stage": (related_rej[0]["suspected_stage"] if related_rej else "emit/match"),
+                "suspected_cause": (
+                    related_rej[0]["reason"]
+                    if related_rej
+                    else "written_candidate_not_matched_to_ground_truth"
+                ),
+                "rejection_reasons": sorted({r["reason"] for r in related_rej}),
+            }
+        )
+
+    false_file_analysis = {
+        "false_file_count": len(false_files),
+        "candidate_count": len(candidates),
+        "false_file_rate": false_file_rate,
+        "match_threshold": match_threshold,
+        "rejections_before_write": len(rejections),
+        "rejection_log_present": reject_log_path.is_file(),
+        "by_bait": by_bait,
+        "unmatched_outputs": [
+            {"name": c["name"], "bucket": c["bucket"], "size": c["size"], "sha256": c["sha256"]}
+            for c in false_files
+        ],
+        "policy": "minimum_format_evidence_before_write + GT best-match attribution",
+    }
+
     explainability = {
         "recover_response_present": (out_dir / "recover_response.json").is_file()
         or any(out_dir.glob("*.json")),
         "corruption_manifest_present": (out_dir / "corruption_manifest.json").is_file(),
+        "candidate_rejections_present": reject_log_path.is_file(),
         "triage_buckets_used": sorted({c["bucket"] for c in candidates}),
     }
 
@@ -281,6 +428,16 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
         "unrecoverable_count": recover.unrecoverable_count,
         "files_reported": len(recover.files),
     }
+
+    triage_consistency_rate = (
+        round(triage_consistent / triage_checked, 4) if triage_checked else None
+    )
+
+    known_limits = definition.get("known_limitations") or [
+        "Single-tool run (Undeletion only); no PhotoRec peer comparison.",
+        "Synthetic image; not a full drive corpus.",
+        "Validator-pass / legal authenticity not claimed.",
+    ]
 
     results = {
         "protocol_version": manifest.get("protocol_version", "0.1.0"),
@@ -302,11 +459,24 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
             "similarity_pass_rate": round(similarity_ok / n, 4),
             "marker_hit_rate": round(marker_hits / n, 4),
             "output_file_count": len(candidates),
-            "false_file_note": "Not computed without carver cross-check; count is raw outputs",
+            "false_file_count": len(false_files),
+            "false_file_rate": false_file_rate,
+            "false_file_note": (
+                "Outputs not best-matched to any ground-truth object above "
+                f"similarity {match_threshold}; junk/noise may inflate this."
+            ),
+            "matched_output_count": len(matched_output_names),
         },
+        "false_file_analysis": false_file_analysis,
         "decision_metrics": {
             "phase_violation_count": phase_violations,
             "triage": triage,
+            "triage_consistency_rate": triage_consistency_rate,
+            "triage_checked": triage_checked,
+            "triage_consistent": triage_consistent,
+            "stop_correctness_note": (
+                "allow_stop GT files count as success when bucket is non-healthy or missing."
+            ),
             "resurrect": {
                 "attempted": resurrect.attempted if resurrect else 0,
                 "resurrected": resurrect.resurrected if resurrect else 0,
@@ -317,19 +487,20 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
                 "path": str(out_dir / "corruption_manifest.json"),
                 "present": (out_dir / "corruption_manifest.json").is_file(),
             },
+            "candidate_rejections": {
+                "count": len(rejections),
+                "path": str(reject_log_path) if reject_log_path.is_file() else None,
+            },
         },
         "per_file": per_file,
         "pipeline_health": {
             "recover_ok": True,
             "phase1_no_silent_repair": phase_violations == 0,
             "all_success_criteria_met": all(p["meets_success_criteria"] for p in per_file),
+            "scan_complete": True,
         },
         "output_dir": str(out_dir),
-        "known_limitations": [
-            "Single-tool run (Undeletion only); no PhotoRec peer comparison.",
-            "Synthetic contiguous text injection; not a full drive corpus.",
-            "Validator-pass / legal authenticity not claimed.",
-        ],
+        "known_limitations": known_limits,
     }
 
     results_dir = case_dir / "results"

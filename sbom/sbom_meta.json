@@ -1,0 +1,14 @@
+{
+  "generated_utc": "2026-07-30T23:45:10.668633+00:00",
+  "product_version": "0.1.0-rc2",
+  "git_commit": "997267b",
+  "component_count": 103,
+  "include_dev": false,
+  "sources": [
+    "requirements.lock"
+  ],
+  "artifacts": [
+    "cyclonedx.json",
+    "spdx.json"
+  ]
+}

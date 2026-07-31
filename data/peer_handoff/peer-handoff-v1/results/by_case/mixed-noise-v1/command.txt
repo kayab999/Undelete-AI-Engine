@@ -1,0 +1,1 @@
+/home/carlos/undeletion/.tools/testdisk-7.2/photorec_static /log /d /tmp/photorec_mixed-noise-v1_c5hz_nnw/recup /cmd /home/carlos/undeletion/data/case_packs/mixed-noise-v1/disk.img partition_none,options,mode_ext2,fileopt,everything,enable,search

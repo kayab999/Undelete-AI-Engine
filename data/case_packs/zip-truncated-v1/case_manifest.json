@@ -1,0 +1,20 @@
+{
+  "case_id": "zip-truncated-v1",
+  "protocol_version": "0.1.0",
+  "description": "Contiguous tiny ZIP with trailing bytes zeroed (EOCD / central directory damage) \u2014 stop / still_broken correctness.",
+  "image_path": "disk.img",
+  "image_sha256": "728e1b56cba71c07b199f9f7af86e2207151bf5d9d585c4b8690a5ead54f1861",
+  "ground_truth_path": "ground_truth.json",
+  "definition_path": "definition.json",
+  "disk": {
+    "size_mb": 2,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 13,
+    "noise_intensity": 0.01
+  },
+  "carver_expectation": {
+    "zip_trunc_01": "partial archive or unreadable without central directory"
+  },
+  "seal_note": "Regenerate with: python3 scripts/seal_case_pack.py --case zip-truncated-v1"
+}

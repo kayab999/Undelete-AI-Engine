@@ -1,0 +1,51 @@
+{
+  "handoff_id": "peer-handoff-v1",
+  "protocol_version": "0.1.0",
+  "title": "Carving baseline → reconstruction handoff (protocol evidence)",
+  "description": "Acotado: PhotoRec-class locate/extract vs Undeletion reconstruct/triage on two sealed cases. Not a superiority benchmark.",
+  "cases": [
+    {
+      "case_id": "txt-header-wipe-contig-v1",
+      "role": "contiguous_baseline",
+      "purpose": "Show classical carving as appropriate first line when enough structure remains; Undeletion still produces a decision trail.",
+      "carver_hypothesis": "signature/heuristic carve may recover partial text despite header wipe"
+    },
+    {
+      "case_id": "mixed-noise-v1",
+      "role": "handoff_stress",
+      "purpose": "Show intermediate space: fragmentation, header wipe, junk baits — where carving candidates alone are incomplete and reconstruction decisions matter.",
+      "carver_hypothesis": "carve may recover clean text; partial/corrupt/fragmented and junk produce noise or miss"
+    }
+  ],
+  "peer": {
+    "tool": "photorec",
+    "required": false,
+    "ci_dependency": false,
+    "notes": "Optional local peer. Missing binary skips peer metrics; Undeletion path still runs. Never install PhotoRec in CI."
+  },
+  "undeletion": {
+    "mode": "rules-only",
+    "phase1_phase2_separate": true
+  },
+  "allowed_claims": [
+    "On named sealed cases, record carving candidate set vs Undeletion decision trail.",
+    "phase_violation_count = 0 on Undeletion path.",
+    "Classical carving remains appropriate first line on simple contiguous layouts.",
+    "When carving reaches limits, reconstruction continues with auditable triage/manifests."
+  ],
+  "forbidden_claims": [
+    "Undeletion is better than PhotoRec in general.",
+    "Undeletion recovers more files in general.",
+    "Use Undeletion instead of PhotoRec.",
+    "File count as sole headline metric."
+  ],
+  "known_limitations": [
+    "Synthetic sealed images only — not a real multi-GB drive corpus.",
+    "Two named cases only — not format-family coverage.",
+    "PhotoRec has no Undeletion-equivalent decision trail; peer decision metrics are N/A.",
+    "Validator-pass ≠ forensic authenticity of content.",
+    "Peer may win or match on simple contiguous cases; expected, not a product failure.",
+    "PhotoRec file-type heuristics may emit false candidates (e.g. .dovecot) on raw images.",
+    "No CI dependency on PhotoRec; peer_run_manual may be true if run interactively elsewhere."
+  ]
+}

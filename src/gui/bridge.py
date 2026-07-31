@@ -3,9 +3,13 @@ Bridge to connect the GUI to the UndeletionManager backend using QThread.
 Ensures the UI does not freeze during heavy IO or AI tasks.
 """
 
+import os
+import time
+
 from PySide6.QtCore import QThread, Signal
 from src.services.manager import UndeletionManager
 from src.models.ipc_contracts import ResurrectBatchRequest
+from src.config import MAX_PAUSE_SEC
 from src.utils.reporter import (
     MAP_UNMAPPED, MAP_JPEG, MAP_PNG, MAP_TEXT, MAP_DISCARDED,
     _LABEL_TO_BYTE,
@@ -20,6 +24,7 @@ class ScanWorker(QThread):
     progress_update = Signal(int, bytearray, int, int, int)
     scan_completed = Signal(object)
     scan_error = Signal(str)
+    pause_auto_resumed = Signal(str)
 
     def __init__(
         self,
@@ -27,6 +32,7 @@ class ScanWorker(QThread):
         image_path: str,
         output_dir: str,
         use_genetic: bool = False,
+        max_pause_sec: int | None = None,
     ):
         super().__init__()
         self.manager = manager
@@ -35,7 +41,39 @@ class ScanWorker(QThread):
         self.use_genetic = use_genetic
         self.is_cancelled = False
         self.is_paused = False
+        self.max_pause_sec = max_pause_sec if max_pause_sec is not None else MAX_PAUSE_SEC
+        self._pause_started_at: float | None = None
         self._last_progress = (0, bytearray(), 0, 0, 0)
+
+    def _respect_pause_budget(self) -> None:
+        """
+        Block while paused, but never longer than max_pause_sec (SF-3).
+
+        Long pauses starve the pipeline consumer; workers then idle-exit and
+        scan integrity fails. Auto-resume keeps the operator contract honest.
+        """
+        if not self.is_paused:
+            return
+        if self._pause_started_at is None:
+            self._pause_started_at = time.monotonic()
+
+        while self.is_paused:
+            if self.is_cancelled:
+                raise InterruptedError("Scan cancelled by user")
+            elapsed = time.monotonic() - self._pause_started_at
+            if elapsed >= self.max_pause_sec:
+                msg = (
+                    f"Pause exceeded {self.max_pause_sec}s limit "
+                    f"(UNDELETE_MAX_PAUSE_SEC). Auto-resuming to protect scan integrity."
+                )
+                logger.warning(msg)
+                self.is_paused = False
+                self._pause_started_at = None
+                self.pause_auto_resumed.emit(msg)
+                return
+            self.sleep(1)
+
+        self._pause_started_at = None
 
     def run(self):
         try:
@@ -53,10 +91,7 @@ class ScanWorker(QThread):
                 if self.is_cancelled:
                     raise InterruptedError("Scan cancelled by user")
 
-                while self.is_paused:
-                    self.sleep(1)
-                    if self.is_cancelled:
-                        raise InterruptedError("Scan cancelled by user")
+                self._respect_pause_budget()
 
                 byte_val = _LABEL_TO_BYTE.get(label, MAP_DISCARDED if label == -1 else MAP_UNMAPPED)
                 map_data[block_idx] = byte_val
@@ -71,7 +106,6 @@ class ScanWorker(QThread):
                     self._last_progress = (block_idx + 1, bytes(map_data), jpeg_count, png_count, text_count)
                     self.progress_update.emit(block_idx + 1, map_data, jpeg_count, png_count, text_count)
 
-            import os
             checkpoint_path = os.path.join(self.output_dir, "scan_checkpoint.json")
 
             response = self.manager.run_full_recovery(
@@ -128,9 +162,11 @@ class ScanWorker(QThread):
 
     def pause(self):
         self.is_paused = True
+        self._pause_started_at = time.monotonic()
 
     def resume(self):
         self.is_paused = False
+        self._pause_started_at = None
 
 
 class ResurrectWorker(QThread):

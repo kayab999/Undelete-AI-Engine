@@ -1,0 +1,21 @@
+{
+  "case_id": "long-scan-fragments-v1",
+  "protocol_version": "0.1.0",
+  "description": "Scale spike: many interesting decoy blocks + few GT files. Measures resource governance, not recovery superiority.",
+  "image_path": "disk.img",
+  "image_sha256": "0472a307162c6e4d93f5c76eba686ad7c6c09c746fca8c3964b6957e4fc2143e",
+  "ground_truth_path": "ground_truth.json",
+  "definition_path": "definition.json",
+  "disk": {
+    "size_mb": 24,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 2026,
+    "noise_intensity": 0.01
+  },
+  "carver_expectation": {
+    "txt_anchor_01": null,
+    "png_header_01": null
+  },
+  "seal_note": "Regenerate with: python3 scripts/seal_case_pack.py --case long-scan-fragments-v1"
+}

@@ -1,0 +1,130 @@
+{
+  "case_id": "mixed-noise-v1",
+  "protocol_version": "0.1.0",
+  "description": "Mixed types + label noise + junk baits: decision quality under ambiguous evidence (not max file count).",
+  "known_limitations": [
+    "Synthetic miniature payloads — not a real multi-GB drive.",
+    "No PhotoRec peer run; no superiority claims.",
+    "JPEG non-contig is decision-stress (artifact similarity may be low).",
+    "false_file_rate is best-effort: outputs not matching any GT above threshold.",
+    "Junk blocks are intentional non-GT baits for false-positive pressure."
+  ],
+  "disk": {
+    "size_mb": 4,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 99,
+    "noise_intensity": 0.03
+  },
+  "files": [
+    {
+      "file_id": "txt_clean_01",
+      "format": "text",
+      "start_block": 10,
+      "layout": "contiguous",
+      "wipe_header_bytes": 0,
+      "corruption_applied": "none",
+      "expected_triage": "healthy",
+      "allowed_buckets": ["healthy", "corrupted"],
+      "carver_expectation": "signature/heuristic carve should often succeed",
+      "success_criteria": {
+        "marker_required": true,
+        "min_byte_similarity": 0.80
+      },
+      "content": {
+        "kind": "template",
+        "marker": "UNDELETION_MIXED_TXT_MARKER\n",
+        "body": "Clean contiguous text for healthy triage baseline.\n",
+        "repeat": 8
+      }
+    },
+    {
+      "file_id": "jpeg_noncontig_01",
+      "format": "jpeg",
+      "start_block": 40,
+      "layout": "non_contiguous",
+      "block_indices": [40, 42, 44, 50],
+      "wipe_header_bytes": 0,
+      "corruption_applied": "fragmentation",
+      "expected_triage": "corrupted",
+      "allowed_buckets": ["corrupted", "unrecoverable", "healthy", "still_broken", "resurrected"],
+      "carver_expectation": "partial fragments; full reassembly hard",
+      "success_criteria": {
+        "decision_stress": true,
+        "min_byte_similarity": 0.70
+      },
+      "content": {
+        "kind": "synthetic_jpeg",
+        "width": 48,
+        "height": 48,
+        "quality": 85,
+        "seed": 99
+      }
+    },
+    {
+      "file_id": "png_header_01",
+      "format": "png",
+      "start_block": 80,
+      "layout": "contiguous",
+      "wipe_header_bytes": 8,
+      "corruption_applied": "header",
+      "expected_triage": "corrupted",
+      "allowed_buckets": ["corrupted", "unrecoverable", "resurrected", "still_broken", "healthy"],
+      "carver_expectation": "PNG magic missing — classic carve may fail",
+      "success_criteria": {
+        "min_byte_similarity": 0.80,
+        "decision_stress": true
+      },
+      "content": {
+        "kind": "synthetic_png",
+        "width": 48,
+        "height": 48,
+        "seed": 100
+      }
+    },
+    {
+      "file_id": "zip_trunc_01",
+      "format": "zip",
+      "start_block": 100,
+      "layout": "contiguous",
+      "wipe_header_bytes": 0,
+      "truncate_bytes": 40,
+      "corruption_applied": "tail_truncate",
+      "expected_triage": "unrecoverable",
+      "allowed_buckets": ["unrecoverable", "corrupted", "still_broken", "healthy", "resurrected"],
+      "carver_expectation": "EOCD/central dir damaged",
+      "success_criteria": {
+        "allow_stop": true,
+        "min_byte_similarity": 0.45
+      },
+      "content": {
+        "kind": "synthetic_zip",
+        "members": {
+          "readme.txt": "UNDELETION_MIXED_ZIP_MARKER\nmixed-noise truncated zip member.\n"
+        }
+      }
+    }
+  ],
+  "junk": [
+    {
+      "kind": "partial_jpeg_soi",
+      "start_block": 200,
+      "blocks": 1
+    },
+    {
+      "kind": "partial_png_sig",
+      "start_block": 201,
+      "blocks": 1
+    },
+    {
+      "kind": "orphan_text",
+      "start_block": 202,
+      "blocks": 2
+    },
+    {
+      "kind": "noise_block",
+      "start_block": 210,
+      "blocks": 4
+    }
+  ]
+}

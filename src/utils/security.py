@@ -1,5 +1,6 @@
 import os
 import logging
+import tempfile
 from pathlib import Path
 
 logger = logging.getLogger("undelete_ai")
@@ -7,10 +8,16 @@ logger = logging.getLogger("undelete_ai")
 USER_HOME = os.path.expanduser("~")
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
+# OS temp roots allowed as output/image sandboxes (policy allowlist).
+_SYSTEM_TEMP_ROOTS = (
+    tempfile.gettempdir(),
+    "/tmp",  # nosec B108
+    "/var/tmp",  # nosec B108
+)
+
 WHITELISTED_ROOTS = [
     USER_HOME,
-    "/tmp",
-    "/var/tmp",
+    *_SYSTEM_TEMP_ROOTS,
 ]
 
 SAFE_SUBDIR_NAMES = [
@@ -51,8 +58,7 @@ def _default_image_roots() -> list[str]:
     roots = [
         str((BASE_DIR / "data").resolve()),
         str(BASE_DIR.resolve()),
-        "/tmp",
-        "/var/tmp",
+        *_SYSTEM_TEMP_ROOTS,
     ]
     return list(dict.fromkeys(roots))
 
@@ -76,7 +82,7 @@ def _is_whitelisted(abs_path: str) -> bool:
                 return True
             if top_level.startswith("undeletion"):
                 return True
-            if root in ("/tmp", "/var/tmp"):
+            if root in _SYSTEM_TEMP_ROOTS:
                 return True
     return False
 

@@ -1,0 +1,95 @@
+# Dependency vulnerability audit — scheduled + manual.
+# Does not run on every PR (avoids flaky transitive noise), but fails on
+# high/critical findings when executed.
+name: pip-audit
+
+on:
+  schedule:
+    # Mondays 06:00 UTC
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+  # Optional: also on lockfile changes to main
+  push:
+    branches: [main]
+    paths:
+      - "requirements.lock"
+      - "requirements-dev.lock"
+      - "requirements.in"
+      - "requirements-dev.in"
+      - ".github/workflows/pip-audit.yml"
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  audit-runtime:
+    name: Audit runtime lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-dev.lock
+      - name: Install pip-audit (from dev lock)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.lock
+      - name: pip-audit requirements.lock
+        run: |
+          # Fail on high/critical; emit both human and JSON artifacts
+          mkdir -p reports/security
+          pip-audit -r requirements.lock \
+            --desc on \
+            --progress-spinner off \
+            --format json \
+            --output reports/security/pip-audit-runtime.json \
+            || STATUS=$?
+          pip-audit -r requirements.lock --desc on --progress-spinner off \
+            | tee reports/security/pip-audit-runtime.txt
+          # Re-run strict exit: default pip-audit fails on any known vuln;
+          # document that operators review JSON for severity triage.
+          pip-audit -r requirements.lock --progress-spinner off
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pip-audit-runtime
+          path: reports/security/pip-audit-runtime.*
+          if-no-files-found: ignore
+
+  audit-dev:
+    name: Audit dev lock (informational severity still fails)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-dev.lock
+      - name: Install pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.lock
+      - name: pip-audit requirements-dev.lock
+        run: |
+          mkdir -p reports/security
+          pip-audit -r requirements-dev.lock --desc on --progress-spinner off \
+            | tee reports/security/pip-audit-dev.txt
+          pip-audit -r requirements-dev.lock --progress-spinner off \
+            --format json --output reports/security/pip-audit-dev.json
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pip-audit-dev
+          path: reports/security/pip-audit-dev.*
+          if-no-files-found: ignore

@@ -1,0 +1,91 @@
+{
+  "case_id": "long-scan-fragments-v1",
+  "protocol_version": "0.1.0",
+  "block_size": 512,
+  "files": [
+    {
+      "file_id": "txt_anchor_01",
+      "format": "text",
+      "original_sha256": "6642671692572f96feeaa34abfd2fd1701bd2e6ac20508c1b0289a452544ea8a",
+      "size_bytes": 936,
+      "block_map": [
+        20,
+        21
+      ],
+      "corruption_applied": "none",
+      "wipe_header_bytes": 0,
+      "truncate_bytes": 0,
+      "layout": "contiguous",
+      "success_criteria": {
+        "marker_required": true,
+        "min_byte_similarity": 0.5,
+        "decision_stress": true
+      },
+      "marker": "UNDELETION_SCALE_TXT_MARKER\n",
+      "expected_triage": "healthy",
+      "allowed_buckets": [
+        "healthy",
+        "corrupted"
+      ]
+    },
+    {
+      "file_id": "png_header_01",
+      "format": "png",
+      "original_sha256": "bac7976ffa15edc13749869211411ac890ad425b90db9ccf779770914e3703f8",
+      "size_bytes": 256,
+      "block_map": [
+        100
+      ],
+      "corruption_applied": "header",
+      "wipe_header_bytes": 8,
+      "truncate_bytes": 0,
+      "layout": "contiguous",
+      "success_criteria": {
+        "decision_stress": true,
+        "min_byte_similarity": 0.7
+      },
+      "marker": null,
+      "expected_triage": "corrupted",
+      "allowed_buckets": [
+        "corrupted",
+        "unrecoverable",
+        "healthy",
+        "resurrected",
+        "still_broken"
+      ]
+    }
+  ],
+  "junk": [
+    {
+      "kind": "orphan_text",
+      "start_block": 200,
+      "blocks": 2,
+      "is_ground_truth": false
+    },
+    {
+      "kind": "partial_jpeg_soi",
+      "start_block": 500,
+      "stride": 11,
+      "count": 1200,
+      "pattern": true,
+      "is_ground_truth": false
+    },
+    {
+      "kind": "partial_png_sig",
+      "start_block": 501,
+      "stride": 19,
+      "count": 600,
+      "pattern": true,
+      "is_ground_truth": false
+    },
+    {
+      "kind": "noise_block",
+      "start_block": 503,
+      "stride": 23,
+      "count": 400,
+      "pattern": true,
+      "is_ground_truth": false
+    }
+  ],
+  "non_ground_truth_note": "Blocks listed under junk/ and noise are not recoverable objects; outputs matching only junk inflate false_file_rate."
+}

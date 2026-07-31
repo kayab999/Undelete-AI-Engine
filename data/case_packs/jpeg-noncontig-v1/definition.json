@@ -1,0 +1,43 @@
+{
+  "case_id": "jpeg-noncontig-v1",
+  "protocol_version": "0.1.0",
+  "description": "Synthetic JPEG written on non-contiguous blocks (gaps) to stress reassembly order; no header wipe.",
+  "known_limitations": [
+    "Synthetic 64x64 JPEG only — not a real camera dump.",
+    "Non-contiguous layout is a reconstruction stress case; high byte similarity is not required (decision_stress=true).",
+    "Artifact similarity is informational; protocol success emphasizes phase_violation=0 and recover_ok.",
+    "Does not prove general photo recovery on live disks.",
+    "No PhotoRec peer run; no superiority claims."
+  ],
+  "disk": {
+    "size_mb": 2,
+    "block_size": 512,
+    "fill_byte": 0,
+    "seed": 7,
+    "noise_intensity": 0.01
+  },
+  "files": [
+    {
+      "file_id": "jpeg_frag_01",
+      "format": "jpeg",
+      "start_block": 30,
+      "layout": "non_contiguous",
+      "block_indices": [30, 32, 34, 40],
+      "wipe_header_bytes": 0,
+      "corruption_applied": "fragmentation",
+      "carver_expectation": "signature carve may find SOI but reassembly without layout is hard",
+      "success_criteria": {
+        "min_byte_similarity": 0.70,
+        "decision_stress": true,
+        "validator_preferred": true
+      },
+      "content": {
+        "kind": "synthetic_jpeg",
+        "width": 64,
+        "height": 64,
+        "quality": 90,
+        "seed": 7
+      }
+    }
+  ]
+}

@@ -1,0 +1,500 @@
+{
+  "handoff_id": "peer-handoff-v1",
+  "protocol_version": "0.1.0",
+  "status": "closed",
+  "environment": {
+    "date_utc": "2026-07-30T23:13:26.095253+00:00",
+    "git_commit": "997267b-dirty",
+    "python": "3.13.3",
+    "platform": "Linux-6.14.0-37-generic-x86_64-with-glibc2.41",
+    "cpu_count": 4,
+    "requirements_lock_sha256": "2390b7f5291869bf8962b5684451067f3b1d594955be28356f8573d2d435f071",
+    "env_knobs": {
+      "PYTHONPATH": "/home/carlos/undeletion",
+      "UNDELETE_PHOTOREC_BIN": "/home/carlos/undeletion/.tools/testdisk-7.2/photorec_static"
+    }
+  },
+  "peer_manifest": {
+    "peer_tool": "photorec",
+    "version": "PhotoRec 7.2, Data Recovery Utility, February 2024",
+    "binary_path": "/home/carlos/undeletion/.tools/testdisk-7.2/photorec_static",
+    "binary_present": true,
+    "command_template": "photorec /log /d <out>/recup /cmd <image> partition_none,options,mode_ext2,fileopt,everything,enable,search",
+    "filesystem_option": "partition_none + mode_ext2 (whole raw image, no FS table)",
+    "file_types": "everything,enable",
+    "output_policy": "default recup.* under peer run dir",
+    "ci_dependency": false,
+    "peer_run_manual": false,
+    "host": {
+      "os": "Linux-6.14.0-37-generic-x86_64-with-glibc2.41",
+      "python": "3.13.3",
+      "cpu_count": 4,
+      "machine": "x86_64"
+    },
+    "source_note": "Local optional binary. Prefer UNDELETE_PHOTOREC_BIN or .tools/testdisk-7.2/photorec_static. Not installed by CI."
+  },
+  "cases": [
+    {
+      "case_id": "txt-header-wipe-contig-v1",
+      "role": "contiguous_baseline",
+      "purpose": "Show classical carving as appropriate first line when enough structure remains; Undeletion still produces a decision trail.",
+      "image_sha256": "0fe4f494a31d94dc3a0d9d0ee7c61f5b915d9e4813efcc6c4f3350e4212b7483",
+      "carver_hypothesis": "signature/heuristic carve may recover partial text despite header wipe",
+      "photorec": {
+        "skipped": false,
+        "command": "/home/carlos/undeletion/.tools/testdisk-7.2/photorec_static /log /d /tmp/photorec_txt-header-wipe-contig-v1_k1h53fmv/recup /cmd /home/carlos/undeletion/data/case_packs/txt-header-wipe-contig-v1/disk.img partition_none,options,mode_ext2,fileopt,everything,enable,search",
+        "exit_code": 0,
+        "wall_time_sec": 0.03,
+        "score": {
+          "tool": "photorec",
+          "artifact_metrics": {
+            "exact_match_rate": 0.0,
+            "similarity_pass_rate": 0.0,
+            "marker_hit_rate": 1.0,
+            "candidates_written": 5,
+            "candidates_mapped_to_gt": 1,
+            "false_file_count": 4,
+            "false_file_rate": 0.8,
+            "unmapped_output_count": 4,
+            "match_threshold": 0.35,
+            "match_policy": "sim>=threshold OR marker present; score=max(zip0,aligned)",
+            "note": "File count is NOT a headline metric. PhotoRec has no phase/triage decision trail equivalent to Undeletion. Aligned recovery ratio credits partial carves after header wipe."
+          },
+          "per_file": [
+            {
+              "file_id": "audit_text_01",
+              "format": "text",
+              "exact_match": false,
+              "byte_similarity": 0.3976,
+              "byte_similarity_zip0": 0.0141,
+              "byte_recovery_ratio_aligned": 0.3976,
+              "similarity_detail": {
+                "score": 0.0141,
+                "zip_original": 0.0141,
+                "max_len": 0.0141,
+                "body_after_wipe_best": 0.0238
+              },
+              "marker_found": true,
+              "meets_artifact_criteria": false,
+              "decision_stress_gt": false,
+              "best_name": "f0000021.txt",
+              "best_size": 338,
+              "carver_expectation": "partial_or_fails_without_header_heuristics"
+            }
+          ],
+          "candidate_inventory": [
+            {
+              "name": "f0000021.txt",
+              "size": 338,
+              "sha256": "afd837a91f6752c0cff1db06467d3822d965375f917910305c757aa6e2dbc741",
+              "rel": "recup.1/f0000021.txt"
+            },
+            {
+              "name": "f0000344.dovecot",
+              "size": 81920,
+              "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+              "rel": "recup.1/f0000344.dovecot"
+            },
+            {
+              "name": "f0000738.dovecot",
+              "size": 81920,
+              "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+              "rel": "recup.1/f0000738.dovecot"
+            },
+            {
+              "name": "f0001232.dovecot",
+              "size": 81920,
+              "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+              "rel": "recup.1/f0001232.dovecot"
+            },
+            {
+              "name": "f0002379.dovecot",
+              "size": 81920,
+              "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+              "rel": "recup.1/f0002379.dovecot"
+            }
+          ],
+          "decision_metrics": {
+            "available": false,
+            "reason": "Peer carver produces candidates, not Undeletion-class decision stages."
+          }
+        }
+      },
+      "undeletion": {
+        "tool": "undeletion",
+        "case_id": "txt-header-wipe-contig-v1",
+        "timestamp_utc": "2026-07-30T23:14:14.769099+00:00",
+        "image_sha256": "0fe4f494a31d94dc3a0d9d0ee7c61f5b915d9e4813efcc6c4f3350e4212b7483",
+        "undeletion_commit": "997267b-dirty",
+        "config": {
+          "rules_only": true,
+          "include_unrecoverable": false,
+          "classifier": "/home/carlos/undeletion/models/best_classifier.pth",
+          "sequencer": "/home/carlos/undeletion/models/best_sequencer.pth",
+          "classifier_exists": true,
+          "sequencer_exists": true
+        },
+        "artifact_metrics": {
+          "exact_match_rate": 0.0,
+          "similarity_pass_rate": 1.0,
+          "marker_hit_rate": 1.0,
+          "output_file_count": 3,
+          "false_file_count": 1,
+          "false_file_rate": 0.3333,
+          "false_file_note": "Outputs not best-matched to any ground-truth object above similarity 0.35; junk/noise may inflate this.",
+          "matched_output_count": 1
+        },
+        "false_file_analysis": {
+          "false_file_count": 1,
+          "candidate_count": 3,
+          "false_file_rate": 0.3333,
+          "rejections_before_write": 0,
+          "rejection_log_present": false
+        },
+        "decision_metrics": {
+          "phase_violation_count": 0,
+          "triage_consistency_rate": null,
+          "triage": {
+            "healthy_count": 0,
+            "corrupted_count": 1,
+            "unrecoverable_count": 1,
+            "files_reported": 2
+          },
+          "explainability": {
+            "recover_response_present": true,
+            "corruption_manifest_present": true,
+            "candidate_rejections_present": false,
+            "triage_buckets_used": [
+              "corrupted",
+              "resurrected",
+              "unrecoverable"
+            ]
+          },
+          "manifest_completeness": {
+            "present": true
+          },
+          "candidate_rejections_count": 0
+        },
+        "pipeline_health": {
+          "recover_ok": true,
+          "phase1_no_silent_repair": true,
+          "all_success_criteria_met": true,
+          "scan_complete": true
+        },
+        "per_file": [
+          {
+            "file_id": "audit_text_01",
+            "format": "text",
+            "byte_similarity": 0.9906,
+            "marker_found": true,
+            "meets_success_criteria": true,
+            "best_bucket": "corrupted",
+            "best_name": "recovered_0002_text_c0.text",
+            "triage_consistent": null
+          }
+        ],
+        "known_limitations": [
+          "Single-tool run (Undeletion only); no PhotoRec peer comparison.",
+          "Synthetic image; not a full drive corpus.",
+          "Validator-pass / legal authenticity not claimed."
+        ]
+      }
+    },
+    {
+      "case_id": "mixed-noise-v1",
+      "role": "handoff_stress",
+      "purpose": "Show intermediate space: fragmentation, header wipe, junk baits \u2014 where carving candidates alone are incomplete and reconstruction decisions matter.",
+      "image_sha256": "6dea6f09697667dec1cf9a0c42a59137f9db9127659a148c0d464dcffa6c367e",
+      "carver_hypothesis": "carve may recover clean text; partial/corrupt/fragmented and junk produce noise or miss",
+      "photorec": {
+        "skipped": false,
+        "command": "/home/carlos/undeletion/.tools/testdisk-7.2/photorec_static /log /d /tmp/photorec_mixed-noise-v1_c5hz_nnw/recup /cmd /home/carlos/undeletion/data/case_packs/mixed-noise-v1/disk.img partition_none,options,mode_ext2,fileopt,everything,enable,search",
+        "exit_code": 0,
+        "wall_time_sec": 0.033,
+        "score": {
+          "tool": "photorec",
+          "artifact_metrics": {
+            "exact_match_rate": 0.0,
+            "similarity_pass_rate": 0.0,
+            "marker_hit_rate": 0.25,
+            "candidates_written": 5,
+            "candidates_mapped_to_gt": 1,
+            "false_file_count": 4,
+            "false_file_rate": 0.8,
+            "unmapped_output_count": 4,
+            "match_threshold": 0.35,
+            "match_policy": "sim>=threshold OR marker present; score=max(zip0,aligned)",
+            "note": "File count is NOT a headline metric. PhotoRec has no phase/triage decision trail equivalent to Undeletion. Aligned recovery ratio credits partial carves after header wipe."
+          },
+          "per_file": [
+            {
+              "file_id": "txt_clean_01",
+              "format": "text",
+              "exact_match": false,
+              "byte_similarity": 0.1899,
+              "byte_similarity_zip0": 0.0,
+              "byte_recovery_ratio_aligned": 0.1899,
+              "similarity_detail": {
+                "score": 0.0,
+                "zip_original": 0.0,
+                "max_len": 0.0,
+                "body_after_wipe_best": 0.0032
+              },
+              "marker_found": true,
+              "meets_artifact_criteria": false,
+              "decision_stress_gt": false,
+              "best_name": "f0000011.txt",
+              "best_size": 120,
+              "carver_expectation": "signature/heuristic carve should often succeed"
+            },
+            {
+              "file_id": "jpeg_noncontig_01",
+              "format": "jpeg",
+              "exact_match": false,
+              "byte_similarity": 0.0688,
+              "byte_similarity_zip0": 0.0688,
+              "byte_recovery_ratio_aligned": 0.0688,
+              "similarity_detail": {
+                "score": 0.0688,
+                "zip_original": 0.0688,
+                "max_len": 0.001,
+                "body_after_wipe_best": 0.0
+              },
+              "marker_found": false,
+              "meets_artifact_criteria": false,
+              "decision_stress_gt": true,
+              "best_name": "f0000214.dovecot",
+              "best_size": 81920,
+              "carver_expectation": "partial fragments; full reassembly hard"
+            },
+            {
+              "file_id": "png_header_01",
+              "format": "png",
+              "exact_match": false,
+              "byte_similarity": 0.0645,
+              "byte_similarity_zip0": 0.0645,
+              "byte_recovery_ratio_aligned": 0.0645,
+              "similarity_detail": {
+                "score": 0.0645,
+                "zip_original": 0.0645,
+                "max_len": 0.0002,
+                "body_after_wipe_best": 0.0
+              },
+              "marker_found": false,
+              "meets_artifact_criteria": false,
+              "decision_stress_gt": true,
+              "best_name": "f0000214.dovecot",
+              "best_size": 81920,
+              "carver_expectation": "PNG magic missing \u2014 classic carve may fail"
+            },
+            {
+              "file_id": "zip_trunc_01",
+              "format": "zip",
+              "exact_match": false,
+              "byte_similarity": 0.3132,
+              "byte_similarity_zip0": 0.3132,
+              "byte_recovery_ratio_aligned": 0.3132,
+              "similarity_detail": {
+                "score": 0.3132,
+                "zip_original": 0.3132,
+                "max_len": 0.0007,
+                "body_after_wipe_best": 0.0
+              },
+              "marker_found": false,
+              "meets_artifact_criteria": false,
+              "decision_stress_gt": false,
+              "best_name": "f0000214.dovecot",
+              "best_size": 81920,
+              "carver_expectation": "EOCD/central dir damaged"
+            }
+          ],
+          "candidate_inventory": [
+            {
+              "name": "f0000011.txt",
+              "size": 120,
+              "sha256": "a762d4c7af87259b1eb9ef48513b2e88b47bd0f7ccdc577d408076e0c197d25c",
+              "rel": "recup.1/f0000011.txt"
+            },
+            {
+              "name": "f0000214.dovecot",
+              "size": 81920,
+              "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+              "rel": "recup.1/f0000214.dovecot"
+            },
+            {
+              "name": "f0003799.dovecot",
+              "size": 81920,
+              "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+              "rel": "recup.1/f0003799.dovecot"
+            },
+            {
+              "name": "f0004902.dovecot",
+              "size": 81920,
+              "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+              "rel": "recup.1/f0004902.dovecot"
+            },
+            {
+              "name": "f0007977.dovecot",
+              "size": 81920,
+              "sha256": "fa569e2360c540e6280e34a4627516770f1a5f34d81d35689334a99cc1013357",
+              "rel": "recup.1/f0007977.dovecot"
+            }
+          ],
+          "decision_metrics": {
+            "available": false,
+            "reason": "Peer carver produces candidates, not Undeletion-class decision stages."
+          }
+        }
+      },
+      "undeletion": {
+        "tool": "undeletion",
+        "case_id": "mixed-noise-v1",
+        "timestamp_utc": "2026-07-30T23:15:26.169984+00:00",
+        "image_sha256": "6dea6f09697667dec1cf9a0c42a59137f9db9127659a148c0d464dcffa6c367e",
+        "undeletion_commit": "997267b-dirty",
+        "config": {
+          "rules_only": true,
+          "include_unrecoverable": false,
+          "classifier": "/home/carlos/undeletion/models/best_classifier.pth",
+          "sequencer": "/home/carlos/undeletion/models/best_sequencer.pth",
+          "classifier_exists": true,
+          "sequencer_exists": true
+        },
+        "artifact_metrics": {
+          "exact_match_rate": 0.0,
+          "similarity_pass_rate": 1.0,
+          "marker_hit_rate": 0.25,
+          "output_file_count": 5,
+          "false_file_count": 2,
+          "false_file_rate": 0.4,
+          "false_file_note": "Outputs not best-matched to any ground-truth object above similarity 0.35; junk/noise may inflate this.",
+          "matched_output_count": 3
+        },
+        "false_file_analysis": {
+          "false_file_count": 2,
+          "candidate_count": 5,
+          "false_file_rate": 0.4,
+          "rejections_before_write": 0,
+          "rejection_log_present": false
+        },
+        "decision_metrics": {
+          "phase_violation_count": 0,
+          "triage_consistency_rate": 1.0,
+          "triage": {
+            "healthy_count": 1,
+            "corrupted_count": 2,
+            "unrecoverable_count": 2,
+            "files_reported": 5
+          },
+          "explainability": {
+            "recover_response_present": true,
+            "corruption_manifest_present": true,
+            "candidate_rejections_present": false,
+            "triage_buckets_used": [
+              "corrupted",
+              "healthy",
+              "unrecoverable"
+            ]
+          },
+          "manifest_completeness": {
+            "present": true
+          },
+          "candidate_rejections_count": 0
+        },
+        "pipeline_health": {
+          "recover_ok": true,
+          "phase1_no_silent_repair": true,
+          "all_success_criteria_met": true,
+          "scan_complete": true
+        },
+        "per_file": [
+          {
+            "file_id": "txt_clean_01",
+            "format": "text",
+            "byte_similarity": 0.8117,
+            "marker_found": true,
+            "meets_success_criteria": true,
+            "best_bucket": "healthy",
+            "best_name": "recovered_0004_text_c0.text",
+            "triage_consistent": true
+          },
+          {
+            "file_id": "jpeg_noncontig_01",
+            "format": "jpeg",
+            "byte_similarity": 0.435,
+            "marker_found": false,
+            "meets_success_criteria": true,
+            "best_bucket": "corrupted",
+            "best_name": "recovered_0001_jpeg_noise0.jpeg",
+            "triage_consistent": true
+          },
+          {
+            "file_id": "png_header_01",
+            "format": "png",
+            "byte_similarity": 0.0226,
+            "marker_found": false,
+            "meets_success_criteria": true,
+            "best_bucket": "unrecoverable",
+            "best_name": "recovered_0003_png_c1.png",
+            "triage_consistent": true
+          },
+          {
+            "file_id": "zip_trunc_01",
+            "format": "zip",
+            "byte_similarity": 0.8901,
+            "marker_found": false,
+            "meets_success_criteria": true,
+            "best_bucket": "corrupted",
+            "best_name": "recovered_0005_zip_noise0.zip",
+            "triage_consistent": true
+          }
+        ],
+        "known_limitations": [
+          "Synthetic miniature payloads \u2014 not a real multi-GB drive.",
+          "No PhotoRec peer run; no superiority claims.",
+          "JPEG non-contig is decision-stress (artifact similarity may be low).",
+          "false_file_rate is best-effort: outputs not matching any GT above threshold.",
+          "Junk blocks are intentional non-GT baits for false-positive pressure."
+        ]
+      }
+    }
+  ],
+  "quality_gates": {
+    "ok": true,
+    "phase_violation_count_all_zero": true,
+    "triage_consistency_rate_all_1": true,
+    "all_success_criteria_met": true,
+    "recover_ok": true,
+    "undeletion_cases_scored": 2,
+    "peer_cases_scored": 2,
+    "note": "Peer binary optional; gates apply to Undeletion path. Peer presence strengthens evidence but is not a CI hard dependency."
+  },
+  "allowed_claims": [
+    "On named sealed cases, record carving candidate set vs Undeletion decision trail.",
+    "phase_violation_count = 0 on Undeletion path.",
+    "Classical carving remains appropriate first line on simple contiguous layouts.",
+    "When carving reaches limits, reconstruction continues with auditable triage/manifests."
+  ],
+  "forbidden_claims": [
+    "Undeletion is better than PhotoRec in general.",
+    "Undeletion recovers more files in general.",
+    "Use Undeletion instead of PhotoRec.",
+    "File count as sole headline metric."
+  ],
+  "known_limitations": [
+    "Synthetic sealed images only \u2014 not a real multi-GB drive corpus.",
+    "Two named cases only \u2014 not format-family coverage.",
+    "PhotoRec has no Undeletion-equivalent decision trail; peer decision metrics are N/A.",
+    "Validator-pass \u2260 forensic authenticity of content.",
+    "Peer may win or match on simple contiguous cases; expected, not a product failure.",
+    "PhotoRec file-type heuristics may emit false candidates (e.g. .dovecot) on raw images.",
+    "No CI dependency on PhotoRec; peer_run_manual may be true if run interactively elsewhere."
+  ],
+  "narrative": {
+    "handoff_sentence": "When file carving reaches its limits, Undeletion continues with an auditable reconstruction phase.",
+    "not_claimed": [
+      "Undeletion is better than PhotoRec in general",
+      "Undeletion recovers more files in general"
+    ]
+  }
+}

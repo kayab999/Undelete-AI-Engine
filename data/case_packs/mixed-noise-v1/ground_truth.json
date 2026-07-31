@@ -1,0 +1,139 @@
+{
+  "case_id": "mixed-noise-v1",
+  "protocol_version": "0.1.0",
+  "block_size": 512,
+  "files": [
+    {
+      "file_id": "txt_clean_01",
+      "format": "text",
+      "original_sha256": "26175a321a193172167aac8edbb1e53f3b7939877a3bf873f598b4205e1f351d",
+      "size_bytes": 632,
+      "block_map": [
+        10,
+        11
+      ],
+      "corruption_applied": "none",
+      "wipe_header_bytes": 0,
+      "truncate_bytes": 0,
+      "layout": "contiguous",
+      "success_criteria": {
+        "marker_required": true,
+        "min_byte_similarity": 0.8
+      },
+      "marker": "UNDELETION_MIXED_TXT_MARKER\n",
+      "expected_triage": "healthy",
+      "allowed_buckets": [
+        "healthy",
+        "corrupted"
+      ]
+    },
+    {
+      "file_id": "jpeg_noncontig_01",
+      "format": "jpeg",
+      "original_sha256": "6802b702f78b410c02f3912c6ed13ca0f75c2e281806777a0e2eb4c06e399b2b",
+      "size_bytes": 1177,
+      "block_map": [
+        40,
+        42,
+        44,
+        50
+      ],
+      "corruption_applied": "fragmentation",
+      "wipe_header_bytes": 0,
+      "truncate_bytes": 0,
+      "layout": "non_contiguous",
+      "success_criteria": {
+        "decision_stress": true,
+        "min_byte_similarity": 0.7
+      },
+      "marker": null,
+      "expected_triage": "corrupted",
+      "allowed_buckets": [
+        "corrupted",
+        "unrecoverable",
+        "healthy",
+        "still_broken",
+        "resurrected"
+      ]
+    },
+    {
+      "file_id": "png_header_01",
+      "format": "png",
+      "original_sha256": "4d4963a1f76281d907d6166318afd19e3e1d7ba7e6cc842c0a79c6dedb6b9f19",
+      "size_bytes": 310,
+      "block_map": [
+        80
+      ],
+      "corruption_applied": "header",
+      "wipe_header_bytes": 8,
+      "truncate_bytes": 0,
+      "layout": "contiguous",
+      "success_criteria": {
+        "min_byte_similarity": 0.8,
+        "decision_stress": true
+      },
+      "marker": null,
+      "expected_triage": "corrupted",
+      "allowed_buckets": [
+        "corrupted",
+        "unrecoverable",
+        "resurrected",
+        "still_broken",
+        "healthy"
+      ]
+    },
+    {
+      "file_id": "zip_trunc_01",
+      "format": "zip",
+      "original_sha256": "4c4d8d341c2624d971a7159fbf870a7d53e33e2208b5669db2ac31a42dc02136",
+      "size_bytes": 182,
+      "block_map": [
+        100
+      ],
+      "corruption_applied": "tail_truncate",
+      "wipe_header_bytes": 0,
+      "truncate_bytes": 40,
+      "layout": "contiguous",
+      "success_criteria": {
+        "allow_stop": true,
+        "min_byte_similarity": 0.45
+      },
+      "marker": null,
+      "expected_triage": "unrecoverable",
+      "allowed_buckets": [
+        "unrecoverable",
+        "corrupted",
+        "still_broken",
+        "healthy",
+        "resurrected"
+      ]
+    }
+  ],
+  "junk": [
+    {
+      "kind": "partial_jpeg_soi",
+      "start_block": 200,
+      "blocks": 1,
+      "is_ground_truth": false
+    },
+    {
+      "kind": "partial_png_sig",
+      "start_block": 201,
+      "blocks": 1,
+      "is_ground_truth": false
+    },
+    {
+      "kind": "orphan_text",
+      "start_block": 202,
+      "blocks": 2,
+      "is_ground_truth": false
+    },
+    {
+      "kind": "noise_block",
+      "start_block": 210,
+      "blocks": 4,
+      "is_ground_truth": false
+    }
+  ],
+  "non_ground_truth_note": "Blocks listed under junk/ and noise are not recoverable objects; outputs matching only junk inflate false_file_rate."
+}

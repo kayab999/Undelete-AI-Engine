@@ -1,0 +1,122 @@
+{
+  "protocol_version": "0.1.0",
+  "case_id": "jpeg-noncontig-v1",
+  "timestamp_utc": "2026-07-30T23:53:16.045559+00:00",
+  "undeletion_commit": "997267b-dirty",
+  "image_sha256": "cb60426b3a5af14775fe770413d4d204881ed5d5ac6fc761c401d31a5f648579",
+  "config": {
+    "rules_only": true,
+    "include_unrecoverable": false,
+    "classifier": "/home/carlos/undeletion/models/best_classifier.pth",
+    "sequencer": "/home/carlos/undeletion/models/best_sequencer.pth",
+    "classifier_exists": true,
+    "sequencer_exists": true
+  },
+  "peer_tools": [],
+  "artifact_metrics": {
+    "exact_match_rate": 0.0,
+    "similarity_pass_rate": 1.0,
+    "marker_hit_rate": 0.0,
+    "output_file_count": 2,
+    "false_file_count": 2,
+    "false_file_rate": 1.0,
+    "false_file_note": "Outputs not best-matched to any ground-truth object above similarity 0.35; junk/noise may inflate this.",
+    "matched_output_count": 0
+  },
+  "false_file_analysis": {
+    "false_file_count": 2,
+    "candidate_count": 2,
+    "false_file_rate": 1.0,
+    "match_threshold": 0.35,
+    "rejections_before_write": 0,
+    "rejection_log_present": false,
+    "by_bait": [],
+    "unmatched_outputs": [
+      {
+        "name": "recovered_0001_jpeg_noise0.jpeg",
+        "bucket": "corrupted",
+        "size": 512,
+        "sha256": "e64b1d2d8885d48da99ddbc8dba9f4f6426ab4f7ae7ad466ac5ce4a66fcf4c2e"
+      },
+      {
+        "name": "recovered_0002_png_c0.png",
+        "bucket": "unrecoverable",
+        "size": 21504,
+        "sha256": "4f8d4186a5a175dce3fb8094f35d4104ba156737c57ef00e0275349e8464164b"
+      }
+    ],
+    "policy": "minimum_format_evidence_before_write + GT best-match attribution"
+  },
+  "decision_metrics": {
+    "phase_violation_count": 0,
+    "triage": {
+      "healthy_count": 0,
+      "corrupted_count": 1,
+      "unrecoverable_count": 1,
+      "files_reported": 2
+    },
+    "triage_consistency_rate": null,
+    "triage_checked": 0,
+    "triage_consistent": 0,
+    "stop_correctness_note": "allow_stop GT files count as success when bucket is non-healthy or missing.",
+    "resurrect": {
+      "attempted": 1,
+      "resurrected": 0,
+      "still_broken": 1
+    },
+    "explainability": {
+      "recover_response_present": true,
+      "corruption_manifest_present": true,
+      "candidate_rejections_present": false,
+      "triage_buckets_used": [
+        "corrupted",
+        "unrecoverable"
+      ]
+    },
+    "manifest_completeness": {
+      "path": "/tmp/undeletion_bench_10l98mle/out/corruption_manifest.json",
+      "present": true
+    },
+    "candidate_rejections": {
+      "count": 0,
+      "path": null
+    }
+  },
+  "per_file": [
+    {
+      "file_id": "jpeg_frag_01",
+      "format": "jpeg",
+      "exact_match": false,
+      "byte_similarity": 0.288,
+      "similarity_detail": {
+        "score": 0.288,
+        "zip_original": 0.288,
+        "max_len": 0.288,
+        "body_after_wipe_best": 0.288
+      },
+      "marker_found": false,
+      "meets_success_criteria": true,
+      "allow_stop": false,
+      "expected_triage": null,
+      "allowed_buckets": null,
+      "triage_consistent": null,
+      "best_bucket": "corrupted",
+      "best_name": "recovered_0001_jpeg_noise0.jpeg",
+      "best_sha256": "e64b1d2d8885d48da99ddbc8dba9f4f6426ab4f7ae7ad466ac5ce4a66fcf4c2e"
+    }
+  ],
+  "pipeline_health": {
+    "recover_ok": true,
+    "phase1_no_silent_repair": true,
+    "all_success_criteria_met": true,
+    "scan_complete": true
+  },
+  "output_dir": "/tmp/undeletion_bench_10l98mle/out",
+  "known_limitations": [
+    "Synthetic 64x64 JPEG only \u2014 not a real camera dump.",
+    "Non-contiguous layout is a reconstruction stress case; high byte similarity is not required (decision_stress=true).",
+    "Artifact similarity is informational; protocol success emphasizes phase_violation=0 and recover_ok.",
+    "Does not prove general photo recovery on live disks.",
+    "No PhotoRec peer run; no superiority claims."
+  ]
+}

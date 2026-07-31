@@ -1,0 +1,18 @@
+# Optional extras — NOT installed by CI / requirements.lock
+# May require build tools, large downloads, or vendor wheel indices.
+
+# -----------------------------------------------------------------------------
+# Local LLM repair (Phase 2 GGUF) — often needs a C++ toolchain
+# -----------------------------------------------------------------------------
+llama-cpp-python>=0.2.0
+
+# -----------------------------------------------------------------------------
+# GPU PyTorch (CUDA) — do not mix blindly with the CPU lock
+# Default requirements.lock uses CPU wheels:
+#   --extra-index-url https://download.pytorch.org/whl/cpu
+#   torch==2.11.0+cpu / torchvision==0.26.0+cpu
+#
+# Example CUDA install (versions must match; not CI-supported):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+# Prefer a separate environment from the CPU lock install.
+# -----------------------------------------------------------------------------

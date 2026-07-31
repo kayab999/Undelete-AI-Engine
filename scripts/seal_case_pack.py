@@ -39,7 +39,90 @@ def _build_content(spec: dict) -> bytes:
     if kind == "file":
         path = ROOT / content["path"]
         return path.read_bytes()
+    if kind == "synthetic_jpeg":
+        return _synthetic_jpeg(
+            width=int(content.get("width", 48)),
+            height=int(content.get("height", 48)),
+            quality=int(content.get("quality", 85)),
+            seed=int(content.get("seed", 42)),
+        )
+    if kind == "synthetic_png":
+        return _synthetic_png(
+            width=int(content.get("width", 48)),
+            height=int(content.get("height", 48)),
+            seed=int(content.get("seed", 42)),
+        )
+    if kind == "synthetic_zip":
+        return _synthetic_zip(
+            members=content.get("members")
+            or {"readme.txt": b"UNDELETION_ZIP_MARKER\npayload for truncated zip case\n"},
+        )
     raise ValueError(f"Unknown content kind: {kind}")
+
+
+def _synthetic_jpeg(width: int, height: int, quality: int, seed: int) -> bytes:
+    import io
+
+    from PIL import Image, ImageDraw
+
+    rng = __import__("random").Random(seed)
+    img = Image.new("RGB", (width, height), color=(rng.randint(0, 255), rng.randint(0, 255), rng.randint(0, 255)))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([4, 4, width - 5, height - 5], outline=(255, 255, 0), width=2)
+    draw.line([0, 0, width, height], fill=(0, 255, 0), width=1)
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=quality)
+    return buf.getvalue()
+
+
+def _synthetic_png(width: int, height: int, seed: int) -> bytes:
+    import io
+
+    from PIL import Image, ImageDraw
+
+    rng = __import__("random").Random(seed)
+    img = Image.new("RGB", (width, height), color=(rng.randint(0, 200), rng.randint(0, 200), rng.randint(0, 200)))
+    draw = ImageDraw.Draw(img)
+    draw.ellipse([6, 6, width - 7, height - 7], outline=(255, 0, 0), width=2)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _synthetic_zip(members: dict) -> bytes:
+    import io
+    import zipfile
+
+    buf = io.BytesIO()
+    # Fixed timestamps for bit-stable ground truth across seal vs protocol rebuild
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for name, payload in sorted(members.items()):
+            data = payload.encode("utf-8") if isinstance(payload, str) else bytes(payload)
+            info = zipfile.ZipInfo(filename=name, date_time=(2020, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            zf.writestr(info, data)
+    return buf.getvalue()
+
+
+def _wipe_tail_bytes(corruptor: DiskCorruptor, block_map: list[int], data_len: int, truncate_bytes: int) -> None:
+    """Zero the last ``truncate_bytes`` of the payload on disk (partial overwrite / truncation)."""
+    if truncate_bytes <= 0 or not block_map:
+        return
+    wipe_n = min(truncate_bytes, data_len)
+    # File spans block_map in order, each block up to block_size bytes of payload
+    bs = corruptor.block_size
+    # Absolute byte offset of end of payload within the image layout
+    end_off = data_len
+    start_off = max(0, end_off - wipe_n)
+    with open(corruptor.output_path, "r+b") as dst:
+        for byte_i in range(start_off, end_off):
+            local_block = byte_i // bs
+            if local_block >= len(block_map):
+                break
+            disk_block = block_map[local_block]
+            within = byte_i % bs
+            dst.seek(disk_block * bs + within)
+            dst.write(b"\x00")
 
 
 def _sha256_file(path: Path) -> str:
@@ -100,6 +183,10 @@ def seal_case(case_id: str) -> Path:
         if wipe > 0:
             corruptor.wipe_header(block_map[0], bytes_to_wipe=wipe)
 
+        truncate = int(spec.get("truncate_bytes", 0))
+        if truncate > 0:
+            _wipe_tail_bytes(corruptor, block_map, data_len=len(data), truncate_bytes=truncate)
+
         gt_files.append(
             {
                 "file_id": spec["file_id"],
@@ -109,9 +196,67 @@ def seal_case(case_id: str) -> Path:
                 "block_map": block_map,
                 "corruption_applied": spec.get("corruption_applied", "none"),
                 "wipe_header_bytes": wipe,
+                "truncate_bytes": truncate,
                 "layout": layout,
                 "success_criteria": spec.get("success_criteria", {}),
                 "marker": (spec.get("content") or {}).get("marker"),
+                "expected_triage": spec.get("expected_triage"),
+                "allowed_buckets": spec.get("allowed_buckets"),
+            }
+        )
+
+    junk_records = []
+
+    def _write_junk_block(kind: str, bi: int) -> None:
+        protected.append(bi)
+        if kind == "partial_jpeg_soi":
+            payload = b"\xff\xd8\xff" + b"\x00" * (corruptor.block_size - 3)
+        elif kind == "partial_png_sig":
+            payload = b"\x89PNG\r\n\x1a\n" + b"\x00" * (corruptor.block_size - 8)
+        elif kind == "orphan_text":
+            payload = b"ORPHAN_NO_GT_MARKER\n" + b"x" * (corruptor.block_size - 20)
+        else:
+            rng = __import__("random").Random(int(disk_cfg.get("seed", 42)) + bi)
+            payload = bytes(rng.getrandbits(8) for _ in range(corruptor.block_size))
+        with open(corruptor.output_path, "r+b") as dst:
+            dst.seek(bi * corruptor.block_size)
+            dst.write(payload[: corruptor.block_size])
+
+    for junk in definition.get("junk", []):
+        kind = junk.get("kind", "noise_block")
+        start = int(junk["start_block"])
+        n_blocks = int(junk.get("blocks", 1))
+        for i in range(n_blocks):
+            _write_junk_block(kind, start + i)
+        junk_records.append(
+            {
+                "kind": kind,
+                "start_block": start,
+                "blocks": n_blocks,
+                "is_ground_truth": False,
+            }
+        )
+
+    # Dense decoy pattern for scale spikes (avoid huge definition.json arrays)
+    for pat in definition.get("junk_patterns", []):
+        kind = pat.get("kind", "partial_jpeg_soi")
+        start = int(pat["start_block"])
+        stride = int(pat.get("stride", 1))
+        count = int(pat.get("count", 1))
+        written = 0
+        bi = start
+        while written < count and bi < corruptor.total_blocks:
+            _write_junk_block(kind, bi)
+            written += 1
+            bi += stride
+        junk_records.append(
+            {
+                "kind": kind,
+                "start_block": start,
+                "stride": stride,
+                "count": written,
+                "pattern": True,
+                "is_ground_truth": False,
             }
         )
 
@@ -126,6 +271,11 @@ def seal_case(case_id: str) -> Path:
         "protocol_version": definition.get("protocol_version", "0.1.0"),
         "block_size": corruptor.block_size,
         "files": gt_files,
+        "junk": junk_records,
+        "non_ground_truth_note": (
+            "Blocks listed under junk/ and noise are not recoverable objects; "
+            "outputs matching only junk inflate false_file_rate."
+        ),
     }
     ground_truth_path.write_text(json.dumps(ground_truth, indent=2) + "\n", encoding="utf-8")
 

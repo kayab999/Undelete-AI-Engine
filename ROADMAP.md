@@ -5,11 +5,11 @@ Product boundary: [ADR-006](docs/ADR-006-product-positioning.md) · [What we are
 
 ## Current Status
 - **Positioning:** Evidence-guided reconstruction engine; complementary to PhotoRec-class carving (not a replacement war).
-- **Core Engine & Data Flow:** Stable — 122 tests, E2E txt recovery + sealed case pack protocol verified.
+- **Version:** **`v0.1.0-rc2`** — release consolidation (deploy checklist, SBOM, pip-audit, known limitations).
+- **Core Engine & Data Flow:** Stable — protocol multi-case suite + GUI lifecycle + integrity locks.
 - **Two-Phase Pipeline:** Recover/reconstruct → Resurrect (ADR-005) with CLI/MCP parity.
-- **Intelligence & Reassembly:** Heuristic classifier + contiguous disk-order fast path; beam search for non-contiguous clusters.
+- **Evidence:** mixed-noise, junk decision forensics, scale spike, peer-handoff-v1 under protocol.
 - **Local-First Repair:** Rule layer (jpeg/png/zip/docx/text) + optional external GGUF; API escalation disabled by default.
-- **Reliability & Scaling:** Robust distributed pipeline and memory management.
 
 ## Roadmap: Post-Session Objectives
 
@@ -20,8 +20,10 @@ Product boundary: [ADR-006](docs/ADR-006-product-positioning.md) · [What we are
 - [x] **Benchmark protocol:** [docs/validation/BENCHMARK_PROTOCOL.md](docs/validation/BENCHMARK_PROTOCOL.md) — measure before claim (2026-07).
 - [x] **First sealed case pack:** `txt-header-wipe-contig-v1` + seal/run scripts + protocol health tests (Undeletion-only; no peer claims).
 - [x] **Repository freeze:** Commit/tag `v0.1.0-rc1` (2026-07-13).
-- [ ] **Peer tool slot:** Optional PhotoRec (or peer) runs under the same case pack—still no general superiority narrative.
-- [ ] **Case pack expansion:** non-contiguous fragments; JPEG/PNG header wipe; ZIP structure damage.
+- [x] **Peer tool slot:** `peer-handoff-v1` under BENCHMARK_PROTOCOL — optional PhotoRec + Undeletion decision trail; no general superiority narrative (`reports/peer_handoff_report.md`).
+- [x] **Case pack expansion (v0.2 evidence):** jpeg-noncontig, png-header-corrupt, zip-truncated, mixed-noise, long-scan-fragments.
+- [x] **RC2 release consolidation:** notes, deploy checklist, known limitations, SBOM, pip-audit workflow, `scripts/verify_release.py` (2026-07-30).
+- [ ] **Tag `v0.1.0-rc2`:** after green `python3 scripts/verify_release.py` on release host.
 - [ ] **Dependency Modernization:** Ensure `python-magic` / libmagic baseline is solid in Docker and docs.
 - [ ] **Prompt Engineering:** Fine-tune local LLM prompts for complex ZIP/MP4 structure repair to minimize header hallucination (Phase 2 only).
 

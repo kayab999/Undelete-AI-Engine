@@ -1,0 +1,44 @@
+release: Undeletion v0.1.0-rc2 — consolidation + evidence + deploy checklist
+
+RC2 closes the release-engineering phase after RC1 hardening,
+data-integrity fixes, benchmark evidence, junk-decision hardening,
+scale spike closure, and peer-handoff evidence under BENCHMARK_PROTOCOL.
+
+Release contents:
+- Bump version to 0.1.0-rc2
+- Add release notes with allowed and prohibited claims
+- Add deploy checklist with MCP fail-closed defaults
+- Add known limitations document
+- Add RC2 checkpoint summary
+- Add SBOM artifacts: CycloneDX and SPDX
+- Add SBOM regeneration script
+- Add verify_release.py release gate
+- Add pip-audit workflow: scheduled, manual, and lock-change triggers
+- Update packaging/build_release.sh for v0.1.0-rc2
+- Update README, ROADMAP, TECHNICAL_AUDIT, and BENCHMARK_PROTOCOL
+- Fix evidence-pack regressions after candidate_evidence gates
+
+Verification:
+- verify_release.py: 19/19 PASS
+- pytest: 183 passed
+- ruff: clean
+- bandit: medium+ clean
+- MCP: fail-closed in release mode
+- SBOM: generated
+
+Claim discipline:
+- Allowed: handoff narrative under sealed cases, phase separation,
+  phase_violation_count = 0, auditable reconstruction decisions.
+- Prohibited: general superiority over PhotoRec, file-count headline,
+  guaranteed reconstruction, bit-exact recovery after irreversible wipe.
+
+Canonical phrase:
+When file carving reaches its limits, Undeletion continues with an
+auditable reconstruction phase.
+
+Tag:
+Do not create v0.1.0-rc2 as a side effect of this commit.
+Follow docs/release/TAG_CHECKLIST_v0.1.0-rc2.md on a clean host
+after re-running scripts/verify_release.py, then:
+
+  git tag -a v0.1.0-rc2 -F docs/release/TAG_MESSAGE_v0.1.0-rc2.txt

@@ -222,10 +222,11 @@ class ProcessingPipeline:
         self._check_available_ram()
 
         self.chunk_size = chunk_size
+        # Symmetric backpressure: bound output so pause/slow consumers cannot OOM (SF-3)
         self.input_queue = self._mp_ctx.Queue(maxsize=self.num_workers * 2)
-        self.output_queue = self._mp_ctx.Queue()
-        self.status_queue = self._mp_ctx.Queue()
-        self.heartbeat_queue = self._mp_ctx.Queue()
+        self.output_queue = self._mp_ctx.Queue(maxsize=self.num_workers * 4)
+        self.status_queue = self._mp_ctx.Queue(maxsize=self.num_workers * 8)
+        self.heartbeat_queue = self._mp_ctx.Queue(maxsize=self.num_workers * 8)
 
         if not os.path.exists(image_path):
             raise FileNotFoundError(f"Disk image not found: {image_path}")

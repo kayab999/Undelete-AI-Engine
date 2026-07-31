@@ -47,15 +47,16 @@ def _check_mcp_auth(auth_token: str | None) -> str | None:
     Auth gate for MCP tools.
 
     - If UNDELETE_MCP_TOKEN is set: require matching auth_token.
-    - If UNDELETE_MCP_REQUIRE_TOKEN=1 and token unset: refuse all tools (fail closed).
-    - Otherwise (dev default): allow unauthenticated localhost use.
+    - If MCP_REQUIRE_TOKEN (env / release / frozen): refuse tools when token unset.
+    - Pure dev (require=false, token unset): soft-open localhost — not for release.
     """
     required = os.getenv("UNDELETE_MCP_TOKEN", "").strip()
     if not required:
         if MCP_REQUIRE_TOKEN:
             return (
                 "Error: MCP token required but UNDELETE_MCP_TOKEN is unset. "
-                "Set UNDELETE_MCP_TOKEN or disable UNDELETE_MCP_REQUIRE_TOKEN."
+                "Set UNDELETE_MCP_TOKEN or disable UNDELETE_MCP_REQUIRE_TOKEN "
+                "(dev only; release/frozen builds fail closed by default)."
             )
         return None
     if not auth_token or auth_token != required:
@@ -63,9 +64,25 @@ def _check_mcp_auth(auth_token: str | None) -> str | None:
     return None
 
 
+def _warn_if_mcp_soft_open() -> None:
+    """Log a loud warning when MCP is running without token enforcement."""
+    from src.utils.logger import logger
+
+    token_set = bool(os.getenv("UNDELETE_MCP_TOKEN", "").strip())
+    if not token_set and not MCP_REQUIRE_TOKEN:
+        logger.warning(
+            "MCP auth is SOFT-OPEN (no UNDELETE_MCP_TOKEN, require_token=false). "
+            "Do not expose this process. For release set UNDELETE_RELEASE=1 or "
+            "UNDELETE_MCP_REQUIRE_TOKEN=1 and UNDELETE_MCP_TOKEN."
+        )
+
+
 def _scan_cache_dir(image_path: str) -> str:
+    import tempfile
+
     digest = hashlib.sha256(_canonical_image_key(image_path).encode()).hexdigest()[:16]
-    return validate_output_path(f"/tmp/undeletion_scan_{digest}")
+    # Use platform temp dir (not a hardcoded /tmp string) for MCP scan cache
+    return validate_output_path(os.path.join(tempfile.gettempdir(), f"undeletion_scan_{digest}"))
 
 
 def _evict_cache_entry(key: str):

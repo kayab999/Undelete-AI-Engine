@@ -1,0 +1,33 @@
+{
+  "case_id": "jpeg-noncontig-v1",
+  "protocol_version": "0.1.0",
+  "block_size": 512,
+  "files": [
+    {
+      "file_id": "jpeg_frag_01",
+      "format": "jpeg",
+      "original_sha256": "65d7f1c096319fa782eeb205f1d9f209cfd23997388c3576cd8d3fd1b95db3f5",
+      "size_bytes": 1778,
+      "block_map": [
+        30,
+        32,
+        34,
+        40
+      ],
+      "corruption_applied": "fragmentation",
+      "wipe_header_bytes": 0,
+      "truncate_bytes": 0,
+      "layout": "non_contiguous",
+      "success_criteria": {
+        "min_byte_similarity": 0.7,
+        "decision_stress": true,
+        "validator_preferred": true
+      },
+      "marker": null,
+      "expected_triage": null,
+      "allowed_buckets": null
+    }
+  ],
+  "junk": [],
+  "non_ground_truth_note": "Blocks listed under junk/ and noise are not recoverable objects; outputs matching only junk inflate false_file_rate."
+}

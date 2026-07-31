@@ -407,9 +407,21 @@ def repair(
 def mcp():
     """🔌 Launch the FastMCP server for automation agents."""
     try:
-        from src.mcp_server import mcp as mcp_instance
+        from src.config import MCP_REQUIRE_TOKEN
+        from src.mcp_server import mcp as mcp_instance, _warn_if_mcp_soft_open
+
+        _warn_if_mcp_soft_open()
+        token_set = bool(os.getenv("UNDELETE_MCP_TOKEN", "").strip())
+        if MCP_REQUIRE_TOKEN and not token_set:
+            console.print(
+                "[red]MCP refuse-to-start: token required but UNDELETE_MCP_TOKEN is unset.[/red]\n"
+                "Set UNDELETE_MCP_TOKEN, or for local dev only: UNDELETE_MCP_REQUIRE_TOKEN=0"
+            )
+            raise typer.Exit(1)
         console.print("[dim]Initializing FastMCP server...[/dim]")
         mcp_instance.run()
+    except typer.Exit:
+        raise
     except Exception as e:
         console.print(f"[red]Failed to start MCP server: {e}[/red]")
         raise typer.Exit(1)
