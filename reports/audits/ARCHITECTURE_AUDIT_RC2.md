@@ -241,9 +241,12 @@ config  ↛ services
 
 | Work | Acceptance |
 | --- | --- |
-| Move LLM backends out of `services/bridge.py` | No `repair → services` edge |
-| Break validators cycle; lazy registry; no `sys.path.append` | One-way deps; testable registry |
-| Document dual bridge/triage names (optional soft renames later) | DEVELOPMENT_GUIDE clear |
+| Move LLM backends to `src/repair/backends.py` | `repair` does not import `services.bridge` |
+| `services/bridge.py` re-exports only | Backward-compatible import path |
+| `validator_base` + lazy registry; no `sys.path.append` | No module-top cycle; `reset_registry_for_tests` |
+| Architecture import checks | `tests/test_architecture_hygiene.py` |
+
+**Status:** implemented on branch `arch/phase1-hygiene` (post `v0.1.0-rc2` tag).
 
 ### Phase 2 — `RecoverySession` / context object (medium, behavior-preserving)
 

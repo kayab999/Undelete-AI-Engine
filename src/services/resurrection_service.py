@@ -17,7 +17,7 @@ from src.config import (
     API_BOOST_ENABLED,
 )
 from src.utils.validators import get_validator as _get_validator_impl
-from src.services.bridge import LocalBackend, RepairBridge, CloudBackend
+from src.repair.backends import CloudBackend, LocalBackend, RepairBridge
 from src.repair.rules import apply_rule_repair
 from src.repair.resurrection_bridge import ResurrectionBridge
 from src.models.ipc_contracts import (
