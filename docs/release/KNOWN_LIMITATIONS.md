@@ -35,10 +35,23 @@ Authority: sealed case packs, scale spike, peer-handoff, and `docs/validation/BE
 | Limitation | Detail |
 | --- | --- |
 | Header wipe | Exact SHA-256 match often impossible; similarity / body recovery may still succeed |
-| Cluster truncation | `UNDELETE_MAX_FRAGMENTS` default **100** — dense junk clusters truncate (scale spike soft pressure) |
+| Cluster truncation | `UNDELETE_MAX_FRAGMENTS` default **100** — dense junk clusters truncate (scale spike soft pressure); truncation is **logged**, not yet a structured audit artifact |
 | Fragment store caps | `UNDELETE_MAX_FRAGMENT_MB` / optional count cap abort fail-loud when exceeded |
+| Fragment writes | Scan fragment store uses direct file writes today; recovered outputs use atomic write (architecture gap A1-6) |
 | Phase 2 optional | Rules-only path is first-class; GGUF may be absent |
 | Nondeterminism | Worker / model paths can vary secondary artifacts; deterministic flags preferred for protocol tables |
+
+---
+
+## Architecture (maintainability)
+
+| Limitation | Detail |
+| --- | --- |
+| Manager session bag | Phase services hold `self.m` (full Manager); cross-service private calls couple phases (ADR-007 follow-up / ARCHITECTURE_AUDIT A1-1) |
+| Test shims on Manager | Caps / `get_validator` re-exported for historical monkeypatches (A1-2) |
+| Naming | Dual “bridge” and dual “triage” modules (GUI vs LLM vs entropy vs buckets) — see architecture audit A2-1 |
+
+Full findings and remediation phases: [`reports/audits/ARCHITECTURE_AUDIT_RC2.md`](../../reports/audits/ARCHITECTURE_AUDIT_RC2.md).
 
 ---
 

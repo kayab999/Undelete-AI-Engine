@@ -28,6 +28,10 @@ Product boundary: [ADR-006](docs/ADR-006-product-positioning.md) · [What we are
 - [ ] **Prompt Engineering:** Fine-tune local LLM prompts for complex ZIP/MP4 structure repair to minimize header hallucination (Phase 2 only).
 
 ### Medium Priority
+- [x] **Architecture audit (RC2):** [`reports/audits/ARCHITECTURE_AUDIT_RC2.md`](reports/audits/ARCHITECTURE_AUDIT_RC2.md) — session bag, cycles, layer rules (2026-07-30).
+- [ ] **Arch Phase 1 — dependency hygiene:** move LLM backends out of `services/bridge.py`; break validators↔registry cycle; lazy registry (no `sys.path` mutation).
+- [ ] **Arch Phase 2 — RecoverySession:** services take session context, not full Manager; FragmentStore/ArtifactStore ports; retire monkeypatch re-exports.
+- [ ] **Arch Phase 3 — integrity consistency:** atomic `.fragments` writes; structured cluster-truncation audit artifact.
 - [ ] **Advanced Forensic Reporting:** JSON/PDF export of reconstruction decisions suitable for legal/forensic documentation (audit is product, not garnish).
 - [ ] **Format Plugins:** Modular format support for third-party parsers without core rewrites—plugins must feed evidence/triage, not only signatures.
 - [ ] **Interactive Triage:** GUI marking/discarding of blocks before reassembly (operator evidence, not black-box).

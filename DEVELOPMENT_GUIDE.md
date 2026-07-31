@@ -25,7 +25,9 @@ Measurement claims: only under [docs/validation/BENCHMARK_PROTOCOL.md](docs/vali
 | Path | Purpose |
 |------|---------|
 | `src/` | Core engine, CLI, GUI, MCP server |
-| `src/services/manager.py` | Central orchestrator (`UndeletionManager`) |
+| `src/services/manager.py` | Central orchestrator facade (`UndeletionManager`) |
+| `src/services/*_service.py` | Phase services (scan / reassembly / resurrection / audit) |
+| `reports/audits/ARCHITECTURE_AUDIT_RC2.md` | Layers, cycles, coupling, remediation phases |
 | `src/utils/heuristic_classifier.py` | Magic-byte + ASCII block label refinement |
 | `src/utils/pipeline.py` | Ephemeral multiprocess scan workers |
 | `src/repair/rules/` | Layer 0 deterministic repair (jpeg, png, zip, docx, text) |
@@ -50,6 +52,35 @@ Measurement claims: only under [docs/validation/BENCHMARK_PROTOCOL.md](docs/vali
 6. **Local-First:** Rules and bundled CNNs are the default; GGUF and cloud API are opt-in.
 7. **Pipeline over models:** Stages and audit trails define the product; models are pluggable (ADR-006).
 8. **Claim honesty:** No silent inference as “exact recovery”; failure buckets are first-class.
+9. **Manager as facade:** Phase logic lives in services; public API stable (ADR-007). Session bag debt and follow-ups: [ARCHITECTURE_AUDIT_RC2](reports/audits/ARCHITECTURE_AUDIT_RC2.md).
+
+## Dependency direction (allowed)
+
+```text
+entrypoints (cli / gui / mcp)
+    → services.manager (facade)
+        → phase services (scan / reassembly / resurrection / audit)
+            → utils | models | repair
+```
+
+**Forbidden edges (do not introduce):**
+
+```text
+repair  ↛ services
+utils   ↛ services | gui | entrypoints
+models  ↛ services | gui
+config  ↛ services
+```
+
+Name collisions to remember:
+
+| Concept | Module | Role |
+| --- | --- | --- |
+| GUI workers | `src/gui/bridge.py` | Qt `QThread` workers |
+| LLM backends | `src/services/bridge.py` | Local/cloud completion (to move out of services — arch Phase 1) |
+| Phase 2 wrapper | `src/repair/resurrection_bridge.py` | GGUF/rules application |
+| Scan prefilter | `src/utils/triage.py` | Entropy / empty-block filter |
+| Bucket routing | `src/services/triage_router.py` | integrity → healthy/corrupted/unrecoverable |
 
 ## Phase Overview
 

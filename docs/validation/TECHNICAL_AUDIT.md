@@ -34,8 +34,9 @@ This RC2 consolidation supersedes the RC1 audit snapshot for release-readiness.
 | RC1-scale-spike | 2026-07-30 | Measured scale spike on `long-scan-fragments-v1` (N=3); IPC/checkpoint refactor deferred; scale closed with evidence |
 | RC1-peer-handoff | 2026-07-30 | `peer-handoff-v1`: PhotoRec optional peer + Undeletion decision trail; no superiority claims; CI sovereign |
 | RC2-consolidation | 2026-07-30 | `v0.1.0-rc2`: release notes, deploy checklist, known limitations, SBOM, pip-audit, verify_release; **183 tests / 19/19 gate** |
+| RC2-arch-audit | 2026-07-30 | Architecture audit: Manager session bag, import cycles, layer violation repair→services, god modules; remediation phases 0–4 |
 
-**Supersession note:** Hardening, evidence, scale, and peer-handoff closed. **RC2 is the release-readiness authority** (`docs/release/`, `sbom/`, `scripts/verify_release.py`). Do not treat the RC1 “128 passed” snapshot as current ship criteria. Remaining optional: cluster-policy product PR (on trigger), multi-GB scale trigger, broader peer cases by corruption class only.
+**Supersession note:** Hardening, evidence, scale, and peer-handoff closed. **RC2 is the release-readiness authority** (`docs/release/`, `sbom/`, `scripts/verify_release.py`). Do not treat the RC1 “128 passed” snapshot as current ship criteria. Architecture debt is tracked in [`reports/audits/ARCHITECTURE_AUDIT_RC2.md`](../../reports/audits/ARCHITECTURE_AUDIT_RC2.md) (not a ship blocker for RC2 tag; remediation is phased). Remaining optional: cluster-policy product PR (on trigger), multi-GB scale trigger, broader peer cases by corruption class only.
 
 ### Scale spike decision (formal closure)
 
@@ -100,13 +101,15 @@ File count is not a headline metric
 | **Scale spike** | **CLOSED** — measure-only; no emergency refactor |
 | **Peer-handoff** | **CLOSED** — `peer-handoff-v1` under protocol; PhotoRec optional |
 | **RC2 consolidation** | **LANDED** — deploy checklist, known limitations, pip-audit schedule, release docs |
+| **Architecture debt** | **Documented** — session bag, registry cycle, repair→services layer, god modules ([ARCHITECTURE_AUDIT_RC2](../../reports/audits/ARCHITECTURE_AUDIT_RC2.md)) |
 
 **Overall health:**
 
 - **Lab / specialist RC2** (`v0.1.0-rc2`) with reproducible install, SAST gate, sealed evidence, peer-handoff narrative, and release/deploy documentation.
 - **Hardening + evidence + scale + handoff closed.** Distributable with explicit claims discipline.
 - **Release-readiness is measured by RC2 gates (183 / 19/19), not the RC1 128-test audit photo.**
-- **Next (optional):** cluster-policy only on measured trigger; peer expansion only for new corruption classes. **Not next:** emergency IPC/checkpoint.
+- **Architecture:** entrypoints and product laws are sound; primary debt is Manager session bag + dependency hygiene (phased remediation, not emergency).
+- **Next (optional):** arch Phase 1 hygiene; cluster-policy only on measured trigger. **Not next:** emergency IPC/checkpoint.
 
 ---
 
@@ -212,10 +215,11 @@ pip-compile --extra-index-url https://download.pytorch.org/whl/cpu \
 pip-compile --output-file=requirements-dev.lock requirements-dev.in
 ```
 
-Integral audit artifacts:
+Audit artifacts:
 
 ```text
-reports/audits/UNDELETION_AUDIT_RESULTS.md
+reports/audits/UNDELETION_AUDIT_RESULTS.md   # integral non-happy-path (historical + still valid narrative)
+reports/audits/ARCHITECTURE_AUDIT_RC2.md    # layers, cycles, coupling, remediation phases
 ```
 
 ---
@@ -242,6 +246,7 @@ reports/audits/UNDELETION_AUDIT_RESULTS.md
 11. **RC2 release consolidation** — `docs/release/*`, `sbom/`, `.github/workflows/pip-audit.yml`, `scripts/verify_release.py`, `scripts/generate_sbom.py`  
    - Version: **`v0.1.0-rc2`** (`src/version.py`)  
    - Deploy checklist + known limitations + allowed/forbidden claims in release notes  
+12. **Architecture audit (docs)** — [`reports/audits/ARCHITECTURE_AUDIT_RC2.md`](../../reports/audits/ARCHITECTURE_AUDIT_RC2.md); ADR-007 follow-ups; remediation phases 1–4 backlog  
 
 ### Before third-party distribution (optional)
 
