@@ -1,10 +1,19 @@
-# Technical Audit — Undeletion RC1
+# Technical Audit — Undeletion RC2
 
-> **Release-readiness authority:** The **2026-07-29 integral audit** supersedes the 2026-07-13 RC1 audit for distribution and release decisions.  
-> Full report: [`reports/audits/UNDELETION_AUDIT_RESULTS.md`](../../reports/audits/UNDELETION_AUDIT_RESULTS.md)
+> **Release-readiness authority (current):** **RC2 consolidation** (`v0.1.0-rc2`) supersedes both the 2026-07-13 RC1 audit snapshot and the 2026-07-29 integral audit **for distribution and release decisions**.  
+> Full non-happy-path narrative (still valid as history): [`reports/audits/UNDELETION_AUDIT_RESULTS.md`](../../reports/audits/UNDELETION_AUDIT_RESULTS.md)  
+> RC2 release package: [`docs/release/RELEASE_NOTES_v0.1.0-rc2.md`](../release/RELEASE_NOTES_v0.1.0-rc2.md)
 
-**Baseline commit (integral):** `997267b` (`v0.1.0-rc1-4-g997267b`)  
-**Prior baseline:** `v0.1.0-rc1` + residual hardening on `main`
+**Release verification baseline (RC2):** `scripts/verify_release.py` → **19/19 PASS** · **183 tests** · ruff clean · bandit medium+ · SBOM · MCP fail-closed  
+**RC1 technical audit snapshot (historical):** **128 passed** (do not use for RC2 ship decisions)  
+**Integral baseline commit (pre-RC2 work):** `997267b` (`v0.1.0-rc1-4-g997267b`)  
+**Prior freeze tag:** `v0.1.0-rc1`
+
+```text
+RC1 technical audit baseline: 128 passed.
+RC2 release verification: 183 tests passing, verify_release 19/19 PASS.
+This RC2 consolidation supersedes the RC1 audit snapshot for release-readiness.
+```
 
 ---
 
@@ -13,7 +22,7 @@
 | Version | Date | Summary |
 | --- | --- | --- |
 | RC1 | 2026-07-13 | Static review + pytest + critical path; P0–P2 of that scope closed; production-lab for local-first reconstruction |
-| RC1-integral | 2026-07-29 | Full non-happy-path audit; resource-lifecycle P0s identified |
+| RC1-integral | 2026-07-29 | Full non-happy-path audit; resource-lifecycle P0s identified (**128 tests** in that snapshot era) |
 | RC1-p0-pack | 2026-07-29 | SF-1/SF-2/SF-3/MCP-REL/tray close fixed + regression tests |
 | RC1-p2-integrity | 2026-07-29 | Unified output lock + atomic recovered/manifest/audit writes |
 | RC1-release-engineering | 2026-07-30 | `requirements.lock` + Bandit medium+ CI gate (no `\|\| true`) |
@@ -24,9 +33,9 @@
 | RC1-junk-decision | 2026-07-30 | Min-evidence gates + `false_file_analysis` / `candidate_rejections.json` |
 | RC1-scale-spike | 2026-07-30 | Measured scale spike on `long-scan-fragments-v1` (N=3); IPC/checkpoint refactor deferred; scale closed with evidence |
 | RC1-peer-handoff | 2026-07-30 | `peer-handoff-v1`: PhotoRec optional peer + Undeletion decision trail; no superiority claims; CI sovereign |
-| RC2-consolidation | 2026-07-30 | `v0.1.0-rc2`: release notes, deploy checklist, known limitations, SBOM, pip-audit workflow, verify_release |
+| RC2-consolidation | 2026-07-30 | `v0.1.0-rc2`: release notes, deploy checklist, known limitations, SBOM, pip-audit, verify_release; **183 tests / 19/19 gate** |
 
-**Supersession note:** Hardening, evidence, scale, and peer-handoff closed. **RC2 release consolidation landed** (`docs/release/`, `sbom/`, `scripts/verify_release.py`). Remaining optional: cluster-policy product PR (on trigger), multi-GB scale trigger, broader peer cases by corruption class only.
+**Supersession note:** Hardening, evidence, scale, and peer-handoff closed. **RC2 is the release-readiness authority** (`docs/release/`, `sbom/`, `scripts/verify_release.py`). Do not treat the RC1 “128 passed” snapshot as current ship criteria. Remaining optional: cluster-policy product PR (on trigger), multi-GB scale trigger, broader peer cases by corruption class only.
 
 ### Scale spike decision (formal closure)
 
@@ -75,23 +84,28 @@ File count is not a headline metric
 
 ---
 
-## Executive summary (current)
+## Executive summary (current — RC2)
 
 | Signal | Result |
 |--------|--------|
-| **pytest** | **152 passed** |
+| **pytest (RC2)** | **183 passed** |
+| **pytest (RC1 audit snapshot)** | **128 passed** — historical only |
+| **verify_release.py** | **19/19 PASS** |
 | **ruff** | Clean (`ruff check src/ tests/`) |
 | **bandit** | **Gate enforced** — `bandit -c bandit.yaml -r src/ -ll` (medium+ fails) |
 | **dependencies** | **Pinned** — `requirements.lock` (CPU torch) + `requirements-dev.lock` |
+| **SBOM** | **Generated** — `sbom/cyclonedx.json` + `sbom/spdx.json` |
+| **MCP release mode** | **Fail-closed** when `UNDELETE_RELEASE=1` / require-token / frozen |
 | **P0 / P2 integrity / DEPS** | **FIXED** |
 | **Scale spike** | **CLOSED** — measure-only; no emergency refactor |
 | **Peer-handoff** | **CLOSED** — `peer-handoff-v1` under protocol; PhotoRec optional |
-| **RC2 consolidation** | **LANDED** — deploy checklist, SBOM, pip-audit schedule, verify_release, known limitations |
+| **RC2 consolidation** | **LANDED** — deploy checklist, known limitations, pip-audit schedule, release docs |
 
 **Overall health:**
 
 - **Lab / specialist RC2** (`v0.1.0-rc2`) with reproducible install, SAST gate, sealed evidence, peer-handoff narrative, and release/deploy documentation.
 - **Hardening + evidence + scale + handoff closed.** Distributable with explicit claims discipline.
+- **Release-readiness is measured by RC2 gates (183 / 19/19), not the RC1 128-test audit photo.**
 - **Next (optional):** cluster-policy only on measured trigger; peer expansion only for new corruption classes. **Not next:** emergency IPC/checkpoint.
 
 ---
