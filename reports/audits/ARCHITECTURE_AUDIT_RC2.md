@@ -248,6 +248,15 @@ config  ↛ services
 
 **Status:** implemented on branch `arch/phase1-hygiene` (post `v0.1.0-rc2` tag).
 
+**Residual after Phase 1 (A1-2):**
+
+```text
+A1-2 residual: test-only Manager shims remain
+  (get_validator / caps re-export for historical monkeypatches).
+Production layer edges A1-3 / A1-4 / A2-3 addressed.
+Full shim removal planned with RecoverySession in Phase 2.
+```
+
 ### Phase 2 — `RecoverySession` / context object (medium, behavior-preserving)
 
 - Session holds paths, `active_groups`, reporters, models, triage_router, diagnostics  
