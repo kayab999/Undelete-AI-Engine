@@ -5,7 +5,7 @@
 set -e
 
 PROJECT_NAME="undeletion-ai"
-VERSION="v0.1.0-rc3"
+VERSION="v0.1.0-rc4"
 DIST_DIR="dist"
 BUILD_DIR="build"
 OUTPUT_NAME="${PROJECT_NAME}-${VERSION}"

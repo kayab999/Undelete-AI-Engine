@@ -1,0 +1,24 @@
+Undeletion v0.1.0-rc4
+
+RC4 architecture.
+
+Highlights:
+- RecoverySession context object (A1-1) + FragmentStore/ArtifactStore ports
+- Manager delegates per-run state to Session (backward compat via properties)
+- Services store self.session; public CLI/GUI/MCP API unchanged
+- Fix P1-7 cancel token None handling (reassembly without GUI)
+- 192 tests passing (189+3)
+- ruff clean, bandit medium+ gate
+- MCP fail-closed in release mode
+- SBOM: CycloneDX + SPDX regenerated for rc4
+- ADR-008
+- protocol txt-header-wipe-contig-v1 + mixed-noise-v1 all_success_criteria_met
+
+Allowed claim:
+When file carving reaches its limits, Undeletion continues with an auditable reconstruction phase.
+
+Not claimed:
+- better than PhotoRec in general
+- more recovered files in general
+- guaranteed reconstruction under insufficient evidence
+- bit-exact recovery after irreversible header wipe
