@@ -115,23 +115,21 @@ def test_scan_aborts_on_fragment_mb_cap(tmp_path, monkeypatch):
     monkeypatch.setenv("UNDELETE_IMAGE_ROOTS", str(tmp_path))
     import src.services.manager as manager_mod
 
-    # 1 byte cap forces abort on first interesting fragment with any payload
-    monkeypatch.setattr(manager_mod, "MAX_FRAGMENT_STORE_MB", 0)  # 0 => no mb cap in code
-    # Use count cap path when mb is disabled — set tiny mb via bytes: patch after import
-    monkeypatch.setattr(manager_mod, "MAX_FRAGMENT_STORE_MB", 1)  # 1MB
-    # Force tiny cap by monkeypatching check: use count=1 for determinism
-    monkeypatch.setattr(manager_mod, "MAX_FRAGMENT_COUNT", 1)
+    # P2-28: exercise real MB path (not count). Disable count, set 1 MB cap, write >1 MB of fragments.
+    monkeypatch.setattr(manager_mod, "MAX_FRAGMENT_STORE_MB", 1)  # 1 MB
+    monkeypatch.setattr(manager_mod, "MAX_FRAGMENT_COUNT", 0)  # 0 = no count limit (exercise MB)
 
     img = tmp_path / "disk.img"
     block = b"UNDELETION_E2E_AUDIT_MARKER\n" + b"B" * (512 - 28)
-    img.write_bytes(block * 16)
+    # 3000 blocks ~1.5 MB of fragment data (512*3000)
+    img.write_bytes(block * 3000)
     out = tmp_path / "undeletion_out"
     out.mkdir()
 
     from src.services.manager import UndeletionManager
 
     mgr = UndeletionManager(classifier_path="missing.pth", sequencer_path="missing.pth")
-    with pytest.raises(IOError, match="Fragment"):
+    with pytest.raises(IOError, match="Fragment store cap|Fragment"):
         mgr.run_scan(str(img), output_dir=str(out))
 
 
