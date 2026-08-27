@@ -248,6 +248,8 @@ config  ↛ services
 
 **Status:** implemented on branch `arch/phase1-hygiene` (post `v0.1.0-rc2` tag).
 
+Post-hygiene functional audit (checkpoint resume, MCP cache, Docker, GUI): [`RC3_AUDIT_AND_OPENCODE_HANDOVER.md`](RC3_AUDIT_AND_OPENCODE_HANDOVER.md). Architecture Phase 2 (`RecoverySession`) stays **after** `v0.1.0-rc3` correctness.
+
 **Residual after Phase 1 (A1-2):**
 
 ```text

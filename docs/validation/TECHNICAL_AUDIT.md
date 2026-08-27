@@ -1,6 +1,7 @@
 # Technical Audit — Undeletion RC2
 
-> **Release-readiness authority (current):** **RC2 consolidation** (`v0.1.0-rc2`) supersedes both the 2026-07-13 RC1 audit snapshot and the 2026-07-29 integral audit **for distribution and release decisions**.  
+> **Release-readiness authority (tagged RC2):** **RC2 consolidation** (`v0.1.0-rc2`) supersedes both the 2026-07-13 RC1 audit snapshot and the 2026-07-29 integral audit **for the tagged lab distribution**.  
+> **Next-work authority (post-RC2 tree):** [`reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md`](../../reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md) — 2026-08-27 enterprise audit + OpenCode phases toward `v0.1.0-rc3`. Do not treat RC2 as “no remaining bugs.”  
 > Full non-happy-path narrative (still valid as history): [`reports/audits/UNDELETION_AUDIT_RESULTS.md`](../../reports/audits/UNDELETION_AUDIT_RESULTS.md)  
 > RC2 release package: [`docs/release/RELEASE_NOTES_v0.1.0-rc2.md`](../release/RELEASE_NOTES_v0.1.0-rc2.md)
 

@@ -15,9 +15,15 @@ class DiskImageReader:
 
         self.block_size = block_size
         self.file_size = self.image_path.stat().st_size
-        self.total_blocks = self.file_size // block_size
+        # P1-13: bytes not multiple of 512 must not be silently dropped
+        if self.file_size == 0:
+            # handled below via mmap check, but compute blocks as 0 for now
+            self.total_blocks = 0
+        else:
+            self.total_blocks = (self.file_size + block_size - 1) // block_size
+        self._tail_bytes = self.file_size % block_size if self.file_size else 0
         
-        logger.info(f"Opening disk image: {self.image_path} ({self.file_size} bytes)")
+        logger.info(f"Opening disk image: {self.image_path} ({self.file_size} bytes, {self.total_blocks} blocks)")
         
         # Open file in read-only binary mode
         self.fd = os.open(str(self.image_path), os.O_RDONLY)

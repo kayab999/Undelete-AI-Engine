@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Iterator, Optional
 
 from src.utils.logger import logger
+from src.version import __version__ as _SRC_VERSION
 
 try:
     import portalocker
@@ -57,7 +58,7 @@ class LockMetadata:
     pid: int
     operation: str
     started_at: str
-    version: str = "0.1.0-rc2"
+    version: str = _SRC_VERSION
 
     def to_json(self) -> str:
         return json.dumps(
@@ -171,9 +172,19 @@ class OutputLock:
                 self._handle.close()
             except OSError:
                 pass
+            # P2-22: do not unlink if another holder already replaced the file (different PID)
             try:
                 if self.path.exists():
-                    self.path.unlink()
+                    pid, _ = _read_holder(self.path)
+                    if pid is None or pid == self.metadata.pid:
+                        self.path.unlink()
+                    else:
+                        logger.debug(
+                            "output_lock: not removing %s — holder now PID %s (we were %s)",
+                            self.path,
+                            pid,
+                            self.metadata.pid,
+                        )
             except OSError as e:
                 logger.warning("output_lock: failed to remove %s: %s", self.path, e)
 

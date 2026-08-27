@@ -85,10 +85,26 @@ def _scan_cache_dir(image_path: str) -> str:
     return validate_output_path(os.path.join(tempfile.gettempdir(), f"undeletion_scan_{digest}"))
 
 
+def _is_engine_owned_scan_dir(path: str) -> bool:
+    """True only for engine-owned temp scan cache dirs — never operator output."""
+    import tempfile
+
+    try:
+        # Must be under the platform temp dir and have the engine prefix
+        tmp = tempfile.gettempdir()
+        # Resolve to realpath for safety
+        real = os.path.realpath(path)
+        # Check naming: undeletion_scan_<16 hex>
+        base = os.path.basename(real)
+        return real.startswith(os.path.realpath(tmp) + os.sep) and base.startswith("undeletion_scan_")
+    except Exception:
+        return False
+
+
 def _evict_cache_entry(key: str):
     scan_dir = _scan_cache_dirs.pop(key, None)
     _scan_cache.pop(key, None)
-    if scan_dir and os.path.isdir(scan_dir):
+    if scan_dir and os.path.isdir(scan_dir) and _is_engine_owned_scan_dir(scan_dir):
         shutil.rmtree(scan_dir, ignore_errors=True)
 
 
@@ -143,11 +159,19 @@ def scan_disk_image(
         return str(e)
 
     cache_key = _canonical_image_key(safe_image)
-    _scan_cache_dirs[cache_key] = scan_dir
 
     try:
         manager = _get_manager(safe_image, enable_repair=False)
         map_str = manager.run_scan_only(safe_image, output_dir=scan_dir)
+        # Register cache dirs only after success, and only for engine-owned temp dirs (P0-3)
+        if _is_engine_owned_scan_dir(scan_dir):
+            # Enforce FIFO cap before inserting
+            if cache_key not in _scan_cache_dirs and len(_scan_cache_dirs) >= _MAX_CACHE_SIZE:
+                # _get_manager already evicts _scan_cache but we need to keep dirs in sync
+                # Evict oldest dir entry that is engine-owned
+                oldest = next(iter(_scan_cache_dirs))
+                _evict_cache_entry(oldest)
+            _scan_cache_dirs[cache_key] = scan_dir
         if format == "human":
             return map_str
         return json_response({"status": "scan_complete", "output_dir": scan_dir, "map_preview": map_str[:500]})
@@ -370,4 +394,15 @@ def repair_header(file_path: str, file_type: str, auth_token: str | None = None)
 
 
 if __name__ == "__main__":
+    # Share CLI refuse-to-start policy (P1-6): fail-closed when UNDELETE_RELEASE=1
+    import sys
+
+    _warn_if_mcp_soft_open()
+    if MCP_REQUIRE_TOKEN and not os.getenv("UNDELETE_MCP_TOKEN", "").strip():
+        print(
+            "MCP refuse-to-start: token required but UNDELETE_MCP_TOKEN is unset. "
+            "Set UNDELETE_MCP_TOKEN or for release set UNDELETE_MCP_REQUIRE_TOKEN=0 (dev only).",
+            file=sys.stderr,
+        )
+        sys.exit(1)
     mcp.run(transport="sse")

@@ -25,12 +25,12 @@ class DashboardPage(QWidget):
         self.layout.addStretch(2)
 
     def _setup_hero(self):
-        headline = QLabel("Forensic Data Recovery\nPowered by AI")
+        headline = QLabel("Evidence-Guided\nReconstruction Engine")
         headline.setFont(get_font(28, bold=True))
         headline.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.layout.addWidget(headline)
         
-        subtitle = QLabel("Deep learning block classification and sequence hallucination.")
+        subtitle = QLabel("When file carving reaches its limits, Undeletion continues\nwith an auditable reconstruction phase.")
         subtitle.setFont(get_font(14))
         subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
         subtitle.setStyleSheet(f"color: {TEXT_MUTED};")

@@ -1,0 +1,23 @@
+Undeletion v0.1.0-rc3
+
+RC3 correctness.
+
+Highlights:
+- 192 tests passing (189+3)
+- ruff clean, bandit medium+ gate
+- P0 checkpoint forensic completeness (holes, offbyone, caps recount, image bind, complete flag, MCP rmtree)
+- P1 pipeline fail-loud (backpressure hang, FATAL exit, tail coverage, heartbeat 3*interval, env knobs, recovery cap raise)
+- Docker/GUI ship blockers (output sandbox /tmp, MCP fail-closed, no terminate, bytearray snapshot, settings wire, hallucination copy, desktop prefix, windowed→console)
+- Integrity consistency (atomic fragments, MP4 gate, output_dir check, resurrect lock, truncation audit, lock unlink race)
+- SBOM: CycloneDX + SPDX regenerated for rc3
+- deploy checklist and known limitations updated
+- peer-handoff-v1 + scale spike still closed
+
+Allowed claim:
+When file carving reaches its limits, Undeletion continues with an auditable reconstruction phase.
+
+Not claimed:
+- better than PhotoRec in general
+- more recovered files in general
+- guaranteed reconstruction under insufficient evidence
+- bit-exact recovery after irreversible header wipe

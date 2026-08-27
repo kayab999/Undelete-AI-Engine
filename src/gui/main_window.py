@@ -194,6 +194,22 @@ class MainWindow(QMainWindow):
             f"{response.still_broken} still broken.",
         )
         self.page_results.btn_resurrect.setEnabled(response.still_broken > 0)
+        # P2-17: refresh results listing after resurrect (resurrected/still_broken buckets)
+        try:
+            if self.manager and self.output_dir:
+                # Reload the original RecoverResponse to keep healthy/corrupted counts,
+                # then also update from disk listing if available
+                refreshed = self.manager.reassembly._load_recover_response(self.output_dir)
+                if refreshed:
+                    self.page_results.load_results(refreshed)
+                # Also log listing for audit
+                listing = self.manager.list_recovered_files(self.output_dir)
+                logger.info(
+                    f"Post-resurrect listing: healthy={len(listing.healthy)} corrupted={len(listing.corrupted)} "
+                    f"resurrected={len(listing.resurrected)} still_broken={len(listing.still_broken)}"
+                )
+        except Exception as e:
+            logger.warning(f"Failed to refresh results after resurrect: {e}")
         self.resurrect_worker = None
 
     def _on_resurrect_error(self, err: str):
@@ -207,31 +223,37 @@ class MainWindow(QMainWindow):
         self.worker = None
 
     def _on_worker_finished(self):
-        """Handle worker thread termination — detects unexpected crashes."""
+        """Handle worker thread termination — detects unexpected crashes (P2-18)."""
         if self.worker is None:
             return
         if self.worker.isRunning():
             return
         if self.worker.is_cancelled:
             return
-        if not self.page_scan_progress.progress.value():
+        # If no progress, worker likely failed before emitting; _on_scan_error will handle
+        try:
+            val = self.page_scan_progress.progress.value() if hasattr(self.page_scan_progress, "progress") else 0
+        except Exception:
+            val = 0
+        if not val:
             return
         
         last = self.worker.get_last_progress()
         if last and last[0] > 0:
-            logger.warning(f"ScanWorker terminated unexpectedly at block {last[0]}. Reconciling state.")
-            self.page_results.load_results([])
-            self.sidebar.set_active_page(3)
+            logger.warning(f"ScanWorker terminated unexpectedly at block {last[0]}. Forensic integrity cannot be guaranteed.")
+            # P2-18: do not show "Recovery Complete" with empty results on crash
+            self._on_scan_error(f"Scan terminated unexpectedly at block {last[0]}. Forensic integrity cannot be guaranteed. Check logs and retry.")
         self.worker = None
 
     def _cancel_scan(self):
         reply = QMessageBox.question(self, "Cancel Recovery", "Are you sure you want to cancel the recovery process?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
         if reply == QMessageBox.StandardButton.Yes and self.worker:
             self.worker.cancel()
-            self.worker.wait(5000)
+            # Cooperative cancel only — never QThread.terminate() (P1-7: flock leak)
+            self.worker.wait(8000)
             if self.worker.isRunning():
-                self.worker.terminate()
-                self.worker.wait(1000)
+                logger.warning("ScanWorker still running after cancel; waiting for checkpoint and pipeline drain.")
+                self.worker.wait(4000)
             self.worker = None
             self.sidebar.set_active_page(1)
 
@@ -284,10 +306,15 @@ class MainWindow(QMainWindow):
         if self.worker:
             logger.info("Force cancelling active scan for exit.")
             self.worker.cancel()
-            self.worker.wait(5000)
+            # P1-7: never terminate — wait for cooperative exit and flock release
+            self.worker.wait(8000)
             if self.worker.isRunning():
-                self.worker.terminate()
-                self.worker.wait(1000)
+                logger.warning("ScanWorker still running after force cancel; waiting additional time for cleanup.")
+                self.worker.wait(4000)
+            # Also join resurrect worker if active (GUI-2)
+            if self.resurrect_worker and self.resurrect_worker.isRunning():
+                logger.info("Waiting for ResurrectWorker to finish.")
+                self.resurrect_worker.wait(5000)
             self.worker = None
 
     def closeEvent(self, event):

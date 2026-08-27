@@ -1,10 +1,12 @@
 [Desktop Entry]
 Name=Undeletion AI
-Comment=AI-Powered Forensic Undeletion Engine
-Exec=/home/carlos/undeletion/.venv/bin/python3 /home/carlos/undeletion/src/cli.py gui-desktop
-Icon=/home/carlos/undeletion/src/gui/assets/icons/undeletion-icon.png
+Comment=Evidence-Guided Reconstruction Engine — Decision pipeline over fragmented evidence
+Exec=undeletion-ai
+Icon=undeletion-ai
 Terminal=false
 Type=Application
 Categories=Utility;DataRecovery;
-Keywords=recovery;forensic;ai;undelete;
+Keywords=recovery;forensic;undelete;reconstruction;
 StartupNotify=true
+# Install prefix is resolved at install time (e.g., /usr/share/applications/); do not hardcode /home/carlos
+# Icon is installed to hicolor theme or resolved via src/gui/assets/icons/undeletion-icon.png

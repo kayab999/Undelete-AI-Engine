@@ -31,6 +31,7 @@ from src.utils.security import (
     validate_writable_file_path,
 )
 from src.utils.output_lock import holding_output_lock
+from src.services.phase_common import optional_output_lock
 from src.utils.io_atomic import write_atomic, write_text_atomic
 
 if TYPE_CHECKING:
@@ -67,6 +68,8 @@ class ResurrectionService:
         output_dir: str,
         rules_only: bool = False,
         integrity_threshold: float = HEALTHY_THRESHOLD,
+        *,
+        _lock_held: bool = False,
     ) -> RepairResponse:
         """Resurrect a single corrupted file via rules then optional GGUF."""
         try:
@@ -75,75 +78,77 @@ class ResurrectionService:
         except ValueError as e:
             return RepairResponse(success=False, message=str(e))
 
-        path = Path(safe_path)
-        if not path.exists():
-            return RepairResponse(success=False, message=f"File not found: {file_path}")
+        # P2-8: take output lock (nested if batch already holds it)
+        with optional_output_lock(safe_output, "resurrect_file", _lock_held):
+            path = Path(safe_path)
+            if not path.exists():
+                return RepairResponse(success=False, message=f"File not found: {file_path}")
 
-        data = path.read_bytes()
-        validator = get_validator(file_type)
-        original_score = validator.validate(data) if validator else 0.0
-        attempts: list[str] = []
+            data = path.read_bytes()
+            validator = get_validator(file_type)
+            original_score = validator.validate(data) if validator else 0.0
+            attempts: list[str] = []
 
-        # Layer 0: rule repair
-        rule_result = apply_rule_repair(file_type, data)
-        patched = data
-        if rule_result:
-            patched, desc = rule_result
-            attempts.append(f"rule: {desc}")
+            # Layer 0: rule repair
+            rule_result = apply_rule_repair(file_type, data)
+            patched = data
+            if rule_result:
+                patched, desc = rule_result
+                attempts.append(f"rule: {desc}")
 
-        rule_score = validator.validate(patched) if validator else 0.5
+            rule_score = validator.validate(patched) if validator else 0.5
 
-        # Layer 1: GGUF (skip if rules_only or no bridge)
-        if not rules_only and self.m.resurrection_bridge and rule_score < integrity_threshold:
-            region_len = 16
-            if file_type in ("jpeg", "png"):
-                region_len = 8 if file_type == "png" else 3
-            gguf_result = self.m.resurrection_bridge.resurrect_at_offset(
-                patched,
-                file_type,
-                offset=0,
-                patch_len=region_len,
-                min_score=REPAIR_MIN_SCORE,
-            )
-            if gguf_result:
-                patched, gguf_score, msg = gguf_result
-                attempts.append(f"gguf: {msg}")
-                rule_score = gguf_score
+            # Layer 1: GGUF (skip if rules_only or no bridge)
+            if not rules_only and self.m.resurrection_bridge and rule_score < integrity_threshold:
+                region_len = 16
+                if file_type in ("jpeg", "png"):
+                    region_len = 8 if file_type == "png" else 3
+                gguf_result = self.m.resurrection_bridge.resurrect_at_offset(
+                    patched,
+                    file_type,
+                    offset=0,
+                    patch_len=region_len,
+                    min_score=REPAIR_MIN_SCORE,
+                )
+                if gguf_result:
+                    patched, gguf_score, msg = gguf_result
+                    attempts.append(f"gguf: {msg}")
+                    rule_score = gguf_score
 
-        final_score = validator.validate(patched) if validator else rule_score
-        success = final_score >= integrity_threshold
+            final_score = validator.validate(patched) if validator else rule_score
+            success = final_score >= integrity_threshold
 
-        resurrected_dir = Path(safe_output) / "resurrected"
-        still_broken_dir = Path(safe_output) / "still_broken"
-        resurrected_dir.mkdir(parents=True, exist_ok=True)
-        still_broken_dir.mkdir(parents=True, exist_ok=True)
+            resurrected_dir = Path(safe_output) / "resurrected"
+            still_broken_dir = Path(safe_output) / "still_broken"
+            resurrected_dir.mkdir(parents=True, exist_ok=True)
+            still_broken_dir.mkdir(parents=True, exist_ok=True)
 
-        if success:
-            out_path = resurrected_dir / path.name
-            write_atomic(out_path, patched)
-            layers = [a.split(":")[0] for a in attempts] or ["validation"]
+            if success:
+                out_path = resurrected_dir / path.name
+                write_atomic(out_path, patched)
+                layers = [a.split(":")[0] for a in attempts] or ["validation"]
+                return RepairResponse(
+                    success=True,
+                    message=(
+                        f"Resurrected via {'+'.join(layers)} "
+                        f"(score {original_score:.2f} → {final_score:.2f})"
+                    ),
+                    score=final_score,
+                    output_path=str(out_path),
+                )
+
+            out_path = still_broken_dir / path.name
+            if patched != data:
+                write_atomic(out_path, patched)
             return RepairResponse(
-                success=True,
+                success=False,
                 message=(
-                    f"Resurrected via {'+'.join(layers)} "
-                    f"(score {original_score:.2f} → {final_score:.2f})"
+                    f"Still broken (score {original_score:.2f} → {final_score:.2f}, "
+                    f"threshold {integrity_threshold:.2f})"
                 ),
                 score=final_score,
-                output_path=str(out_path),
+                output_path=str(out_path) if out_path.exists() else None,
             )
-
-        out_path = still_broken_dir / path.name
-        if patched != data:
-            write_atomic(out_path, patched)
-        return RepairResponse(
-            success=False,
-            message=(
-                f"Still broken (score {original_score:.2f} → {final_score:.2f}, "
-                f"threshold {integrity_threshold:.2f})"
-            ),
-            score=final_score,
-            output_path=str(out_path) if out_path.exists() else None,
-        )
 
     def resurrect_batch(self, request: ResurrectBatchRequest) -> ResurrectBatchResponse:
         """Run Phase 2 resurrection on corrupted/ (and optionally unrecoverable/)."""
@@ -196,6 +201,7 @@ class ResurrectionService:
                 safe_output,
                 rules_only=request.rules_only,
                 integrity_threshold=request.integrity_threshold,
+                _lock_held=True,
             )
             results.append(result)
             if result.success:
@@ -242,20 +248,34 @@ class ResurrectionService:
             return RepairResponse(success=False, message="Cloud escalation produced no valid patch.")
 
         patched, score, msg = result
-        # Keep escalated artifacts inside a sandbox bucket next to the source when possible
+        # P1-12: escalate must use same integrity_threshold gate as resurrect_file (0.85)
+        # Cloud patch below threshold is still_broken, not resurrected
         parent = path.parent
         if parent.name in ("corrupted", "unrecoverable", "still_broken", "healthy", "resurrected"):
-            out_dir = parent.parent / "resurrected"
+            base_out = parent.parent
         else:
-            out_dir = parent / "resurrected"
+            base_out = parent
+        # Decide bucket by score vs threshold (default healthy threshold)
+        threshold = HEALTHY_THRESHOLD
+        is_success = score is not None and score >= threshold
+        bucket = "resurrected" if is_success else "still_broken"
         try:
-            out_dir = Path(validate_output_path(str(out_dir)))
+            out_dir = Path(validate_output_path(str(base_out / bucket)))
         except ValueError:
             out_dir = Path(validate_output_path(str(parent)))
+            out_dir = out_dir / bucket
         out_dir.mkdir(parents=True, exist_ok=True)
-        out_path = out_dir / f"{path.stem}.escalated{path.suffix}"
+        suffix = ".escalated" if is_success else ".escalated_broken"
+        out_path = out_dir / f"{path.stem}{suffix}{path.suffix}"
         write_atomic(out_path, patched)
-        return RepairResponse(success=True, message=f"escalation: {msg}", score=score, output_path=str(out_path))
+        if is_success:
+            return RepairResponse(success=True, message=f"escalation: {msg}", score=score, output_path=str(out_path))
+        return RepairResponse(
+            success=False,
+            message=f"escalation still broken (score {score:.2f} < {threshold:.2f}): {msg}",
+            score=score,
+            output_path=str(out_path),
+        )
 
     def repair_header_for_file(self, file_path: str, file_type: str, output_dir: str | None = None) -> str:
         """Legacy string API — delegates to resurrect_file (rules + optional GGUF)."""

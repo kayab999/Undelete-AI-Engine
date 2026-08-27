@@ -4,18 +4,23 @@ services:
     volumes:
       - ./models:/app/models:ro
       - ./data:/app/data:ro
-      - ./recovered_files:/app/recovered_files
-    command: ["scan", "data/test_disks/test_disk.img", "recovered_files/", "--classifier", "models/best_classifier.pth", "--sequencer", "models/best_sequencer.pth"]
+      - ./recovered_files:/tmp/undeletion_output
+    environment:
+      - UNDELETE_IMAGE_ROOTS=/app/data:/tmp
+      - UNDELETE_RELEASE=1
+    command: ["recover", "/app/data/test_disks/test_disk.img", "/tmp/undeletion_output", "--classifier", "models/best_classifier.pth", "--sequencer", "models/best_sequencer.pth"]
 
   undeletion-mcp:
     build: .
     ports:
       - "127.0.0.1:8000:8000"
     environment:
-      - UNDELETE_MCP_HOST=0.0.0.0
-      - UNDELETE_MCP_TOKEN=${UNDELETE_MCP_TOKEN:-changeme-set-in-production}
+      - UNDELETE_RELEASE=1
+      - UNDELETE_MCP_REQUIRE_TOKEN=1
+      - UNDELETE_MCP_TOKEN=${UNDELETE_MCP_TOKEN:?MCP token required - set UNDELETE_MCP_TOKEN}
+      - UNDELETE_MCP_HOST=127.0.0.1
       - UNDELETE_IMAGE_ROOTS=/app/data:/tmp
     volumes:
       - ./models:/app/models:ro
       - ./data:/app/data:ro
-    entrypoint: ["python3", "src/mcp_server.py"]
+    entrypoint: ["python3", "src/cli.py", "mcp"]

@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2026-07-30T23:45:10.668633+00:00",
-  "product_version": "0.1.0-rc2",
-  "git_commit": "997267b",
+  "generated_utc": "2026-08-27T14:22:04.890014+00:00",
+  "product_version": "0.1.0-rc3",
+  "git_commit": "030cf87",
   "component_count": 103,
   "include_dev": false,
   "sources": [

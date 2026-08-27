@@ -13,11 +13,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Copy requirements first to leverage Docker cache
-COPY requirements.txt .
+COPY requirements.lock .
 
-# Install Python dependencies (CPU-only torch for smaller images)
-RUN pip install --no-cache-dir torch torchvision --extra-index-url https://download.pytorch.org/whl/cpu && \
-    pip install --no-cache-dir -r requirements.txt
+# Install Python dependencies (pinned lock, CPU-only torch)
+RUN pip install --no-cache-dir -r requirements.lock
 
 # Copy the rest of the application code
 COPY . .

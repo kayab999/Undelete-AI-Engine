@@ -14,6 +14,7 @@ from src.config import (
     MAX_RECOVERY_SIZE_MB,
     MIN_FREE_DISK_MB,
     CORRUPT_THRESHOLD,
+    MAX_FRAGMENTS,
 )
 from src.utils.validators import get_validator
 from src.services.triage_router import TriageBucket
@@ -51,8 +52,16 @@ class ReassemblyService:
         return RecoverResponse.model_validate_json(path.read_text())
 
     def _get_recover_response(self, output_dir: str) -> RecoverResponse | None:
+        # P2-6: do not return in-memory response for a different output_dir
         if self.m._last_recover_response:
-            return self.m._last_recover_response
+            try:
+                cached = os.path.realpath(self.m._last_recover_response.output_dir)
+                req = os.path.realpath(str(Path(output_dir).resolve()))
+                if cached == req:
+                    return self.m._last_recover_response
+            except Exception:
+                pass
+            # Different dir — fall through to load from disk
         loaded = self._load_recover_response(output_dir)
         if loaded:
             self.m._last_recover_response = loaded
@@ -176,14 +185,52 @@ class ReassemblyService:
             raise IOError(error_msg)
 
         rejected: list[dict] = []
+        truncation_events: list[dict] = []
 
         def _emit_recovered(data: bytes, class_name: str, cluster_tag: str) -> bool:
             """Write one recovered candidate. Returns False if safety limit hit."""
             nonlocal total_recovered_bytes, file_seq, stop_recovery
             if total_recovered_bytes + len(data) > max_bytes:
-                logger.warning(f"Safety limit reached ({MAX_RECOVERY_SIZE_MB}MB). Stopping recovery.")
-                stop_recovery = True
-                return False
+                logger.error(
+                    f"Recovery cap exceeded ({MAX_RECOVERY_SIZE_MB}MB) at {cluster_tag} "
+                    f"({len(data)} bytes would exceed {max_bytes}). Aborting recovery."
+                )
+                # P1-11: persist skipped cluster for audit, then fail loud (no silent success)
+                rejected.append(
+                    {
+                        "class_name": class_name,
+                        "cluster_tag": cluster_tag,
+                        "size": len(data),
+                        "reason": "recovery_cap_exceeded",
+                        "suspected_stage": "reassembly",
+                        "junk_like": False,
+                        "format_hint": class_name,
+                        "integrity_score": 0.0,
+                    }
+                )
+                # Write partial rejections immediately so audit survives the exception
+                try:
+                    reject_path = Path(output_dir) / "candidate_rejections.json"
+                    write_text_atomic(
+                        reject_path,
+                        json.dumps(
+                            {
+                                "version": "1",
+                                "count": len(rejected),
+                                "rejections": rejected,
+                                "policy": "minimum_format_evidence_before_write",
+                            },
+                            indent=2,
+                        )
+                        + "\n",
+                    )
+                except Exception:
+                    pass
+                raise IOError(
+                    f"Recovery cap {MAX_RECOVERY_SIZE_MB}MB exceeded at {cluster_tag} "
+                    f"(stored {total_recovered_bytes // (1024*1024)}MB, next {len(data)} bytes). "
+                    f"Raise UNDELETE_MAX_RECOVERY_MB or reduce scope. Partial output in {output_dir}."
+                )
 
             from src.utils.candidate_evidence import assess_candidate
 
@@ -247,6 +294,9 @@ class ReassemblyService:
             return True
 
         for class_name, group_indices in self.m.active_groups.items():
+            # P1-7: cooperative cancel (GUI reassembly must respect cancel)
+            if getattr(self.m, "_gui_cancel_token", lambda: False)():
+                raise InterruptedError("Reassembly cancelled by user")
             if stop_recovery:
                 break
             if not group_indices:
@@ -282,6 +332,18 @@ class ReassemblyService:
                             break
                         run_blocks = [group_blocks[i] for i in run]
                         run_indices = [group_indices[i] for i in run]
+                        # P2-10: structured truncation audit
+                        if len(run_blocks) > MAX_FRAGMENTS:
+                            truncation_events.append(
+                                {
+                                    "class_name": class_name,
+                                    "cluster_tag": f"noise{run_i}",
+                                    "original_fragments": len(run_blocks),
+                                    "truncated_to": MAX_FRAGMENTS,
+                                    "cluster_id": int(cid),
+                                    "indices": run_indices[:5],
+                                }
+                            )
                         data = self._reassemble_cluster(
                             run_blocks,
                             class_name,
@@ -294,6 +356,17 @@ class ReassemblyService:
 
                 cluster_blocks = [group_blocks[i] for i in local_indices]
                 cluster_indices = [group_indices[i] for i in local_indices]
+                if len(cluster_blocks) > MAX_FRAGMENTS:
+                    truncation_events.append(
+                        {
+                            "class_name": class_name,
+                            "cluster_tag": f"c{cid}",
+                            "original_fragments": len(cluster_blocks),
+                            "truncated_to": MAX_FRAGMENTS,
+                            "cluster_id": int(cid),
+                            "indices": cluster_indices[:5],
+                        }
+                    )
                 data = self._reassemble_cluster(
                     cluster_blocks,
                     class_name,
@@ -342,6 +415,29 @@ class ReassemblyService:
                 + "\n",
             )
             logger.info("Wrote %s candidate rejection(s) to %s", len(rejected), reject_path)
+
+        # P2-10: structured truncation audit
+        if truncation_events:
+            trunc_path = Path(output_dir) / "cluster_truncation_audit.json"
+            write_text_atomic(
+                trunc_path,
+                json.dumps(
+                    {
+                        "version": "1",
+                        "truncated_clusters": len(truncation_events),
+                        "max_fragments": MAX_FRAGMENTS,
+                        "events": truncation_events,
+                    },
+                    indent=2,
+                )
+                + "\n",
+            )
+            logger.warning(
+                "Cluster truncation: %s cluster(s) truncated to %s fragments (audit: %s)",
+                len(truncation_events),
+                MAX_FRAGMENTS,
+                trunc_path,
+            )
 
         return response
 
