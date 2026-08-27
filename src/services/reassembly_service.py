@@ -36,10 +36,11 @@ if TYPE_CHECKING:
 
 
 class ReassemblyService:
-    """Phase implementation; session state lives on self.m."""
+    """Phase implementation; session state lives on self.m (via RecoverySession)."""
 
     def __init__(self, manager: UndeletionManager):
         self.m = manager
+        self.session = getattr(manager, "session", manager)
 
     def _save_recover_response(self, output_dir: str, response: RecoverResponse) -> None:
         path = self.m.audit._recover_response_path(output_dir)
@@ -295,7 +296,8 @@ class ReassemblyService:
 
         for class_name, group_indices in self.m.active_groups.items():
             # P1-7: cooperative cancel (GUI reassembly must respect cancel)
-            if getattr(self.m, "_gui_cancel_token", lambda: False)():
+            _cancel = getattr(self.m, "_gui_cancel_token", None)
+            if callable(_cancel) and _cancel():
                 raise InterruptedError("Reassembly cancelled by user")
             if stop_recovery:
                 break

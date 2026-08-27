@@ -46,10 +46,11 @@ def get_validator(file_type: str):
 
 
 class ResurrectionService:
-    """Phase implementation; session state lives on self.m."""
+    """Phase implementation; session state lives on self.m (via RecoverySession)."""
 
     def __init__(self, manager: UndeletionManager):
         self.m = manager
+        self.session = getattr(manager, "session", manager)
 
     def enable_ai_repair(self, model_path=REPAIRER_PATH):
         if Path(model_path).exists():

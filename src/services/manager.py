@@ -8,6 +8,7 @@ Phase logic lives in dedicated services (behavior-preserving architecture split)
   - AuditService
 
 Public API is unchanged for CLI, GUI, and MCP.
+RecoverySession holds per-run state (A1-1 remediation); Manager delegates to it.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from src.config import (
     SEQUENCER_PATH,
     REPAIRER_PATH,
     HEALTHY_THRESHOLD,
-    CORRUPT_THRESHOLD,
+    CORRUPT_THRESHOLD,  # noqa: F401 — re-exported for historical tests
     # Re-exported so tests can monkeypatch caps on this module (historical import path)
     MAX_FRAGMENT_COUNT as MAX_FRAGMENT_COUNT,  # noqa: F401
     MAX_FRAGMENT_STORE_MB as MAX_FRAGMENT_STORE_MB,  # noqa: F401
@@ -28,11 +29,7 @@ from src.config import (
     MIN_FREE_DISK_MB as MIN_FREE_DISK_MB,  # noqa: F401
 )
 from src.utils.validators import get_validator as get_validator  # noqa: F401
-from src.utils.clusterer import FragmentClusterer
-from src.utils.reassembler import Reassembler
-from src.utils.reporter import ScanReporter
-from src.services.triage_router import TriageRouter
-from src.services.diagnostics import DiagnosticEngine
+from src.services.session import RecoverySession
 from src.models.ipc_contracts import (
     RecoverResponse,
     CorruptionManifest,
@@ -49,7 +46,7 @@ from src.utils.security import (
     validate_checkpoint_path,
 )
 from src.utils.output_lock import holding_output_lock
-from src.services.phase_common import CLASS_MAP
+from src.services.phase_common import CLASS_MAP  # noqa: F401 — used via RecoverySession default
 from src.services.scan_service import ScanService
 from src.services.reassembly_service import ReassemblyService
 from src.services.resurrection_service import ResurrectionService
@@ -63,44 +60,110 @@ class UndeletionManager:
     """
     Central orchestrator for the undeletion process.
     Decouples core logic from CLI/UI/MCP; delegates to phase services.
+    Holds a RecoverySession for per-run state (A1-1).
     """
 
     def __init__(self, classifier_path=CLASSIFIER_PATH, sequencer_path=SEQUENCER_PATH):
-        self.classifier_path = Path(classifier_path)
-        self.sequencer_path = Path(sequencer_path)
+        # Session owns per-run state (active_groups, output_dir, reporters, models)
+        self.session = RecoverySession(
+            classifier_path=Path(classifier_path),
+            sequencer_path=Path(sequencer_path),
+        )
+        # Keep direct refs for backward compat (tests access manager.clusterer etc.)
+        # They point to the same objects as session.* so they stay in sync.
+        self.classifier_path = self.session.classifier_path
+        self.sequencer_path = self.session.sequencer_path
+        self.degraded_mode = self.session.degraded_mode
+        self.clusterer = self.session.clusterer
+        self.reassembler = self.session.reassembler
+        self.triage_router = self.session.triage_router
+        self.diagnostics = self.session.diagnostics
 
-        self.degraded_mode = False
-        if not self.classifier_path.exists() or not self.sequencer_path.exists():
-            logger.warning(
-                f"AI models not found at {self.classifier_path} or {self.sequencer_path}. "
-                "Entering degraded mode (Magic Byte only)."
-            )
-            self.degraded_mode = True
-
-        self.clusterer = FragmentClusterer()
-
-        if not self.degraded_mode:
-            self.reassembler = Reassembler(str(self.classifier_path), str(self.sequencer_path))
-        else:
-            self.reassembler = None
-
-        self.repair_bridge = None
-        self.resurrection_bridge = None
-        self.triage_router = TriageRouter(HEALTHY_THRESHOLD, CORRUPT_THRESHOLD)
-        self.diagnostics = DiagnosticEngine()
-        self._last_recover_response: RecoverResponse | None = None
-
-        self.class_map = dict(CLASS_MAP)
-        self.active_groups = {name: [] for name in self.class_map.values()}
-        self.reporter = None
-        self.forensic_reporter = None
-        self.output_dir = None
-
-        # Phase services (share this session object)
+        # Phase services (share this manager; services may access session via self.m.session)
         self.scan = ScanService(self)
         self.reassembly = ReassemblyService(self)
         self.resurrection = ResurrectionService(self)
         self.audit = AuditService(self)
+
+    # --- Session-backed properties (so manager.active_groups etc. proxy to session) ---
+    @property
+    def active_groups(self):
+        return self.session.active_groups
+
+    @active_groups.setter
+    def active_groups(self, value):
+        self.session.active_groups = value
+
+    @property
+    def output_dir(self):
+        return self.session.output_dir
+
+    @output_dir.setter
+    def output_dir(self, value):
+        self.session.output_dir = value
+
+    @property
+    def reporter(self):
+        return self.session.reporter
+
+    @reporter.setter
+    def reporter(self, value):
+        self.session.reporter = value
+
+    @property
+    def forensic_reporter(self):
+        return self.session.forensic_reporter
+
+    @forensic_reporter.setter
+    def forensic_reporter(self, value):
+        self.session.forensic_reporter = value
+
+    @property
+    def class_map(self):
+        return self.session.class_map
+
+    @class_map.setter
+    def class_map(self, value):
+        self.session.class_map = value
+
+    @property
+    def repair_bridge(self):
+        return self.session.repair_bridge
+
+    @repair_bridge.setter
+    def repair_bridge(self, value):
+        self.session.repair_bridge = value
+
+    @property
+    def resurrection_bridge(self):
+        return self.session.resurrection_bridge
+
+    @resurrection_bridge.setter
+    def resurrection_bridge(self, value):
+        self.session.resurrection_bridge = value
+
+    @property
+    def _last_recover_response(self):
+        return self.session._last_recover_response
+
+    @_last_recover_response.setter
+    def _last_recover_response(self, value):
+        self.session._last_recover_response = value
+
+    @property
+    def _gui_cancel_token(self):
+        return getattr(self.session, "_gui_cancel_token", None)
+
+    @_gui_cancel_token.setter
+    def _gui_cancel_token(self, value):
+        self.session._gui_cancel_token = value
+
+    def __getattr__(self, name):
+        # Delegate unknown attrs to session (for future session fields)
+        session = object.__getattribute__(self, "session") if "session" in self.__dict__ else None
+        if session is not None and hasattr(session, name):
+            return getattr(session, name)
+        raise AttributeError(f"{type(self).__name__!r} object has no attribute {name!r}")
 
     # ------------------------------------------------------------------
     # Public API — thin facade (stable for CLI / GUI / MCP)
@@ -166,7 +229,7 @@ class UndeletionManager:
         image_path: str,
         on_progress: Optional[Callable[[int], None]] = None,
         on_fragment: Optional[Callable[[int, int, bytes], None]] = None,
-        reporter: Optional[ScanReporter] = None,
+        reporter: Optional[object] = None,
         checkpoint_path: Optional[str] = None,
         output_dir: Optional[str] = None,
         *,
@@ -200,7 +263,7 @@ class UndeletionManager:
         output_dir: str,
         on_progress: Optional[Callable[[int], None]] = None,
         on_fragment: Optional[Callable[[int, int, bytes], None]] = None,
-        reporter: Optional[ScanReporter] = None,
+        reporter: Optional[object] = None,
         use_genetic: bool = False,
         checkpoint_path: Optional[str] = None,
         skip_scan: bool = False,

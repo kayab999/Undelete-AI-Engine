@@ -36,10 +36,12 @@ if TYPE_CHECKING:
 
 
 class ScanService:
-    """Phase implementation; session state lives on self.m."""
+    """Phase implementation; session state lives on self.m (now via RecoverySession)."""
 
     def __init__(self, manager: UndeletionManager):
         self.m = manager
+        # A1-1: also expose session directly for new code/tests
+        self.session = getattr(manager, "session", manager)
 
     def _get_fragment_path(self, class_name: str, block_idx: int) -> Path:
         if not self.m.output_dir:
