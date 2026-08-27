@@ -2,10 +2,10 @@
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
-  "name": "undeletion-0.1.0-rc2",
-  "documentNamespace": "https://undeletion.local/spdx/0.1.0-rc2",
+  "name": "undeletion-0.1.0-rc4",
+  "documentNamespace": "https://undeletion.local/spdx/0.1.0-rc4",
   "creationInfo": {
-    "created": "2026-07-30T23:45:10Z",
+    "created": "2026-08-27T20:06:51Z",
     "creators": [
       "Tool: undeletion-generate_sbom"
     ]
@@ -16,7 +16,7 @@
       "name": "undeletion",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.1.0-rc2"
+      "versionInfo": "0.1.0-rc4"
     },
     {
       "SPDXID": "SPDXRef-Package-0-aiofile",

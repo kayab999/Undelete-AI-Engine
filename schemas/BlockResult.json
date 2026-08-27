@@ -1,0 +1,35 @@
+{
+  "description": "Single block classification result.\n\nBinary data is base64-encoded for JSON serialization (orjson compatibility).",
+  "properties": {
+    "block_index": {
+      "minimum": 0,
+      "title": "Block Index",
+      "type": "integer"
+    },
+    "label": {
+      "maximum": 6,
+      "minimum": -1,
+      "title": "Label",
+      "type": "integer"
+    },
+    "data": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "base64-encoded block data",
+      "title": "Data"
+    }
+  },
+  "required": [
+    "block_index",
+    "label"
+  ],
+  "title": "BlockResult",
+  "type": "object"
+}

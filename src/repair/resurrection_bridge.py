@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from src.services.bridge import ModelBackend, RepairBridge
+from src.repair.backends import ModelBackend, RepairBridge
 from src.utils.validators import get_validator
 from src.utils.logger import logger
 

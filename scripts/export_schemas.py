@@ -18,7 +18,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.models.ipc_contracts import (
-    WorkerStatus, BatchResult, ScanRequest,
+    WorkerStatus, BlockResult, BatchResult, ScanRequest,
     RepairRequest, RepairResponse, PipelineConfig, InputBatch,
     RecoverResponse, RecoveredFileEntry, CorruptionManifest, ManifestEntry,
     CorruptRegion, ResurrectBatchRequest, ResurrectBatchResponse,
@@ -26,7 +26,7 @@ from src.models.ipc_contracts import (
 )
 
 ALL_MODELS = [
-    WorkerStatus, BatchResult, ScanRequest,
+    WorkerStatus, BlockResult, BatchResult, ScanRequest,
     RepairRequest, RepairResponse, PipelineConfig, InputBatch,
     RecoverResponse, RecoveredFileEntry, CorruptionManifest, ManifestEntry,
     CorruptRegion, ResurrectBatchRequest, ResurrectBatchResponse,
@@ -36,7 +36,62 @@ ALL_MODELS = [
 
 def export_schemas(output_dir: str = "schemas", verify: bool = False):
     """Export all Pydantic models to JSON Schema files."""
-    out = Path(output_dir)
+    import tempfile
+    import filecmp
+
+    committed_dir = Path(output_dir)
+
+    if verify:
+        # Generate to a temp dir and diff against committed files — do not overwrite.
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            tmp_results: list[tuple[str, int, Path]] = []
+            for model in ALL_MODELS:
+                schema = model.model_json_schema()
+                schema_file = tmp_path / f"{model.__name__}.json"
+                with open(schema_file, "w") as f:
+                    json.dump(schema, f, indent=2)
+                field_count = len(schema.get("properties", {}))
+                tmp_results.append((model.__name__, field_count, schema_file))
+
+            print("\n--- Verification (diff vs committed) ---")
+            mismatches: list[str] = []
+            for name, count, tmp_file in tmp_results:
+                committed = committed_dir / f"{name}.json"
+                if not committed.exists():
+                    mismatches.append(f"missing committed {committed}")
+                    print(f"  ✗ {name}: missing committed file {committed}")
+                    continue
+                # Validate schema shape
+                with open(tmp_file) as f:
+                    loaded = json.load(f)
+                if "properties" not in loaded or count == 0:
+                    mismatches.append(f"{name}: invalid schema")
+                    continue
+                if not filecmp.cmp(str(tmp_file), str(committed), shallow=False):
+                    mismatches.append(f"stale {committed}")
+                    print(f"  ✗ {name}: STALE — committed differs from generated (run python scripts/export_schemas.py)")
+                else:
+                    print(f"  ✓ {name}: matches committed ({count} fields)")
+
+            if mismatches:
+                print(f"\n✗ Verification failed: {len(mismatches)} mismatch(es)")
+                for m in mismatches:
+                    print(f"    - {m}")
+                # Also report if generated set differs from committed set
+                committed_names = {p.stem for p in committed_dir.glob("*.json")}
+                generated_names = {m.__name__ for m in ALL_MODELS}
+                extra = committed_names - generated_names
+                if extra:
+                    print(f"  Note: committed extra JSONs not in ALL_MODELS: {extra}")
+                sys.exit(1)
+
+            print(f"\nAll {len(tmp_results)} schemas verified against committed.")
+            # Return tmp results for caller inspection
+            return [(n, c, str(committed_dir / f"{n}.json")) for n, c, _ in tmp_results]
+
+    # Normal export (no verify) — write to output_dir
+    out = committed_dir
     out.mkdir(parents=True, exist_ok=True)
     
     results = []
@@ -51,16 +106,6 @@ def export_schemas(output_dir: str = "schemas", verify: bool = False):
         field_count = len(schema.get("properties", {}))
         results.append((model.__name__, field_count, str(schema_file)))
         print(f"  ✓ {model.__name__}: {field_count} fields → {schema_file}")
-    
-    if verify:
-        print("\n--- Verification ---")
-        for name, count, path in results:
-            with open(path) as f:
-                loaded = json.load(f)
-            assert "properties" in loaded, f"{name}: missing 'properties'"
-            assert count > 0, f"{name}: has 0 fields"
-            print(f"  ✓ {name}: schema valid ({count} fields)")
-        print(f"\nAll {len(results)} schemas verified.")
     
     return results
 

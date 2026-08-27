@@ -10,6 +10,7 @@ All messages must be Pydantic models with validated schemas.
 
 import logging
 import orjson
+import os
 import struct
 import time
 import multiprocessing as mp
@@ -120,7 +121,8 @@ class SafeReceiver:
 class HeartbeatMonitor:
     """Monitors worker heartbeats. Detects dead workers in < HEARTBEAT_TIMEOUT."""
 
-    HEARTBEAT_TIMEOUT = 15
+    # P2-12: timeout >= 3 * HEARTBEAT_INTERVAL (env-driven, default 5*3=15)
+    HEARTBEAT_TIMEOUT = max(15, int(os.getenv("UNDELETE_HEARTBEAT_INTERVAL_SEC", "5")) * 3)
 
     def __init__(self):
         self._last_heartbeat = {}

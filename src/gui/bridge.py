@@ -104,9 +104,12 @@ class ScanWorker(QThread):
 
                 if block_idx % 100 == 0 or block_idx == total - 1:
                     self._last_progress = (block_idx + 1, bytes(map_data), jpeg_count, png_count, text_count)
-                    self.progress_update.emit(block_idx + 1, map_data, jpeg_count, png_count, text_count)
+                    self.progress_update.emit(block_idx + 1, bytes(map_data), jpeg_count, png_count, text_count)
 
             checkpoint_path = os.path.join(self.output_dir, "scan_checkpoint.json")
+
+            # P1-7: cooperative cancel token for scan+reassembly (no QThread.terminate)
+            self.manager._gui_cancel_token = lambda: self.is_cancelled
 
             response = self.manager.run_full_recovery(
                 image_path=self.image_path,

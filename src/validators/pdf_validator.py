@@ -1,4 +1,4 @@
-from src.utils.validators import FileValidator
+from src.utils.validator_base import FileValidator
 
 class PDFValidator(FileValidator):
     def __init__(self):

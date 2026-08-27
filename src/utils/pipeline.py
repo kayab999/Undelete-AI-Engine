@@ -1,5 +1,6 @@
 import multiprocessing as mp
 import os
+import sys
 import numpy as np
 import base64
 import queue
@@ -99,8 +100,11 @@ def worker_process(
     except Exception as e:
         error_msg = f"Worker init failed: {str(e)}"
         logger.exception(error_msg)
-        send_status("FATAL", error_msg)
-        return
+        try:
+            send_status("FATAL", error_msg)
+        except Exception:
+            pass
+        sys.exit(1)
 
     try:
         # Immediate liveness signal so monitors/tests do not race HEARTBEAT_INTERVAL.
@@ -124,14 +128,20 @@ def worker_process(
                 continue
             except ValueError as e:
                 # Malformed framed payload on input channel
-                send_status("FATAL", f"Invalid IPC frame on input: {e}")
-                break
+                try:
+                    send_status("FATAL", f"Invalid IPC frame on input: {e}")
+                except Exception:
+                    pass
+                sys.exit(1)
 
             try:
                 work = InputBatch.model_validate(raw)
             except Exception as e:
-                send_status("FATAL", f"Invalid input batch: {e}")
-                break
+                try:
+                    send_status("FATAL", f"Invalid input batch: {e}")
+                except Exception:
+                    pass
+                sys.exit(1)
 
             if work.shutdown:
                 break
@@ -185,8 +195,11 @@ def worker_process(
             except Exception as e:
                 error_msg = f"Worker runtime error: {str(e)}"
                 logger.exception(error_msg)
-                send_status("FATAL", error_msg)
-                break
+                try:
+                    send_status("FATAL", error_msg)
+                except Exception:
+                    pass
+                sys.exit(1)
 
         if iterations >= max_iterations:
             logger.info(f"Worker {pid} reached {max_iterations} iterations. Arena Reset: exiting for clean respawn.")
@@ -213,8 +226,27 @@ class ProcessingPipeline:
         self.classifier_path = classifier_path
         self._mp_ctx = mp.get_context("spawn")
 
-        requested = int(os.getenv("UNDELETE_WORKERS", num_workers or max(1, mp.cpu_count() - 1)))
+        # Honor documented UNDELETE_NUM_WORKERS / UNDELETE_CHUNK_SIZE, keep UNDELETE_WORKERS alias (P2-11)
+        env_workers = os.getenv("UNDELETE_NUM_WORKERS")
+        if env_workers is None:
+            env_workers = os.getenv("UNDELETE_WORKERS")
+        if env_workers is not None:
+            try:
+                requested = int(env_workers)
+            except ValueError:
+                requested = max(1, mp.cpu_count() - 1)
+        elif num_workers is not None:
+            requested = int(num_workers)
+        else:
+            requested = max(1, mp.cpu_count() - 1)
         self.num_workers = min(requested, self.MAX_WORKERS)
+
+        env_chunk = os.getenv("UNDELETE_CHUNK_SIZE")
+        if env_chunk is not None:
+            try:
+                chunk_size = int(env_chunk)
+            except ValueError:
+                pass
 
         if requested > self.MAX_WORKERS:
             logger.warning(f"Pipeline: Requested {requested} workers, capping at {self.MAX_WORKERS}.")
@@ -371,8 +403,31 @@ class ProcessingPipeline:
                     ]
                     work_batch = InputBatch(chunk_id=sent_chunks, blocks=encoded_blocks)
 
+                    # P1-3: full queue must still check liveness; otherwise dead workers + full queue → spin
+                    backpressure_deadline = time.time() + 30
                     while self.input_queue.full():
                         yield from drain_output()
+                        self._drain_heartbeats(safe_heartbeat, monitor)
+                        self._check_worker_status(safe_status)
+                        dead = monitor.get_dead_workers()
+                        if dead:
+                            live_pids = {p.pid for p in workers if p.is_alive()}
+                            truly_dead = dead - live_pids
+                            if truly_dead:
+                                raise ScanIncompleteError(
+                                    f"SCAN_INCOMPLETE: Worker(s) {truly_dead} died during scan. "
+                                    "Forensic integrity cannot be guaranteed."
+                                )
+                        # Detect non-zero exits while backpressured
+                        for p in workers:
+                            if not p.is_alive() and p.exitcode not in (None, 0):
+                                raise ScanIncompleteError(
+                                    f"SCAN_INCOMPLETE: Worker PID {p.pid} exited (code {p.exitcode}) during backpressure."
+                                )
+                        if time.time() > backpressure_deadline:
+                            raise ScanIncompleteError(
+                                "SCAN_INCOMPLETE: input queue full for 30s with no progress. Forensic integrity cannot be guaranteed."
+                            )
                         time.sleep(0.01)
 
                     safe_in.send(work_batch.model_dump())

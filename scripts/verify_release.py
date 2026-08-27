@@ -67,15 +67,15 @@ def main() -> int:
     sys.path.insert(0, str(ROOT))
     from src.version import __version__, __release_label__
 
-    results.append(check("version is 0.1.0-rc2", __version__ == "0.1.0-rc2", __version__))
-    results.append(check("release label", __release_label__ == "v0.1.0-rc2"))
+    results.append(check("version is 0.1.0-rc4", __version__ == "0.1.0-rc4", __version__))
+    results.append(check("release label", __release_label__ == "v0.1.0-rc4"))
 
     # --- artifacts ---
     for path in (
         "requirements.lock",
         "requirements-dev.lock",
         "bandit.yaml",
-        "docs/release/RELEASE_NOTES_v0.1.0-rc2.md",
+        "docs/release/RELEASE_NOTES_v0.1.0-rc4.md",
         "docs/release/DEPLOY_CHECKLIST.md",
         "docs/release/KNOWN_LIMITATIONS.md",
         "sbom/cyclonedx.json",
@@ -135,7 +135,7 @@ def main() -> int:
     # --- lock module version ---
     from src.utils.output_lock import LockMetadata
 
-    results.append(check("LockMetadata version rc2", LockMetadata(1, "t", "now").version == "0.1.0-rc2"))
+    results.append(check("LockMetadata version rc4", LockMetadata(1, "t", "now").version == "0.1.0-rc4"))
 
     failed = sum(1 for x in results if not x)
     total = len(results)
@@ -143,7 +143,7 @@ def main() -> int:
     if failed:
         print("Release verification FAILED", file=sys.stderr)
         return 1
-    print("Release verification OK — v0.1.0-rc2")
+    print("Release verification OK — v0.1.0-rc4")
     return 0
 
 

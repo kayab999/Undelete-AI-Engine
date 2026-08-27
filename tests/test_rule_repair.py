@@ -41,7 +41,7 @@ def test_png_rule_repair_fixes_signature():
 
 def test_gguf_apply_patch_normalizes_length():
     from src.repair.resurrection_bridge import ResurrectionBridge
-    from src.services.bridge import ModelBackend
+    from src.repair.backends import ModelBackend
 
     class Dummy(ModelBackend):
         def complete(self, prompt: str, max_tokens: int = 128) -> str:

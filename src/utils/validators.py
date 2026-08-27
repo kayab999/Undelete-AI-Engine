@@ -1,28 +1,27 @@
+"""Format-specific validators. Prefer ``get_validator`` from this module (public API)."""
+
+from __future__ import annotations
+
 import io
 import zipfile
-import magic
+
 from PIL import Image
+
 from src.utils.logger import logger
+from src.utils.validator_base import FileValidator
 
-class FileValidator:
-    """Base class for format-specific validation."""
-    def __init__(self, target_mime: str = None):
-        self.target_mime = target_mime
-        self.magic_checker = magic.Magic(mime=True)
+# Re-export base for historical imports: ``from src.utils.validators import FileValidator``
+__all__ = [
+    "FileValidator",
+    "ZIPValidator",
+    "DOCXValidator",
+    "JPEGValidator",
+    "PNGValidator",
+    "TextValidator",
+    "MP4Validator",
+    "get_validator",
+]
 
-    def validate_magic(self, data: bytes) -> float:
-        """Fast magic-byte check."""
-        if not data or not self.target_mime:
-            return 0.0
-        try:
-            detected = self.magic_checker.from_buffer(data)
-            return 0.5 if self.target_mime in detected else 0.0
-        except Exception:
-            return 0.0
-
-    def validate(self, data: bytes) -> float:
-        """Returns a score from 0.0 to 1.0 (1.0 = perfect match to spec)."""
-        return 0.0
 
 class ZIPValidator(FileValidator):
     def __init__(self):
@@ -31,9 +30,9 @@ class ZIPValidator(FileValidator):
     def validate(self, data: bytes) -> float:
         if len(data) < 100:
             return 0.0
-            
+
         score = self.validate_magic(data)
-            
+
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as zf:
                 if zf.testzip() is None:
@@ -44,14 +43,17 @@ class ZIPValidator(FileValidator):
             logger.debug(f"Validation error: {e}")
         return score
 
+
 class DOCXValidator(FileValidator):
     def __init__(self):
-        super().__init__("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+        super().__init__(
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        )
 
     def validate(self, data: bytes) -> float:
         if not data.startswith(b"PK\x03\x04"):
             return 0.0
-            
+
         score = self.validate_magic(data)
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as zf:
@@ -64,6 +66,7 @@ class DOCXValidator(FileValidator):
             logger.debug(f"Validation error: {e}")
         return score
 
+
 class JPEGValidator(FileValidator):
     def __init__(self):
         super().__init__("image/jpeg")
@@ -71,7 +74,7 @@ class JPEGValidator(FileValidator):
     def validate(self, data: bytes) -> float:
         if len(data) < 100:
             return 0.0
-        
+
         score = self.validate_magic(data)
         try:
             img = Image.open(io.BytesIO(data))
@@ -80,6 +83,7 @@ class JPEGValidator(FileValidator):
         except Exception as e:
             logger.debug(f"Validation error: {e}")
         return score
+
 
 class PNGValidator(FileValidator):
     def __init__(self):
@@ -88,7 +92,7 @@ class PNGValidator(FileValidator):
     def validate(self, data: bytes) -> float:
         if len(data) < 100:
             return 0.0
-            
+
         score = self.validate_magic(data)
         try:
             img = Image.open(io.BytesIO(data))
@@ -98,6 +102,7 @@ class PNGValidator(FileValidator):
             logger.debug(f"Validation error: {e}")
         return score
 
+
 class TextValidator(FileValidator):
     def __init__(self):
         super().__init__("text/plain")
@@ -105,15 +110,16 @@ class TextValidator(FileValidator):
     def validate(self, data: bytes) -> float:
         if not data:
             return 0.0
-            
+
         score = self.validate_magic(data)
         try:
-            text = data.decode('utf-8')
+            text = data.decode("utf-8")
             printable = sum(1 for c in text if c.isprintable() or c.isspace())
             score += (printable / len(text)) * 0.5
         except Exception as e:
             logger.debug(f"Text validation error: {e}")
         return score
+
 
 class MP4Validator(FileValidator):
     def __init__(self):
@@ -122,7 +128,7 @@ class MP4Validator(FileValidator):
     def validate(self, data: bytes) -> float:
         if len(data) < 100:
             return 0.0
-            
+
         score = self.validate_magic(data)
         if b"moov" in data:
             score += 0.25
@@ -130,6 +136,9 @@ class MP4Validator(FileValidator):
             score += 0.25
         return score
 
+
 def get_validator(file_type: str) -> FileValidator:
-    from src.utils.validator_registry import registry
-    return registry.get(file_type)
+    """Public lookup; registry is constructed lazily (no import cycle)."""
+    from src.utils.validator_registry import get_validator as _get
+
+    return _get(file_type)

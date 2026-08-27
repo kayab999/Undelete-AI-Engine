@@ -81,7 +81,6 @@ class NewScanPage(QWidget):
         
         card_layout.addLayout(row_out)
         
-        card_layout.addLayout(row)
         self.layout.addWidget(card)
 
     def _setup_options(self):
@@ -95,8 +94,9 @@ class NewScanPage(QWidget):
         lbl.setFont(get_font(12, bold=True))
         card_layout.addWidget(lbl)
         
-        self.chk_repair = QCheckBox("Enable AI Header Hallucination (Requires GPU)")
-        self.chk_repair.setChecked(True)
+        self.chk_repair = QCheckBox("Enable Phase 2 Resurrection (rules + optional local GGUF) — explicit repair")
+        self.chk_repair.setChecked(False)
+        self.chk_repair.setToolTip("Phase 1 never silently repairs. Check to allow explicit resurrection after triage (ADR-005).")
         card_layout.addWidget(self.chk_repair)
         
         self.chk_genetic = QCheckBox("Use Genetic Algorithm for Reassembly (Slower, higher accuracy)")

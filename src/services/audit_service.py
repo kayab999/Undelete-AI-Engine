@@ -29,10 +29,11 @@ if TYPE_CHECKING:
 
 
 class AuditService:
-    """Phase implementation; session state lives on self.m."""
+    """Phase implementation; session state lives on self.m (via RecoverySession)."""
 
     def __init__(self, manager: UndeletionManager):
         self.m = manager
+        self.session = getattr(manager, "session", manager)
 
     def _manifest_path(self, output_dir: str) -> Path:
         return Path(output_dir) / MANIFEST_FILENAME

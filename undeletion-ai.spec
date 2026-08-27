@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('models', 'models'), ('src/gui/assets', 'src/gui/assets')]
+datas = [('models', 'models'), ('src/gui/assets', 'src/gui/assets'), ('README.md', '.'), ('USER_MANUAL.md', '.'), ('docs', 'docs')]
 binaries = []
 hiddenimports = ['PySide6.QtSvg', 'PySide6.QtXml']
 tmp_ret = collect_all('magic')
@@ -35,7 +35,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    console=False,
+    console=True,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,

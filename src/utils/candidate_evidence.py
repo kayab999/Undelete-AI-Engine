@@ -137,8 +137,7 @@ def _assess_text(data: bytes, sample: bytes) -> EvidenceDecision:
 
 def _assess_mp4(data: bytes, sample: bytes) -> EvidenceDecision:
     if b"ftyp" not in sample[:64] and b"moov" not in data and b"mdat" not in data:
-        if len(sample) < 64:
-            return EvidenceDecision(False, "mp4_insufficient_boxes", "classify", True, "mp4")
+        return EvidenceDecision(False, "mp4_insufficient_boxes", "classify", True, "mp4")
     return EvidenceDecision(True, "mp4_boxes_present", "reassemble", False, "mp4")
 
 

@@ -23,13 +23,13 @@ Product boundary: [ADR-006](docs/ADR-006-product-positioning.md) · [What we are
 - [x] **Peer tool slot:** `peer-handoff-v1` under BENCHMARK_PROTOCOL — optional PhotoRec + Undeletion decision trail; no general superiority narrative (`reports/peer_handoff_report.md`).
 - [x] **Case pack expansion (v0.2 evidence):** jpeg-noncontig, png-header-corrupt, zip-truncated, mixed-noise, long-scan-fragments.
 - [x] **RC2 release consolidation:** notes, deploy checklist, known limitations, SBOM, pip-audit workflow, `scripts/verify_release.py` (2026-07-30).
-- [ ] **Tag `v0.1.0-rc2`:** after green `python3 scripts/verify_release.py` on release host.
-- [ ] **Dependency Modernization:** Ensure `python-magic` / libmagic baseline is solid in Docker and docs.
+- [x] **Tag `v0.1.0-rc2`:** `fbb7b9c` tagged 2026-07-30 — `python3 scripts/verify_release.py` 19/19 PASS (lab RC, not consumer GA).
+- [x] **Dependency Modernization:** `python-magic` / `libmagic1` baseline solid in `Dockerfile` + `docker-compose.yml` + docs (RC2).
 - [ ] **Prompt Engineering:** Fine-tune local LLM prompts for complex ZIP/MP4 structure repair to minimize header hallucination (Phase 2 only).
 
 ### Medium Priority
 - [x] **Architecture audit (RC2):** [`reports/audits/ARCHITECTURE_AUDIT_RC2.md`](reports/audits/ARCHITECTURE_AUDIT_RC2.md) — session bag, cycles, layer rules (2026-07-30).
-- [ ] **Arch Phase 1 — dependency hygiene:** move LLM backends out of `services/bridge.py`; break validators↔registry cycle; lazy registry (no `sys.path` mutation).
+- [x] **Arch Phase 1 — dependency hygiene:** move LLM backends out of `services/bridge.py`; break validators↔registry cycle; lazy registry (no `sys.path` mutation) — **done on `arch/phase1-hygiene@030cf87`, not yet merged to `main`**.
 - [ ] **Arch Phase 2 — RecoverySession:** services take session context, not full Manager; FragmentStore/ArtifactStore ports; retire monkeypatch re-exports.
 - [ ] **Arch Phase 3 — integrity consistency:** atomic `.fragments` writes; structured cluster-truncation audit artifact.
 - [ ] **Advanced Forensic Reporting:** JSON/PDF export of reconstruction decisions suitable for legal/forensic documentation (audit is product, not garnish).

@@ -241,9 +241,23 @@ config  ↛ services
 
 | Work | Acceptance |
 | --- | --- |
-| Move LLM backends out of `services/bridge.py` | No `repair → services` edge |
-| Break validators cycle; lazy registry; no `sys.path.append` | One-way deps; testable registry |
-| Document dual bridge/triage names (optional soft renames later) | DEVELOPMENT_GUIDE clear |
+| Move LLM backends to `src/repair/backends.py` | `repair` does not import `services.bridge` |
+| `services/bridge.py` re-exports only | Backward-compatible import path |
+| `validator_base` + lazy registry; no `sys.path.append` | No module-top cycle; `reset_registry_for_tests` |
+| Architecture import checks | `tests/test_architecture_hygiene.py` |
+
+**Status:** implemented on branch `arch/phase1-hygiene` (post `v0.1.0-rc2` tag).
+
+Post-hygiene functional audit (checkpoint resume, MCP cache, Docker, GUI): [`RC3_AUDIT_AND_OPENCODE_HANDOVER.md`](RC3_AUDIT_AND_OPENCODE_HANDOVER.md). Architecture Phase 2 (`RecoverySession`) stays **after** `v0.1.0-rc3` correctness.
+
+**Residual after Phase 1 (A1-2):**
+
+```text
+A1-2 residual: test-only Manager shims remain
+  (get_validator / caps re-export for historical monkeypatches).
+Production layer edges A1-3 / A1-4 / A2-3 addressed.
+Full shim removal planned with RecoverySession in Phase 2.
+```
 
 ### Phase 2 — `RecoverySession` / context object (medium, behavior-preserving)
 

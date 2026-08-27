@@ -81,7 +81,8 @@ class SettingsPage(QWidget):
 
     def _load_settings(self):
         self.spin_ckpt.setValue(int(self.settings.value("checkpoint_interval", 10000)))
-        self.spin_max_size.setValue(int(self.settings.value("max_recovery_size", 1000)))
+        # Engine default is 500 MB (src/config.py MAX_RECOVERY_SIZE_MB); GUI previously 1000 was placebo
+        self.spin_max_size.setValue(int(self.settings.value("max_recovery_size", 500)))
         self.chk_gpu.setChecked(self.settings.value("enable_gpu", "true") == "true")
         self.combo_workers.setCurrentText(self.settings.value("max_workers", "Auto (CPU Count)"))
 
@@ -91,9 +92,24 @@ class SettingsPage(QWidget):
         self.settings.setValue("enable_gpu", "true" if self.chk_gpu.isChecked() else "false")
         self.settings.setValue("max_workers", self.combo_workers.currentText())
         
-        # Propagate to env for manager to pick up (if it uses os.getenv)
+        # Propagate to env for manager/pipeline to pick up (P1-8: wire, no placebo)
         import os
         os.environ["UNDELETE_CHECKPOINT_INTERVAL"] = str(self.spin_ckpt.value())
+        os.environ["UNDELETE_MAX_RECOVERY_MB"] = str(self.spin_max_size.value())
+        workers_text = self.combo_workers.currentText()
+        if workers_text.startswith("Auto"):
+            if "UNDELETE_NUM_WORKERS" in os.environ:
+                del os.environ["UNDELETE_NUM_WORKERS"]
+            if "UNDELETE_WORKERS" in os.environ:
+                del os.environ["UNDELETE_WORKERS"]
+        else:
+            try:
+                n = int(workers_text)
+                os.environ["UNDELETE_NUM_WORKERS"] = str(n)
+                # Keep alias for backward compat (pipeline reads both)
+                os.environ["UNDELETE_WORKERS"] = str(n)
+            except ValueError:
+                pass
         
         from PySide6.QtWidgets import QMessageBox
-        QMessageBox.information(self, "Settings Saved", "Application configuration has been updated.")
+        QMessageBox.information(self, "Settings Saved", "Application configuration has been updated.\nWorkers and recovery cap will apply to the next scan (pipeline reads UNDELETE_NUM_WORKERS / UNDELETE_MAX_RECOVERY_MB).")
