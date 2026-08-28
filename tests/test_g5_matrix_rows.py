@@ -53,26 +53,41 @@ def test_g5_corrupt_checkpoint_refuses_resume_cleanly(tmp_path):
 
 
 def test_g5_resurrect_rerun_is_idempotent_overwrite(tmp_path):
-    """G5 Row 10: Resurrect re-run on existing output dir overwrites cleanly without crash."""
+    """G5 Row 10: Resurrect re-run on partial output dir is idempotent under --rules-only.
+
+    Strong form: Partial state / previous run output -> re-run -> final output == clean run state.
+    Note: Scope is rules-only path; GGUF idempotency is undefined due to temperature.
+    """
     manager = UndeletionManager(classifier_path="nonexistent.pth", sequencer_path="nonexistent.pth")
     res_svc = ResurrectionService(manager)
 
-    # Create dummy broken sample
-    sample = tmp_path / "sample.jpg"
-    sample.write_bytes(b"\x00" * 64)
-    out_dir = str(tmp_path / "out")
+    # 1. Clean run
+    clean_dir = tmp_path / "clean_out"
+    sample_clean = clean_dir / "sample.jpg"
+    sample_clean.parent.mkdir(parents=True)
+    sample_clean.write_bytes(b"\xff\xd8" + b"\x00" * 30)
 
-    # Run 1: initial resurrection
-    res1 = res_svc.resurrect_file(str(sample), "jpeg", out_dir)
-    assert res1.output_path is not None
-    out_file = Path(res1.output_path)
-    assert out_file.exists()
+    res_clean = res_svc.resurrect_file(str(sample_clean), "jpeg", str(clean_dir), rules_only=True)
+    assert res_clean.output_path is not None
+    clean_file = Path(res_clean.output_path)
+    assert clean_file.exists()
+    clean_content = clean_file.read_bytes()
 
-    # Run 2: re-run resurrection on same path
-    res2 = res_svc.resurrect_file(str(sample), "jpeg", out_dir)
-    assert res2.success == res1.success
-    assert res2.output_path == res1.output_path
-    assert Path(res2.output_path).exists()
+    # 2. Partial state run (simulating interrupted / stale prior run output)
+    rerun_dir = tmp_path / "rerun_out"
+    sample_rerun = rerun_dir / "sample.jpg"
+    sample_rerun.parent.mkdir(parents=True)
+    sample_rerun.write_bytes(b"\xff\xd8" + b"\x00" * 30)
+
+    stale_resurrected = rerun_dir / "resurrected"
+    stale_resurrected.mkdir(parents=True)
+    (stale_resurrected / "sample.jpg").write_bytes(b"stale_garbage_content")
+
+    res_rerun = res_svc.resurrect_file(str(sample_rerun), "jpeg", str(rerun_dir), rules_only=True)
+    assert res_rerun.output_path is not None
+    rerun_file = Path(res_rerun.output_path)
+    assert rerun_file.exists()
+    assert rerun_file.read_bytes() == clean_content
 
 
 def test_g5_gguf_missing_defaults_to_rules_only_lease_doc(tmp_path):

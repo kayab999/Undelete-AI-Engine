@@ -17,6 +17,16 @@ def test_manager_initialization():
     manager = UndeletionManager(classifier_path="nonexistent.pth", sequencer_path="nonexistent.pth")
     assert manager.degraded_mode is True
 
+
+def test_cnn_weights_missing_error_surface(caplog):
+    """G5 Row 5: CNN weights missing sets degraded_mode=True and logs explicit warning naming expected model paths."""
+    import logging
+    with caplog.at_level(logging.WARNING):
+        manager = UndeletionManager(classifier_path="models/missing_clf.pth", sequencer_path="models/missing_seq.pth")
+    assert manager.degraded_mode is True
+    assert manager.reassembler is None
+    assert any("AI models not found at models/missing_clf.pth or models/missing_seq.pth" in record.message for record in caplog.records)
+
 def test_lock_mechanism(output_dir):
     # We need to simulate a long running operation or just manually check the lock
     lock_path = Path(output_dir) / ".undeletion.lock"
