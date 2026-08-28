@@ -22,9 +22,6 @@ from src.config import (
     REPAIRER_PATH,
     HEALTHY_THRESHOLD,
     CORRUPT_THRESHOLD,  # noqa: F401 — re-exported for historical tests
-    # Re-exported so tests can monkeypatch caps on this module (historical import path)
-    MAX_FRAGMENT_COUNT as MAX_FRAGMENT_COUNT,  # noqa: F401
-    MAX_FRAGMENT_STORE_MB as MAX_FRAGMENT_STORE_MB,  # noqa: F401
     MAX_RECOVERY_SIZE_MB as MAX_RECOVERY_SIZE_MB,  # noqa: F401
     MIN_FREE_DISK_MB as MIN_FREE_DISK_MB,  # noqa: F401
 )
@@ -157,13 +154,6 @@ class UndeletionManager:
     @_gui_cancel_token.setter
     def _gui_cancel_token(self, value):
         self.session._gui_cancel_token = value
-
-    def __getattr__(self, name):
-        # Delegate unknown attrs to session (for future session fields)
-        session = object.__getattribute__(self, "session") if "session" in self.__dict__ else None
-        if session is not None and hasattr(session, name):
-            return getattr(session, name)
-        raise AttributeError(f"{type(self).__name__!r} object has no attribute {name!r}")
 
     # ------------------------------------------------------------------
     # Public API — thin facade (stable for CLI / GUI / MCP)

@@ -89,11 +89,11 @@ def test_scan_aborts_on_fragment_count_cap(tmp_path, monkeypatch):
     monkeypatch.setenv("UNDELETE_IMAGE_ROOTS", str(tmp_path))
     monkeypatch.setenv("UNDELETE_MAX_FRAGMENT_COUNT", "2")
     monkeypatch.setenv("UNDELETE_MAX_FRAGMENT_MB", "2048")
-    # Reload caps from env via module values used at call time — patch manager config symbols
-    import src.services.manager as manager_mod
+    # Caps read from src.config at call time (GA-002: manager shims retired)
+    import src.config as config_mod
 
-    monkeypatch.setattr(manager_mod, "MAX_FRAGMENT_COUNT", 2)
-    monkeypatch.setattr(manager_mod, "MAX_FRAGMENT_STORE_MB", 2048)
+    monkeypatch.setattr(config_mod, "MAX_FRAGMENT_COUNT", 2)
+    monkeypatch.setattr(config_mod, "MAX_FRAGMENT_STORE_MB", 2048)
 
     img = tmp_path / "disk.img"
     # Enough blocks for pipeline; interesting text-like content
@@ -113,11 +113,11 @@ def test_scan_aborts_on_fragment_count_cap(tmp_path, monkeypatch):
 
 def test_scan_aborts_on_fragment_mb_cap(tmp_path, monkeypatch):
     monkeypatch.setenv("UNDELETE_IMAGE_ROOTS", str(tmp_path))
-    import src.services.manager as manager_mod
+    import src.config as config_mod
 
     # P2-28: exercise real MB path (not count). Disable count, set 1 MB cap, write >1 MB of fragments.
-    monkeypatch.setattr(manager_mod, "MAX_FRAGMENT_STORE_MB", 1)  # 1 MB
-    monkeypatch.setattr(manager_mod, "MAX_FRAGMENT_COUNT", 0)  # 0 = no count limit (exercise MB)
+    monkeypatch.setattr(config_mod, "MAX_FRAGMENT_STORE_MB", 1)  # 1 MB
+    monkeypatch.setattr(config_mod, "MAX_FRAGMENT_COUNT", 0)  # 0 = no count limit (exercise MB)
 
     img = tmp_path / "disk.img"
     block = b"UNDELETION_E2E_AUDIT_MARKER\n" + b"B" * (512 - 28)

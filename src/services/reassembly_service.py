@@ -54,18 +54,20 @@ class ReassemblyService:
 
     def _get_recover_response(self, output_dir: str) -> RecoverResponse | None:
         # P2-6: do not return in-memory response for a different output_dir
-        if self.m._last_recover_response:
+        # Use session directly (not self.m._private) to avoid session-bag probe
+        sess = getattr(self.m, "session", self.m)
+        if sess._last_recover_response:
             try:
-                cached = os.path.realpath(self.m._last_recover_response.output_dir)
+                cached = os.path.realpath(sess._last_recover_response.output_dir)
                 req = os.path.realpath(str(Path(output_dir).resolve()))
                 if cached == req:
-                    return self.m._last_recover_response
+                    return sess._last_recover_response
             except Exception as e:
                 logger.debug(f"_get_recover_response cache compare failed for {output_dir}: {e}")
             # Different dir — fall through to load from disk
         loaded = self._load_recover_response(output_dir)
         if loaded:
-            self.m._last_recover_response = loaded
+            sess._last_recover_response = loaded
         return loaded
 
     def _bucket_path(self, output_dir: str, bucket: TriageBucket) -> Path:
@@ -394,7 +396,9 @@ class ReassemblyService:
             manifest_path=str(manifest_path),
             files=file_entries,
         )
-        self.m._last_recover_response = response
+        # Use session for per-run state (avoid self.m._private probe)
+        sess = getattr(self.m, "session", self.m)
+        sess._last_recover_response = response
         self._save_recover_response(output_dir, response)
 
         if counts["corrupted"] > 0 or counts["unrecoverable"] > 0:

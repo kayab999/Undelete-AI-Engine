@@ -12,11 +12,7 @@ import time
 from pathlib import Path
 from typing import Callable, Optional, TYPE_CHECKING
 
-from src.config import (
-    MIN_FREE_DISK_MB,
-    MAX_FRAGMENT_STORE_MB,
-    MAX_FRAGMENT_COUNT,
-)
+from src.config import MIN_FREE_DISK_MB
 from src.utils.pipeline import ProcessingPipeline
 from src.utils.reporter import ScanReporter
 from src.utils.logger import logger
@@ -207,11 +203,11 @@ class ScanService:
         for class_name in self.m.class_map.values():
             (fragments_root / class_name).mkdir(parents=True, exist_ok=True)
 
-        # Resolve caps via manager module so tests can monkeypatch src.services.manager.*
-        import src.services.manager as _mgr_mod
+        # Resolve caps from config (GA-002: manager shims retired)
+        from src import config as _cfg
 
-        cap_mb = getattr(_mgr_mod, "MAX_FRAGMENT_STORE_MB", MAX_FRAGMENT_STORE_MB)
-        cap_count = getattr(_mgr_mod, "MAX_FRAGMENT_COUNT", MAX_FRAGMENT_COUNT)
+        cap_mb = _cfg.MAX_FRAGMENT_STORE_MB
+        cap_count = _cfg.MAX_FRAGMENT_COUNT
         max_fragment_bytes = cap_mb * 1024 * 1024 if cap_mb > 0 else None
         max_fragment_count = cap_count if cap_count > 0 else None
 
