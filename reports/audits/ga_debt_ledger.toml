@@ -229,3 +229,24 @@ verify = [
 ]
 lease_expires = "2026-12-31"
 lease_rationale = "Current 3 destructive tests cover critical paths (pipeline blast radius, IPC poison, worker kill). Expansion deferred to post-GA with review at next release cycle."
+
+
+# ---------------------------------------------------------------------------
+# Architecture (scheduled post-GA)
+# ---------------------------------------------------------------------------
+
+[[item]]
+id = "GA-011"
+title = "Services take full Manager, not session context only (ROADMAP Arch Phase 2)"
+class = "architecture"
+severity = "P2"
+status = "open"
+disposition = "scheduled"
+origin = "ROADMAP.md Arch Phase 2; empirical coupling from GA-006 stub (manager.py:80-81, 8 public members)"
+evidence = ["src/services/manager.py", "src/services/session.py", "ROADMAP.md"]
+resolution = "Inject RecoverySession context into phase services (constructor parameter) instead of full UndeletionManager; expose FragmentStore/ArtifactStore ports"
+verify = [
+    "python3 -m pytest tests/test_architecture_hygiene.py -q",
+]
+lease_expires = ""
+lease_rationale = "Not an honest-1.0 gate: phase services read public facade members (by-design orchestration) and per-run private state already lives on RecoverySession (GA-001). Contract narrowing deferred post-GA."
