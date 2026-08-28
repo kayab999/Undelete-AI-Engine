@@ -115,19 +115,19 @@ Most technical-debt audits check what the code *does*; usable-app audits must ch
 code *does when things go wrong*. Every cell must cite a test or recorded evidence. **G5 is
 green only when every row has a populated, test-cited cell.**
 
-| Failure mode | Expected surface | Partial-state policy | Status | Citation | Asserts |
-|---|---|---|---|---|---|
-| Image missing / unreadable | Actionable message, ValueError | none | verified | `tests/test_disk_ops.py::test_invalid_path` | raises ValueError naming unreadable path |
-| Image outside `UNDELETE_IMAGE_ROOTS` | Sandbox rejection message | none | verified | `tests/test_security.py::TestReadPathValidation::test_blocked_sensitive_path` | raises ValueError naming blocked path |
-| Output sandbox violation / symlink escape | Rejection | none | verified | `tests/test_security.py::TestSymlinkSecurity::test_symlink_to_forbidden_dir_blocked` | raises ValueError on forbidden target |
-| Disk below `UNDELETE_MIN_FREE_DISK_MB` | Pre-flight message, abort | none | verified | `tests/test_g5_matrix_rows.py::test_g5_free_disk_below_floor_refuses_scan_and_reassembly` | raises IOError naming output dir on low disk |
-| CNN weights missing (`models/*.pth`) | Degraded mode flag + fallback | none | verified | `tests/test_manager.py::test_cnn_weights_missing_error_surface` | sets degraded_mode=True and logs warning naming expected model paths |
-| GGUF + fallback both missing | Degraded rules-only execution (GA-008 scheduled) | none | known-limitation | `tests/test_g5_matrix_rows.py::test_g5_gguf_missing_defaults_to_rules_only_lease_doc` | defaults to rules_only repair (ref GA-008) |
-| MCP token unset with `REQUIRE_TOKEN=1` | Fail-closed HTTP 401 | none | verified | `tests/test_mcp_resurrect.py::test_mcp_auth_require_token_fail_closed` | returns HTTP 401 unauthorized |
-| Worker killed / OOM mid-scan | `ScanIncompleteError` halt | documented | verified | `tests/destructive/test_pipeline_blast_radius.py::test_pipeline_worker_sigkill_blast_radius` | raises ScanIncompleteError on SIGKILL |
-| Corrupt/interrupted checkpoint | Clean refuse-to-resume | documented | verified | `tests/test_g5_matrix_rows.py::test_g5_corrupt_checkpoint_refuses_resume_cleanly` | raises IOError naming corrupt checkpoint path |
-| `resurrect` interrupted, re-run | Overwrite-based deterministic re-run | documented | verified | `tests/test_g5_matrix_rows.py::test_g5_resurrect_rerun_is_idempotent_overwrite` | overwrites output path without error |
-| Prior run's output dir / lock held | Output lock blocking | documented | verified | `tests/test_output_lock.py::test_run_scan_blocked_when_lock_held` | raises BlockingIOError when lock held |
+| Failure mode | Expected surface | Partial-state policy | Status | Citation | Asserts | Mutation Verified |
+|---|---|---|---|---|---|---|
+| Image missing / unreadable | Actionable message, ValueError | none | verified | `tests/test_disk_ops.py::test_invalid_path` | raises ValueError naming unreadable path | 2026-08-28 |
+| Image outside `UNDELETE_IMAGE_ROOTS` | Sandbox rejection message | none | verified | `tests/test_security.py::TestReadPathValidation::test_blocked_sensitive_path` | raises ValueError naming blocked path | 2026-08-28 |
+| Output sandbox violation / symlink escape | Rejection | none | verified | `tests/test_security.py::TestSymlinkSecurity::test_symlink_to_forbidden_dir_blocked` | raises ValueError on forbidden target | 2026-08-28 |
+| Disk below `UNDELETE_MIN_FREE_DISK_MB` | Pre-flight message, abort | none | verified | `tests/test_g5_matrix_rows.py::test_g5_free_disk_below_floor_refuses_scan_and_reassembly` | raises IOError naming output dir on low disk | 2026-08-28 |
+| CNN weights missing (`models/*.pth`) | Degraded mode flag + fallback | none | verified | `tests/test_manager.py::test_cnn_weights_missing_error_surface` | sets degraded_mode=True and logs warning naming expected model paths | 2026-08-28 |
+| GGUF + fallback both missing | Degraded rules-only execution (GA-008 scheduled) | none | known-limitation | `tests/test_g5_matrix_rows.py::test_g5_gguf_missing_defaults_to_rules_only_lease_doc` | defaults to rules_only repair (ref GA-008) | N/A |
+| MCP token unset with `REQUIRE_TOKEN=1` | Fail-closed HTTP 401 | none | verified | `tests/test_mcp_resurrect.py::test_mcp_auth_require_token_fail_closed` | returns HTTP 401 unauthorized | 2026-08-28 |
+| Worker killed / OOM mid-scan | `ScanIncompleteError` halt | documented | verified | `tests/destructive/test_pipeline_blast_radius.py::test_pipeline_worker_sigkill_blast_radius` | raises ScanIncompleteError on SIGKILL | 2026-08-28 |
+| Corrupt/interrupted checkpoint | Clean refuse-to-resume | documented | verified | `tests/test_g5_matrix_rows.py::test_g5_corrupt_checkpoint_refuses_resume_cleanly` | raises IOError naming corrupt checkpoint path | 2026-08-28 |
+| `resurrect` interrupted, re-run | Overwrite-based deterministic re-run | documented | verified | `tests/test_g5_matrix_rows.py::test_g5_resurrect_rerun_is_idempotent_overwrite` | overwrites output path without error | 2026-08-28 |
+| Prior run's output dir / lock held | Output lock blocking | documented | verified | `tests/test_output_lock.py::test_run_scan_blocked_when_lock_held` | raises BlockingIOError when lock held | 2026-08-28 |
 
 ---
 

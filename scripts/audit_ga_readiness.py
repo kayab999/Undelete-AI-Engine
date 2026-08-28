@@ -432,6 +432,7 @@ def run_g5_matrix_check(items: list[dict]) -> tuple[bool, str]:
                     "status": cols[3],
                     "citation": cols[4].strip("`"),
                     "asserts": cols[5] if len(cols) > 5 else "",
+                    "mutation_verified": cols[6] if len(cols) > 6 else "",
                 })
 
     EXPECTED_G5_ROW_COUNT = 11
@@ -449,10 +450,14 @@ def run_g5_matrix_check(items: list[dict]) -> tuple[bool, str]:
         st = row["status"]
         cit = row["citation"]
         mode = row["mode"]
+        mut_ver = row.get("mutation_verified", "")
 
         if st not in ("verified", "known-limitation"):
             problems.append(f"row '{mode}': unknown status '{st}'")
             continue
+
+        if st == "verified" and not mut_ver:
+            problems.append(f"row '{mode}': verified status requires non-empty 'Mutation Verified' date/value")
 
         if st == "known-limitation":
             limitation_count += 1
@@ -569,6 +574,24 @@ def _git_head() -> str:
         return "unknown"
 
 
+def _working_tree_clean() -> bool:
+    try:
+        r = subprocess.run(
+            ["git", "status", "--porcelain"], cwd=ROOT,
+            capture_output=True, text=True, timeout=15,
+        )
+        if r.returncode != 0:
+            return False
+        dirty_lines = [
+            line for line in r.stdout.splitlines()
+            if line.strip() and not line.endswith("docs/validation/GA_WORKPLAN.md")
+            and "data/case_packs/" not in line
+        ]
+        return len(dirty_lines) == 0
+    except Exception:
+        return False
+
+
 def emit_evidence(gate_results: dict, items: list[dict], regressed: list[dict], wiring_errors: list[dict], verdict: bool) -> Path:
     """Write immutable evidence JSON."""
     EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
@@ -584,6 +607,7 @@ def emit_evidence(gate_results: dict, items: list[dict], regressed: list[dict], 
         "target_release": "v1.0.0",
         "interpreter": _resolve_python(),
         "git_head": _git_head(),
+        "working_tree_clean": _working_tree_clean(),
         "verdict": "GA_READY" if verdict else "NOT_READY",
         "gates": gate_results,
         "open_must_fix_ga": [i["id"] for i in open_mfg],
