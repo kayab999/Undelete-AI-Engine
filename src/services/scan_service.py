@@ -241,8 +241,15 @@ class ScanService:
 
         if safe_checkpoint and os.path.exists(safe_checkpoint):
             is_resume = True
-            with open(safe_checkpoint, "r") as f:
-                ckpt_data = json.load(f)
+            try:
+                with open(safe_checkpoint, "r") as f:
+                    ckpt_data = json.load(f)
+            except (json.JSONDecodeError, ValueError) as e:
+                logger.error("Corrupt checkpoint file at %s: %s", safe_checkpoint, e)
+                raise IOError(
+                    f"Checkpoint corrupt or unparseable: {safe_checkpoint}. "
+                    "Refusing to resume. Remove or fix the checkpoint file before rescanning."
+                ) from e
 
             # Bind to image identity if present (P2-3)
             if "image_sha256" in ckpt_data or "image_size" in ckpt_data:
