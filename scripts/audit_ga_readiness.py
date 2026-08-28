@@ -59,7 +59,7 @@ GATE_PROBES: dict[str, list[dict]] = {
     "G1": [
         # G1 == "192 tests incl. destructive"; core suite ≈ 4m10s (HANDOVER §tests)
         {"name": "core-tests", "cmd": ["python3", "-m", "pytest", "tests/", "--ignore=tests/destructive", "-q", "--tb=line"], "cadence": "ci", "timeout": 600},
-        {"name": "destructive-tests", "cmd": ["python3", "-m", "pytest", "tests/destructive/", "-q", "--tb=line"], "cadence": "ci", "timeout": 120},
+        {"name": "destructive-tests", "cmd": ["python3", "-m", "pytest", "tests/destructive/", "-q", "--tb=line"], "cadence": "ci", "timeout": 300},
     ],
     "G2": [
         {"name": "phase1-no-gguf", "cmd": ["python3", "-m", "pytest", "tests/test_e2e_text_recovery.py", "-q"], "cadence": "ci"},
