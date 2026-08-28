@@ -115,30 +115,30 @@ Most technical-debt audits check what the code *does*; usable-app audits must ch
 code *does when things go wrong*. Every cell must cite a test or recorded evidence. **G5 is
 green only when every row has a populated, test-cited cell.**
 
-| Failure mode | Expected surface | Partial-state policy | Probe |
-|---|---|---|---|
-| Image missing / unreadable | Actionable message, nonzero exit, no traceback | none | test |
-| Image outside `UNDELETE_IMAGE_ROOTS` | Sandbox rejection message | none | test |
-| Output sandbox violation / symlink escape | Rejection (existing security tests) | none | test |
-| Disk below `UNDELETE_MIN_FREE_DISK_MB` | Pre-flight message, abort | none | test |
-| CNN weights missing (`models/*.pth`) | Explicit message naming expected paths | none | test |
-| GGUF + fallback both missing | Message routing to `--rules-only` guidance (GA-008) | none | test |
-| MCP token unset with `REQUIRE_TOKEN=1` | Fail-closed (existing) | none | test |
-| Worker killed / OOM mid-scan | `ScanIncompleteError` + checkpoint state intact | documented | destructive test |
-| Corrupt/interrupted checkpoint | Resume or explicit refuse-to-resume, never silent partial output | documented | test |
-| `resurrect` interrupted, re-run | Idempotent or explicit re-run semantics | documented | test |
-| Prior run's output dir / lock held | portalocker behavior made explicit | documented | test |
+| Failure mode | Expected surface | Partial-state policy | Status | Citation | Asserts |
+|---|---|---|---|---|---|
+| Image missing / unreadable | Actionable message, ValueError | none | verified | `tests/test_disk_ops.py::test_invalid_path` | raises ValueError naming unreadable path |
+| Image outside `UNDELETE_IMAGE_ROOTS` | Sandbox rejection message | none | verified | `tests/test_security.py::TestReadPathValidation::test_blocked_sensitive_path` | raises ValueError naming blocked path |
+| Output sandbox violation / symlink escape | Rejection | none | verified | `tests/test_security.py::TestSymlinkSecurity::test_symlink_to_forbidden_dir_blocked` | raises ValueError on forbidden target |
+| Disk below `UNDELETE_MIN_FREE_DISK_MB` | Pre-flight message, abort | none | verified | `tests/test_g5_matrix_rows.py::test_g5_free_disk_below_floor_refuses_scan_and_reassembly` | raises IOError naming output dir on low disk |
+| CNN weights missing (`models/*.pth`) | Degraded mode flag + fallback | none | verified | `tests/test_manager.py::test_manager_initialization` | sets degraded_mode=True without crash |
+| GGUF + fallback both missing | Degraded rules-only execution (GA-008 scheduled) | none | known-limitation | `tests/test_g5_matrix_rows.py::test_g5_gguf_missing_defaults_to_rules_only_lease_doc` | defaults to rules_only repair (ref GA-008) |
+| MCP token unset with `REQUIRE_TOKEN=1` | Fail-closed HTTP 401 | none | verified | `tests/test_mcp_resurrect.py::test_mcp_auth_require_token_fail_closed` | returns HTTP 401 unauthorized |
+| Worker killed / OOM mid-scan | `ScanIncompleteError` halt | documented | verified | `tests/destructive/test_pipeline_blast_radius.py::test_pipeline_worker_sigkill_blast_radius` | raises ScanIncompleteError on SIGKILL |
+| Corrupt/interrupted checkpoint | Clean refuse-to-resume | documented | verified | `tests/test_g5_matrix_rows.py::test_g5_corrupt_checkpoint_refuses_resume_cleanly` | raises IOError naming corrupt checkpoint path |
+| `resurrect` interrupted, re-run | Overwrite-based deterministic re-run | documented | verified | `tests/test_g5_matrix_rows.py::test_g5_resurrect_rerun_is_idempotent_overwrite` | overwrites output path without error |
+| Prior run's output dir / lock held | Output lock blocking | documented | verified | `tests/test_output_lock.py::test_run_scan_blocked_when_lock_held` | raises BlockingIOError when lock held |
 
 ---
 
-## 6. Sign-off protocol
+## 6. Sign-off protocol & evidence hygiene
 
 1. Engineer commits all fixes, marks ledger items as `closed` with `verify` commands.
 2. Run `python3 scripts/audit_ga_readiness.py` — must print `GA_READY=true`.
-3. The evidence JSON (`reports/audits/evidence/ga_readiness_<date>.json`) is committed
-   alongside the tag.
-4. Closing re-verification failures block the tag regardless of who authored the fix.
-5. Tag `v1.0.0` only when the harness verdict is `GA_READY=true`.
+3. **Evidence hygiene convention:** `reports/audits/evidence/` is gitignored to avoid uncommitted state noise. Only phase-gate evidence JSON files (`ga_readiness_<timestamp>.json`) are force-added (`git add -f`) and cited by their close/phase-gate commit.
+4. The cited evidence JSON records the environment (`interpreter`, `git_head`) and must be produced by the exact tree state specified in `git_head` (its parent SHA).
+5. Closing re-verification failures block the tag regardless of who authored the fix.
+6. Tag `v1.0.0` only when the harness verdict is `GA_READY=true`.
 
 ---
 

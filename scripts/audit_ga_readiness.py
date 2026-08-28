@@ -72,7 +72,9 @@ GATE_PROBES: dict[str, list[dict]] = {
     "G4": [
         {"name": "checkpoint-tests", "cmd": ["python3", "-m", "pytest", "tests/", "-q", "-k", "checkpoint or save_state or atomic"], "cadence": "ci"},
     ],
-    "G5": [],  # Populated by error-path matrix coverage check
+    "G5": [
+        {"name": "error-path-matrix", "cmd": "internal:g5_matrix_check", "cadence": "ci"},
+    ],
     "G6": [
         {"name": "sbom-exists", "cmd": ["test", "-f", "sbom/cyclonedx.json"], "cadence": "release"},
     ],
@@ -242,14 +244,21 @@ def collect_test_ids(timeout: int = 120) -> tuple[list[str], str]:
 
 
 def _verify_reference_resolves(target: str, test_ids: list[str]) -> bool:
-    """Check a verify command references at least one collected test id.
+    """Check a verify command or matrix citation references at least one collected test id.
 
-    Accepts: `pytest <file>::<nodeid> ...` or `pytest <file>.py -k <kw>`.
+    Accepts: raw node ID (`tests/foo.py::test_bar`), `pytest <file>::<nodeid> ...`, or `pytest <file>.py -k <kw>`.
     """
     target = target.strip()
     if "::" in target:
-        expected = target.split()[1]
-        return expected in test_ids
+        # Check if target is directly a node ID (e.g. tests/foo.py::test_bar)
+        if target in test_ids:
+            return True
+        # Otherwise extract node ID from command string (e.g. python3 -m pytest tests/foo.py::test_bar)
+        toks = target.split()
+        for tok in toks:
+            if "::" in tok:
+                return tok in test_ids
+        return False
     if "-k" in target:
         parts = target.split()
         try:
@@ -379,6 +388,84 @@ def run_claim_lint() -> tuple[bool, str]:
     return True, "clean"
 
 
+def run_g5_matrix_check(items: list[dict]) -> tuple[bool, str]:
+    """Parse G5 error-path matrix from GA_READINESS_AUDIT.md and verify all citations.
+
+    Validates:
+    - Matrix section §5 exists and has at least 1 row
+    - Every row has a valid Status ('verified' or 'known-limitation')
+    - Every 'known-limitation' row references an open ledger item (e.g. GA-008)
+    - Every row citation resolves to a collected pytest test node ID
+    """
+    audit_doc = ROOT / "docs" / "validation" / "GA_READINESS_AUDIT.md"
+    if not audit_doc.is_file():
+        return False, "GA_READINESS_AUDIT.md missing"
+
+    lines = audit_doc.read_text(encoding="utf-8").splitlines()
+    matrix_rows: list[dict[str, str]] = []
+    in_section = False
+    header_seen = False
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("## 5. Error-path audit matrix"):
+            in_section = True
+            continue
+        if in_section and stripped.startswith("## "):
+            break
+        if in_section and stripped.startswith("| Failure mode |"):
+            header_seen = True
+            continue
+        if in_section and header_seen and stripped.startswith("|") and not stripped.startswith("|---"):
+            cols = [c.strip() for c in stripped.split("|")[1:-1]]
+            if len(cols) >= 5:
+                matrix_rows.append({
+                    "mode": cols[0],
+                    "surface": cols[1],
+                    "policy": cols[2],
+                    "status": cols[3],
+                    "citation": cols[4].strip("`"),
+                    "asserts": cols[5] if len(cols) > 5 else "",
+                })
+
+    if not matrix_rows:
+        return False, "G5 matrix has 0 rows in GA_READINESS_AUDIT.md"
+
+    test_ids, _raw = collect_test_ids()
+    open_item_ids = {it["id"] for it in items if it["status"] in ("open", "resolved-pending-verify")}
+
+    problems: list[str] = []
+    verified_count = 0
+    limitation_count = 0
+
+    for row in matrix_rows:
+        st = row["status"]
+        cit = row["citation"]
+        mode = row["mode"]
+
+        if st not in ("verified", "known-limitation"):
+            problems.append(f"row '{mode}': unknown status '{st}'")
+            continue
+
+        if st == "known-limitation":
+            limitation_count += 1
+            # Must reference an open ledger item in surface or asserts (e.g. GA-008)
+            found_ref = any(open_id in row["surface"] or open_id in row["asserts"] for open_id in open_item_ids)
+            if not found_ref:
+                problems.append(f"row '{mode}' known-limitation must cite open ledger item (e.g. GA-008)")
+        else:
+            verified_count += 1
+
+        if not _verify_reference_resolves(cit, test_ids):
+            problems.append(f"row '{mode}' citation dangling: {cit}")
+
+    if problems:
+        return False, "; ".join(problems[:10])
+
+    detail = f"G5 matrix: {len(matrix_rows)} rows ({verified_count} verified, {limitation_count} known-limitation)"
+    return True, detail
+
+
 # ── Gate evaluation ───────────────────────────────────────────────────────
 
 def evaluate_gate(gate_id: str, cadence: str | None, items: list[dict]) -> tuple[bool, list[dict]]:
@@ -408,6 +495,9 @@ def evaluate_gate(gate_id: str, cadence: str | None, items: list[dict]) -> tuple
             results.append({"name": probe["name"], "status": "PASS" if ok else "FAIL", "detail": detail})
         elif cmd == "internal:dangling_check":
             ok, detail = run_dangling_check(items)
+            results.append({"name": probe["name"], "status": "PASS" if ok else "FAIL", "detail": detail})
+        elif cmd == "internal:g5_matrix_check":
+            ok, detail = run_g5_matrix_check(items)
             results.append({"name": probe["name"], "status": "PASS" if ok else "FAIL", "detail": detail})
         else:
             to = probe.get("timeout", 300)

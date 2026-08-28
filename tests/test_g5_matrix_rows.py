@@ -1,6 +1,5 @@
 import os
 import shutil
-import tempfile
 import pytest
 from pathlib import Path
 from unittest.mock import patch
@@ -68,7 +67,6 @@ def test_g5_resurrect_rerun_is_idempotent_overwrite(tmp_path):
     assert res1.output_path is not None
     out_file = Path(res1.output_path)
     assert out_file.exists()
-    mtime1 = out_file.stat().st_mtime_ns
 
     # Run 2: re-run resurrection on same path
     res2 = res_svc.resurrect_file(str(sample), "jpeg", out_dir)
