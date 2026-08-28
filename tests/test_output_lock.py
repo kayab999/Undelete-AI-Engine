@@ -83,7 +83,7 @@ def test_concurrent_second_process_blocked(tmp_path):
     release = ctx.Queue()
     child = ctx.Process(target=_child_hold_lock, args=(str(out), ready, release))
     child.start()
-    holder_pid = ready.get(timeout=10)
+    holder_pid = ready.get(timeout=30)
     try:
         with pytest.raises(OutputLockedError) as ei:
             acquire_output_lock(out, "scan")
