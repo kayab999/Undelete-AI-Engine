@@ -1,6 +1,6 @@
 # Undeletion — Evidence-Guided Reconstruction Engine
 
-**Current candidate:** `v0.1.0-rc2` · prior freeze `v0.1.0-rc1` · see [release notes](docs/release/RELEASE_NOTES_v0.1.0-rc2.md) · [HANDOVER.md](HANDOVER.md)
+**Current candidate:** `v0.1.0-rc4` · prior `v0.1.0-rc3` `f51c37e` · see [release notes](docs/release/RELEASE_NOTES_v0.1.0-rc4.md) · [HANDOVER.md](HANDOVER.md)
 
 Traditional **file carving** recovers what still has enough structure to be identified. When a file is fragmented, partially overwritten, or metadata-damaged, the usual result is a corrupt file—or no result.
 

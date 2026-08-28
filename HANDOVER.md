@@ -4,9 +4,9 @@
 **Author context:** Enterprise audit + OpenCode RC handover (RC3).  
 **Purpose:** Enable any human or AI tool to resume work without prior chat context.  
 **Workspace:** `/home/carlos/undeletion`  
-**Branch:** `arch/phase1-hygiene` @ `030cf87`  
-**Freeze status:** **`v0.1.0-rc2` FROZEN** — git tag `v0.1.0-rc2` at `fbb7b9c` (lab RC, not GA). `main` tip `7d12c6c` holds architecture docs post-tag.  
-**Authority for next work:** `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` (2026-08-27) — supersedes this file for bug catalog and phases. `docs/validation/TECHNICAL_AUDIT.md` is release-readiness authority for RC2.
+**Branch:** `main` @ `029dd45` (post-`arch/phase1-hygiene` merge)  
+**Freeze status:** **`v0.1.0-rc4` FROZEN** — git tags `v0.1.0-rc3` `f51c37e`, `v0.1.0-rc4` `37100cf` (lab RCs, not GA). Prior `v0.1.0-rc2` at `fbb7b9c`.  
+**Authority for next work:** `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` (2026-08-27) + `docs/ADR-008-recovery-session.md` — supersedes this file for bug catalog and phases. `docs/validation/TECHNICAL_AUDIT.md` is release-readiness authority for RC4.
 
 ---
 
@@ -18,10 +18,10 @@
 | **Core invariant** | **Pipeline > Model** — classify → cluster → reassemble → triage → [explicit resurrect] |
 | **Product law** | Phase 1 never silently auto-repairs; Phase 2 Resurrect is explicit (`docs/ADR-005`) |
 | **vs PhotoRec** | Complementary next stage when carving ends — **not** a PhotoRec replacement war (`docs/ADR-006`) |
-| **Maturity** | **`v0.1.0-rc2`** lab RC tagged `fbb7b9c`; **`192 tests passed`** (189 core + 3 destructive, ~4m10s, `QT_QPA_PLATFORM=offscreen`); `ruff` clean, `bandit -ll` clean, `verify_release --skip-tests` 18/18 |
-| **Version module** | `src/version.py` `0.1.0-rc2` |
+| **Maturity** | **`v0.1.0-rc4`** lab RC tagged `37100cf`; **`192 tests passed`** (189 core + 3 destructive, ~4m10s, `QT_QPA_PLATFORM=offscreen`); `ruff` clean, `bandit -ll` clean, `verify_release 19/19` |
+| **Version module** | `src/version.py` `0.1.0-rc4` |
 | **Git remote** | **none** (`git remote -v` empty) — tag/push operator-owned |
-| **Next ship** | **`v0.1.0-rc3`** correctness RC (P0/P1 checkpoint, MCP, Docker/GUI) — not 1.0.0 |
+| **Next ship** | **`v1.0.0` GA** (honest 1.0: `P2-4` embedder fallback done, `P2-28` MB test, shims cleanup) — not RC |
 | **Single source of product truth** | [`docs/ADR-006-product-positioning.md`](docs/ADR-006-product-positioning.md) |
 | **Resume from** | `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` §§4–6 for bug catalog and phased workplan |
 

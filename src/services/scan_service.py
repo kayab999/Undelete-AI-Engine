@@ -134,20 +134,22 @@ class ScanService:
                 for chunk in iter(lambda: f.read(1024 * 1024), b""):
                     sha256.update(chunk)
             file_size = image_path.stat().st_size
-        except Exception:
+        except Exception as e:
+            logger.debug(f"_compute_image_identity direct read failed for {image_path}: {e}")
             # fallback to DiskImageReader hash if direct read fails
             try:
                 with DiskImageReader(image_path) as reader:
                     file_size = reader.file_size
                     # DiskImageReader.calculate_hash may be heavy; use empty
                     sha256 = hashlib.sha256(str(file_size).encode())
-            except Exception:
-                pass
+            except Exception as e2:
+                logger.debug(f"_compute_image_identity fallback also failed for {image_path}: {e2}")
         try:
             with DiskImageReader(image_path) as reader:
                 total_blocks = reader.total_blocks
                 block_size = reader.block_size
-        except Exception:
+        except Exception as e:
+            logger.debug(f"_compute_image_identity DiskImageReader failed for {image_path}: {e}")
             total_blocks = 0
             block_size = 512
         return {

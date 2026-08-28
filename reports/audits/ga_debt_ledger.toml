@@ -1,0 +1,221 @@
+# GA Debt Ledger — Undeletion v1.0.0
+#
+# Human-owned, machine-verified. The verifier script (audit_ga_readiness.py)
+# reads this file via stdlib tomllib — no new dependencies.
+#
+# NEVER mutated by scripts. Edits are ordinary reviewable diffs.
+# Schema: see docs/validation/GA_READINESS_AUDIT.md
+
+[meta]
+schema = 1
+target_release = "v1.0.0"
+authority_doc = "docs/validation/GA_READINESS_AUDIT.md"
+imports = [
+    "reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md#§4-6",
+    "reports/audits/ARCHITECTURE_AUDIT_RC2.md",
+    "reports/audits/UNDELETION_AUDIT_RESULTS.md",
+]
+last_review = "2026-08-27"
+probes_last_reviewed = "2026-08-27"
+
+
+# ---------------------------------------------------------------------------
+# Architecture
+# ---------------------------------------------------------------------------
+
+[[item]]
+id = "GA-001"
+title = "Session bag: phase services keep state on self.m"
+class = "architecture"
+severity = "P1"
+status = "open"
+disposition = "must-fix-ga"
+origin = "ARCHITECTURE_AUDIT_RC2 A1-1; RC3 audit Phase 5"
+evidence = ["src/services/scan_service.py", "src/services/manager.py"]
+resolution = "RecoverySession context (ADR-008)"
+verify = [
+    "python3 -m pytest tests/test_architecture_hygiene.py -q",
+    "python3 scripts/check_layering.py --forbid-session-bag",
+]
+lease_expires = ""
+lease_rationale = ""
+
+[[item]]
+id = "GA-002"
+title = "Shims / monkeypatch re-exports (services/bridge.py, manager caps)"
+class = "architecture"
+severity = "P1"
+status = "open"
+disposition = "must-fix-ga"
+origin = "ARCHITECTURE_AUDIT_RC2 A1-2; HANDOVER §0 explicit GA criterion"
+evidence = ["src/services/bridge.py", "src/services/manager.py"]
+resolution = "Retire after RecoverySession; tests patch config or ports"
+verify = [
+    "python3 -m pytest tests/test_architecture_hygiene.py -q",
+]
+lease_expires = ""
+lease_rationale = ""
+
+
+# ---------------------------------------------------------------------------
+# Correctness
+# ---------------------------------------------------------------------------
+
+[[item]]
+id = "GA-003"
+title = "Untrained FragmentEmbedder used for clustering"
+class = "correctness"
+severity = "P2"
+status = "open"
+disposition = "must-fix-ga"
+origin = "RC3 audit P2-4; manager.py:80, clusterer.py:13-20"
+evidence = ["src/services/manager.py", "src/utils/clusterer.py"]
+resolution = "Load trained weights OR cluster by physical contiguity with audit note"
+verify = [
+    "python3 -m pytest tests/ -q -k cluster",
+]
+lease_expires = ""
+lease_rationale = ""
+
+
+# ---------------------------------------------------------------------------
+# Testing
+# ---------------------------------------------------------------------------
+
+[[item]]
+id = "GA-004"
+title = "SF-2 MB-cap test uses count cap, not real MB path"
+class = "testing"
+severity = "P2"
+status = "open"
+disposition = "must-fix-ga"
+origin = "RC3 audit P2-28; test_p0_resource_lifecycle.py:114-123"
+evidence = ["tests/test_p0_resource_lifecycle.py"]
+resolution = "Exercise the real MB cap code path"
+verify = [
+    "python3 -m pytest tests/test_p0_resource_lifecycle.py -q -k mb_cap",
+]
+lease_expires = ""
+lease_rationale = ""
+
+
+# ---------------------------------------------------------------------------
+# Integrity
+# ---------------------------------------------------------------------------
+
+[[item]]
+id = "GA-005"
+title = "Non-atomic .fragments writes (Path.write_bytes in scan)"
+class = "integrity"
+severity = "P1"
+status = "open"
+disposition = "must-fix-ga"
+origin = "ARCHITECTURE_AUDIT_RC2 A1-6; RC3 audit P2-1"
+evidence = ["src/services/scan_service.py"]
+resolution = "Use write_atomic for fragment store; crash mid-write must not leave partial files"
+verify = [
+    "python3 -m pytest tests/ -q -k atomic_fragment",
+]
+lease_expires = ""
+lease_rationale = ""
+
+[[item]]
+id = "GA-006"
+title = "Cluster-truncation audit artifact missing (log-only)"
+class = "integrity"
+severity = "P2"
+status = "open"
+disposition = "must-fix-ga"
+origin = "ARCHITECTURE_AUDIT_RC2 residual; RC3 audit P2-10"
+evidence = ["src/utils/reassembler.py"]
+resolution = "Structured cluster_truncations JSON artifact alongside recovered files"
+verify = [
+    "python3 -m pytest tests/ -q -k truncation",
+]
+lease_expires = ""
+lease_rationale = ""
+
+
+# ---------------------------------------------------------------------------
+# Distribution
+# ---------------------------------------------------------------------------
+
+[[item]]
+id = "GA-007"
+title = "No distribution channel (no git remote, no release artifacts)"
+class = "distribution"
+severity = "P0"
+status = "open"
+disposition = "must-fix-ga"
+origin = "RC3 audit §0 — git remote -v empty"
+evidence = []
+resolution = "Establish git remote; tagged release with artifacts; install docs"
+verify = [
+    "git remote -v | grep -q origin",
+]
+lease_expires = ""
+lease_rationale = ""
+
+
+# ---------------------------------------------------------------------------
+# Operability
+# ---------------------------------------------------------------------------
+
+[[item]]
+id = "GA-008"
+title = "GGUF-missing first-run UX should route to --rules-only guidance"
+class = "operability"
+severity = "P2"
+status = "open"
+disposition = "scheduled"
+origin = "Error-path matrix gap"
+evidence = ["src/repair/resurrection_bridge.py", "src/cli.py"]
+resolution = "Actionable message naming expected paths and --rules-only flag"
+verify = [
+    "python3 -m pytest tests/ -q -k gguf_missing",
+]
+lease_expires = ""
+lease_rationale = ""
+
+
+# ---------------------------------------------------------------------------
+# Process
+# ---------------------------------------------------------------------------
+
+[[item]]
+id = "GA-009"
+title = "Authority-chain drift across audit docs (three-deep supersession)"
+class = "process"
+severity = "P2"
+status = "closed"
+disposition = "must-fix-ga"
+origin = "Observed: HANDOVER → TECHNICAL_AUDIT → ARCHITECTURE_AUDIT_RC2 → RC3_AUDIT"
+evidence = ["docs/validation/GA_READINESS_AUDIT.md"]
+resolution = "This ledger + GA_READINESS_AUDIT.md is now terminal authority for v1.0.0"
+verify = [
+    "test -f docs/validation/GA_READINESS_AUDIT.md",
+    "test -f reports/audits/ga_debt_ledger.toml",
+]
+lease_expires = ""
+lease_rationale = ""
+
+
+# ---------------------------------------------------------------------------
+# Testing (accepted lease)
+# ---------------------------------------------------------------------------
+
+[[item]]
+id = "GA-010"
+title = "Destructive-suite breadth (only 3 destructive tests)"
+class = "testing"
+severity = "P3"
+status = "open"
+disposition = "accepted-lease"
+origin = "Test inventory review"
+evidence = ["tests/destructive/"]
+resolution = "Expand destructive suite (SIGKILL mid-reassembly, checkpoint corruption, etc.)"
+verify = [
+    "python3 -m pytest tests/destructive/ -q",
+]
+lease_expires = "2026-12-31"
+lease_rationale = "Current 3 destructive tests cover critical paths (pipeline blast radius, IPC poison, worker kill). Expansion deferred to post-GA with review at next release cycle."

@@ -5,9 +5,11 @@ All recovery logic is delegated to UndeletionManager — this module is
 a thin FastMCP wrapper that exposes the Manager's capabilities as tools.
 """
 import hashlib
+import hmac
 import json
 import os
 import shutil
+import time
 from pathlib import Path
 import mcp.server.fastmcp as fastmcp
 from src.config import (
@@ -26,6 +28,11 @@ from src.models.ipc_contracts import (
     ResurrectBatchRequest,
 )
 from src.utils.security import validate_output_path, validate_read_path
+
+# P2 rate limiting for MCP auth (UND-S03) — in-memory token bucket
+_AUTH_FAILURES: list[float] = []
+_AUTH_MAX_FAILURES = 5
+_AUTH_WINDOW_SEC = 60
 
 mcp = fastmcp.FastMCP(
     "UndeletionEngine",
@@ -49,7 +56,16 @@ def _check_mcp_auth(auth_token: str | None) -> str | None:
     - If UNDELETE_MCP_TOKEN is set: require matching auth_token.
     - If MCP_REQUIRE_TOKEN (env / release / frozen): refuse tools when token unset.
     - Pure dev (require=false, token unset): soft-open localhost — not for release.
+    - Rate limiting (UND-S03): exponential backoff after N failures per window.
     """
+    # Prune old failures outside window
+    now = time.monotonic()
+    while _AUTH_FAILURES and _AUTH_FAILURES[0] < now - _AUTH_WINDOW_SEC:
+        _AUTH_FAILURES.pop(0)
+    if len(_AUTH_FAILURES) >= _AUTH_MAX_FAILURES:
+        retry_after = int(_AUTH_FAILURES[0] + _AUTH_WINDOW_SEC - now) + 1
+        return f"Error: too many failed auth attempts, retry after {retry_after}s"
+
     required = os.getenv("UNDELETE_MCP_TOKEN", "").strip()
     if not required:
         if MCP_REQUIRE_TOKEN:
@@ -59,8 +75,10 @@ def _check_mcp_auth(auth_token: str | None) -> str | None:
                 "(dev only; release/frozen builds fail closed by default)."
             )
         return None
-    if not auth_token or auth_token != required:
+    if not auth_token or not hmac.compare_digest(auth_token, required):
+        _AUTH_FAILURES.append(now)
         return "Error: Unauthorized. Provide valid auth_token."
+    # Success — do not clear failures (keep window), but could prune
     return None
 
 

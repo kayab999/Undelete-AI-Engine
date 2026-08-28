@@ -60,8 +60,8 @@ class ReassemblyService:
                 req = os.path.realpath(str(Path(output_dir).resolve()))
                 if cached == req:
                     return self.m._last_recover_response
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug(f"_get_recover_response cache compare failed for {output_dir}: {e}")
             # Different dir — fall through to load from disk
         loaded = self._load_recover_response(output_dir)
         if loaded:
@@ -225,8 +225,8 @@ class ReassemblyService:
                         )
                         + "\n",
                     )
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.warning(f"Failed to write candidate_rejections audit for cap exceed: {e}")
                 raise IOError(
                     f"Recovery cap {MAX_RECOVERY_SIZE_MB}MB exceeded at {cluster_tag} "
                     f"(stored {total_recovered_bytes // (1024*1024)}MB, next {len(data)} bytes). "

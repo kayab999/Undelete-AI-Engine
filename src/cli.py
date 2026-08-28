@@ -24,7 +24,7 @@ from src.services.manager import UndeletionManager
 from src.models.ipc_contracts import ResurrectBatchRequest
 from src.utils.reporter import ScanReporter
 from src.utils.logger import logger
-from src.utils.security import validate_output_path, validate_read_path, validate_checkpoint_path
+from src.utils.security import validate_output_path, validate_read_path, validate_checkpoint_path, validate_writable_file_path
 
 app = typer.Typer(
     name="undelete-ai",
@@ -388,8 +388,15 @@ def repair(
     json_output: bool = typer.Option(False, "--json"),
 ):
     """🩹 Resurrect a file (alias for resurrect-file with legacy name)."""
-    if not output_dir:
-        output_dir = str(Path(file_path).parent)
+    try:
+        file_path = validate_writable_file_path(file_path)
+        if not output_dir:
+            output_dir = str(Path(file_path).parent)
+        output_dir = validate_output_path(output_dir)
+    except ValueError as e:
+        console.print(f"[red]{e}[/red]")
+        raise typer.Exit(2)
+
     manager = UndeletionManager()
     if not rules_only:
         manager.enable_ai_repair(repairer)

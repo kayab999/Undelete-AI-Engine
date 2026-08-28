@@ -170,3 +170,31 @@ jobs:
           "
       - name: Verify committed schemas match export
         run: python scripts/export_schemas.py --verify
+
+  layer-probe:
+    name: Layer Dependency Probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check layer invariants
+        run: python scripts/check_layering.py
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+
+  ga-readiness:
+    name: GA Readiness Ledger
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Ledger invariants (summary)
+        run: python scripts/audit_ga_readiness.py --summary
+        env:
+          PYTHONPATH: ${{ github.workspace }}

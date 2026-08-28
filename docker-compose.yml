@@ -18,7 +18,7 @@ services:
       - UNDELETE_RELEASE=1
       - UNDELETE_MCP_REQUIRE_TOKEN=1
       - UNDELETE_MCP_TOKEN=${UNDELETE_MCP_TOKEN:?MCP token required - set UNDELETE_MCP_TOKEN}
-      - UNDELETE_MCP_HOST=127.0.0.1
+      - UNDELETE_MCP_HOST=0.0.0.0
       - UNDELETE_IMAGE_ROOTS=/app/data:/tmp
     volumes:
       - ./models:/app/models:ro
