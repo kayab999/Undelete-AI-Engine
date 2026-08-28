@@ -1,0 +1,47 @@
+# reports/audits/mutation_registry.toml
+# Registry of automated code mutations for GA-protocol error-path matrix rows
+
+[mutation.row4]
+row_id = "row4"
+title = "Disk below floor abort"
+target_file = "src/services/scan_service.py"
+test_node = "tests/test_g5_matrix_rows.py::test_g5_free_disk_below_floor_refuses_scan_and_reassembly"
+mutation_desc = "Disable low disk space check in ScanService.run_scan"
+original_snippet = 'f"Insufficient disk space for scan on {self.m.output_dir}. "'
+mutated_snippet = 'f"Mutated low disk check"'
+
+[mutation.row5]
+row_id = "row5"
+title = "Missing CNN weights degraded mode flag"
+target_file = "src/services/session.py"
+test_node = "tests/test_manager.py::test_cnn_weights_missing_error_surface"
+mutation_desc = "Disable degraded mode flag set on missing CNN weights"
+original_snippet = 'self.degraded_mode = True'
+mutated_snippet = 'self.degraded_mode = False'
+
+[mutation.row6]
+row_id = "row6"
+title = "GGUF missing defaults to rules-only"
+target_file = "src/services/resurrection_service.py"
+test_node = "tests/test_g5_matrix_rows.py::test_g5_gguf_missing_defaults_to_rules_only_lease_doc"
+mutation_desc = "Raise RuntimeError instead of defaulting to rules_only repair"
+original_snippet = 'result = self.resurrect_file('
+mutated_snippet = 'raise RuntimeError("Mutated: refusal to default to rules_only")  # result = self.resurrect_file('
+
+[mutation.row9]
+row_id = "row9"
+title = "Corrupt checkpoint refuse to resume"
+target_file = "src/services/scan_service.py"
+test_node = "tests/test_g5_matrix_rows.py::test_g5_corrupt_checkpoint_refuses_resume_cleanly"
+mutation_desc = "Suppress IOError on corrupt checkpoint JSON decode failure"
+original_snippet = 'raise IOError('
+mutated_snippet = 'pass # raise IOError disabled by mutation; raise IOError('
+
+[mutation.row10]
+row_id = "row10"
+title = "Resurrect re-run overwrite idempotency"
+target_file = "src/services/resurrection_service.py"
+test_node = "tests/test_g5_matrix_rows.py::test_g5_resurrect_rerun_is_idempotent_overwrite"
+mutation_desc = "Disable resurrect_file execution in resurrect_service by raising RuntimeError"
+original_snippet = 'safe_output = validate_output_path(output_dir)'
+mutated_snippet = 'raise RuntimeError("Mutated: resurrect_file disabled")  # safe_output = validate_output_path(output_dir)'

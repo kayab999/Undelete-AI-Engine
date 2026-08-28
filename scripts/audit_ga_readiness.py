@@ -456,8 +456,15 @@ def run_g5_matrix_check(items: list[dict]) -> tuple[bool, str]:
             problems.append(f"row '{mode}': unknown status '{st}'")
             continue
 
-        if st == "verified" and not mut_ver:
-            problems.append(f"row '{mode}': verified status requires non-empty 'Mutation Verified' date/value")
+        if st == "verified":
+            if not mut_ver:
+                problems.append(f"row '{mode}': verified status requires non-empty 'Mutation Verified' date/value")
+            elif mut_ver != "audit-only":
+                # Ensure automated mutation evidence JSON exists
+                ev_dir = ROOT / "reports" / "audits" / "mutation_evidence"
+                matched_ev = list(ev_dir.glob("mutation_row*.json")) if ev_dir.is_dir() else []
+                if not matched_ev:
+                    problems.append(f"row '{mode}': mutation evidence JSON missing under reports/audits/mutation_evidence/")
 
         if st == "known-limitation":
             limitation_count += 1
@@ -582,12 +589,18 @@ def _working_tree_clean() -> bool:
         )
         if r.returncode != 0:
             return False
-        dirty_lines = [
-            line for line in r.stdout.splitlines()
-            if line.strip() and not line.endswith("docs/validation/GA_WORKPLAN.md")
-            and "data/case_packs/" not in line
-        ]
-        return len(dirty_lines) == 0
+        for line in r.stdout.splitlines():
+            sline = line.strip()
+            if not sline:
+                continue
+            # Tracked modification anywhere is dirty
+            if not sline.startswith("??"):
+                return False
+            # Untracked under src/, tests/, or scripts/ is dirty
+            path_part = sline.split()[-1]
+            if path_part.startswith(("src/", "tests/", "scripts/")):
+                return False
+        return True
     except Exception:
         return False
 
