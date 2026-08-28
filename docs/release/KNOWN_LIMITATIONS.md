@@ -69,6 +69,15 @@ From `reports/scale_spike_report.md` (`long-scan-fragments-v1`, N=3):
 
 ---
 
+## Active GA readiness leases
+
+| Lease ID | Detail | Lease Expires | Rationale |
+| --- | --- | --- | --- |
+| **GA-007** | No git remote configured (`git remote -v` empty) | 2026-12-31 | Lab RC distribution via local tags and SBOM; remote push deferred to operator-controlled origin post-GA sign-off |
+| **GA-010** | Destructive test suite breadth (3 core destructive tests) | 2026-12-31 | Core paths (pipeline blast radius, IPC poison, worker kill) covered; expansion deferred to post-GA release cycle |
+
+---
+
 ## Security & ops
 
 | Limitation | Detail |
