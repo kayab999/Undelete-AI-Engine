@@ -53,3 +53,7 @@ reports/security/
 # Local audit tool logs
 reports/audits/logs/
 data/case_packs/**/results/scale/run_*.json
+
+# GA evidence JSON is transient diagnostic output (git-untracked).
+# Only phase-gate evidence is force-added explicitly and cited by its close commit.
+reports/audits/evidence/

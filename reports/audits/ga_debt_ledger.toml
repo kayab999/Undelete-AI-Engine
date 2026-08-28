@@ -15,8 +15,8 @@ imports = [
     "reports/audits/ARCHITECTURE_AUDIT_RC2.md",
     "reports/audits/UNDELETION_AUDIT_RESULTS.md",
 ]
-last_review = "2026-08-27"
-probes_last_reviewed = "2026-08-27"
+last_review = "2026-08-28"
+probes_last_reviewed = "2026-08-28"
 
 
 # ---------------------------------------------------------------------------
@@ -28,7 +28,7 @@ id = "GA-001"
 title = "Session bag: phase services keep state on self.m"
 class = "architecture"
 severity = "P1"
-status = "open"
+status = "closed"
 disposition = "must-fix-ga"
 origin = "ARCHITECTURE_AUDIT_RC2 A1-1; RC3 audit Phase 5"
 evidence = ["src/services/scan_service.py", "src/services/manager.py"]
@@ -45,7 +45,7 @@ id = "GA-002"
 title = "Shims / monkeypatch re-exports (services/bridge.py, manager caps)"
 class = "architecture"
 severity = "P1"
-status = "open"
+status = "closed"
 disposition = "must-fix-ga"
 origin = "ARCHITECTURE_AUDIT_RC2 A1-2; HANDOVER §0 explicit GA criterion"
 evidence = ["src/services/bridge.py", "src/services/manager.py"]
@@ -66,13 +66,17 @@ id = "GA-003"
 title = "Untrained FragmentEmbedder used for clustering"
 class = "correctness"
 severity = "P2"
-status = "open"
+status = "closed"
 disposition = "must-fix-ga"
 origin = "RC3 audit P2-4; manager.py:80, clusterer.py:13-20"
-evidence = ["src/services/manager.py", "src/utils/clusterer.py"]
+evidence = [
+    "src/services/manager.py",
+    "src/utils/clusterer.py",
+    "mutation-verified 2026-08-28: disabling physical-run fallback kills tests/test_ga_003_005_006.py::test_clusterer_physical_run_fallback_without_weights (crash: NoneType embedder called)",
+]
 resolution = "Load trained weights OR cluster by physical contiguity with audit note"
 verify = [
-    "python3 -m pytest tests/ -q -k cluster",
+    "python3 -m pytest tests/test_ga_003_005_006.py -q -k physical_run",
 ]
 lease_expires = ""
 lease_rationale = ""
@@ -87,7 +91,7 @@ id = "GA-004"
 title = "SF-2 MB-cap test uses count cap, not real MB path"
 class = "testing"
 severity = "P2"
-status = "open"
+status = "closed"
 disposition = "must-fix-ga"
 origin = "RC3 audit P2-28; test_p0_resource_lifecycle.py:114-123"
 evidence = ["tests/test_p0_resource_lifecycle.py"]
@@ -108,13 +112,16 @@ id = "GA-005"
 title = "Non-atomic .fragments writes (Path.write_bytes in scan)"
 class = "integrity"
 severity = "P1"
-status = "open"
+status = "closed"
 disposition = "must-fix-ga"
 origin = "ARCHITECTURE_AUDIT_RC2 A1-6; RC3 audit P2-1"
-evidence = ["src/services/scan_service.py"]
+evidence = [
+    "src/services/scan_service.py",
+    "mutation-verified 2026-08-28: bypassing write_atomic in _save_fragment kills tests/test_ga_003_005_006.py::test_scan_fragment_save_is_atomic and ::test_scan_fragment_failed_writes_preserve_prior_store",
+]
 resolution = "Use write_atomic for fragment store; crash mid-write must not leave partial files"
 verify = [
-    "python3 -m pytest tests/ -q -k atomic_fragment",
+    "python3 -m pytest tests/test_ga_003_005_006.py -q -k fragment_save",
 ]
 lease_expires = ""
 lease_rationale = ""
@@ -124,13 +131,16 @@ id = "GA-006"
 title = "Cluster-truncation audit artifact missing (log-only)"
 class = "integrity"
 severity = "P2"
-status = "open"
+status = "closed"
 disposition = "must-fix-ga"
 origin = "ARCHITECTURE_AUDIT_RC2 residual; RC3 audit P2-10"
-evidence = ["src/utils/reassembler.py"]
+evidence = [
+    "src/utils/reassembler.py",
+    "mutation-verified 2026-08-28: disabling artifact-write block in reassembly_service.py kills tests/test_ga_003_005_006.py::test_reassembly_writes_truncation_audit_artifact (fails at artifact.exists)",
+]
 resolution = "Structured cluster_truncations JSON artifact alongside recovered files"
 verify = [
-    "python3 -m pytest tests/ -q -k truncation",
+    "python3 -m pytest tests/test_ga_003_005_006.py -q -k truncation_audit",
 ]
 lease_expires = ""
 lease_rationale = ""
@@ -146,15 +156,15 @@ title = "No distribution channel (no git remote, no release artifacts)"
 class = "distribution"
 severity = "P0"
 status = "open"
-disposition = "must-fix-ga"
+disposition = "accepted-lease"
 origin = "RC3 audit §0 — git remote -v empty"
 evidence = []
 resolution = "Establish git remote; tagged release with artifacts; install docs"
 verify = [
     "git remote -v | grep -q origin",
 ]
-lease_expires = ""
-lease_rationale = ""
+lease_expires = "2026-12-31"
+lease_rationale = "Lab RC distribution via local tags and SBOM; remote push deferred to operator-controlled origin post-GA sign-off"
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,121 @@
+{
+  "timestamp": "2026-08-27T22:17:01.519087",
+  "ledger_path": "reports/audits/ga_debt_ledger.toml",
+  "target_release": "v1.0.0",
+  "interpreter": "/home/carlos/undeletion/.venv/bin/python",
+  "git_head": "1fce26bdfaec9270cad0bd294746b221dd1b0a67",
+  "verdict": "NOT_READY",
+  "gates": {
+    "G1": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "core-tests",
+          "status": "PASS",
+          "detail": "........................................................................ [ 36%]\n........................................................................ [ 73%]\n...................................................                      [100%]\n195 passed in 258.54s (0:04:18)"
+        },
+        {
+          "name": "destructive-tests",
+          "status": "PASS",
+          "detail": "...                                                                      [100%]\n3 passed in 6.44s"
+        }
+      ]
+    },
+    "G2": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "phase1-no-gguf",
+          "status": "PASS",
+          "detail": ".                                                                        [100%]\n1 passed in 12.97s"
+        },
+        {
+          "name": "architecture-hygiene",
+          "status": "PASS",
+          "detail": "......                                                                   [100%]\n6 passed in 10.79s"
+        }
+      ]
+    },
+    "G3": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "bandit",
+          "status": "PASS",
+          "detail": "Working... \u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501 100% 0:00:01\nRun started:2026-08-28 04:16:23.257642+00:00\n\nTest results:\n\tNo issues identified.\n\nCode scanned:\n\tTotal lines of code: 6929\n\tTotal lines skipped (#nosec): 0\n\tTotal potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 2\n\nRun metrics:\n\tTotal issues (by severity):\n\t\tUndefined: 0\n\t\tLow: 22\n\t\tMedium: 0\n\t\tHigh: 0\n\tTotal issues (by confidence):\n\t\tUndefined: 0\n\t\tLow: 0\n\t\tMedium: 1\n\t\tHigh: 21\nFiles skipped (0):\n[main]\tINFO\tprofile include tests: None\n[main]\tINFO\tprofile exclude tests: None\n[main]\tINFO\tcli include tests: None\n[main]\tINFO\tcli exclude tests: None\n[main]\tINFO\tusing config: bandit.yaml\n[main]\tINFO\trunning on Python 3.13.3"
+        },
+        {
+          "name": "security-tests",
+          "status": "PASS",
+          "detail": ".................                                                        [100%]\n17 passed in 6.67s"
+        }
+      ]
+    },
+    "G4": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "checkpoint-tests",
+          "status": "PASS",
+          "detail": "...........                                                              [100%]\n11 passed, 187 deselected in 12.89s"
+        }
+      ]
+    },
+    "G5": {
+      "passed": false,
+      "probes": [
+        {
+          "name": "no-probes",
+          "status": "NOT_ASSESSED",
+          "detail": "gate has no probes \u2014 populate error-path matrix"
+        }
+      ]
+    },
+    "G6": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "sbom-exists",
+          "status": "SKIPPED",
+          "detail": "cadence=release"
+        }
+      ]
+    },
+    "G7": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "ruff",
+          "status": "PASS",
+          "detail": "All checks passed!"
+        },
+        {
+          "name": "ledger-invariants",
+          "status": "PASS",
+          "detail": "open_must_fix=0, expired_leases=0"
+        },
+        {
+          "name": "dangling-references",
+          "status": "PASS",
+          "detail": "all closed verify references resolve (198 collected)"
+        }
+      ]
+    },
+    "G8": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "claim-honesty-lint",
+          "status": "PASS",
+          "detail": "clean"
+        }
+      ]
+    }
+  },
+  "open_must_fix_ga": [],
+  "expired_leases": [],
+  "regressed_items": [],
+  "verify_wiring_errors": [],
+  "item_count": 10,
+  "closed_count": 7
+}
