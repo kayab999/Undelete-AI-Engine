@@ -1,0 +1,9 @@
+{
+  "row_id": "row5",
+  "title": "Missing CNN weights degraded mode flag",
+  "target_file": "src/services/session.py",
+  "test_node": "tests/test_manager.py::test_cnn_weights_missing_error_surface",
+  "mutation_desc": "Disable degraded mode flag set on missing CNN weights",
+  "status": "MUTATION_KILLED",
+  "timestamp": "2026-08-28T17:45:37.579412"
+}

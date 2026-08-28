@@ -1,0 +1,9 @@
+{
+  "row_id": "row4",
+  "title": "Disk below floor abort",
+  "target_file": "src/services/scan_service.py",
+  "test_node": "tests/test_g5_matrix_rows.py::test_g5_free_disk_below_floor_refuses_scan_and_reassembly",
+  "mutation_desc": "Disable low disk space check in ScanService.run_scan",
+  "status": "MUTATION_KILLED",
+  "timestamp": "2026-08-28T17:45:13.556235"
+}

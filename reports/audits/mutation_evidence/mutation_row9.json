@@ -1,0 +1,9 @@
+{
+  "row_id": "row9",
+  "title": "Corrupt checkpoint refuse to resume",
+  "target_file": "src/services/scan_service.py",
+  "test_node": "tests/test_g5_matrix_rows.py::test_g5_corrupt_checkpoint_refuses_resume_cleanly",
+  "mutation_desc": "Suppress IOError on corrupt checkpoint JSON decode failure",
+  "status": "MUTATION_KILLED",
+  "timestamp": "2026-08-28T17:46:24.332799"
+}
