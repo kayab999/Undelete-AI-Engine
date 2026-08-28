@@ -121,7 +121,7 @@ green only when every row has a populated, test-cited cell.**
 | Image outside `UNDELETE_IMAGE_ROOTS` | Sandbox rejection message | none | verified | `tests/test_security.py::TestReadPathValidation::test_blocked_sensitive_path` | raises ValueError naming blocked path |
 | Output sandbox violation / symlink escape | Rejection | none | verified | `tests/test_security.py::TestSymlinkSecurity::test_symlink_to_forbidden_dir_blocked` | raises ValueError on forbidden target |
 | Disk below `UNDELETE_MIN_FREE_DISK_MB` | Pre-flight message, abort | none | verified | `tests/test_g5_matrix_rows.py::test_g5_free_disk_below_floor_refuses_scan_and_reassembly` | raises IOError naming output dir on low disk |
-| CNN weights missing (`models/*.pth`) | Degraded mode flag + fallback | none | verified | `tests/test_manager.py::test_manager_initialization` | sets degraded_mode=True without crash |
+| CNN weights missing (`models/*.pth`) | Degraded mode flag + fallback | none | verified | `tests/test_manager.py::test_cnn_weights_missing_error_surface` | sets degraded_mode=True and logs warning naming expected model paths |
 | GGUF + fallback both missing | Degraded rules-only execution (GA-008 scheduled) | none | known-limitation | `tests/test_g5_matrix_rows.py::test_g5_gguf_missing_defaults_to_rules_only_lease_doc` | defaults to rules_only repair (ref GA-008) |
 | MCP token unset with `REQUIRE_TOKEN=1` | Fail-closed HTTP 401 | none | verified | `tests/test_mcp_resurrect.py::test_mcp_auth_require_token_fail_closed` | returns HTTP 401 unauthorized |
 | Worker killed / OOM mid-scan | `ScanIncompleteError` halt | documented | verified | `tests/destructive/test_pipeline_blast_radius.py::test_pipeline_worker_sigkill_blast_radius` | raises ScanIncompleteError on SIGKILL |

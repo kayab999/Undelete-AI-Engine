@@ -179,7 +179,11 @@ severity = "P2"
 status = "open"
 disposition = "scheduled"
 origin = "Error-path matrix gap"
-evidence = ["src/repair/resurrection_bridge.py", "src/cli.py"]
+evidence = [
+    "src/repair/resurrection_bridge.py",
+    "src/cli.py",
+    "degrade decision invisible per-artifact in audit trail (resurrect output does not record rules-vs-GGUF provenance per file)",
+]
 resolution = "Actionable message naming expected paths and --rules-only flag"
 verify = [
     "python3 -m pytest tests/ -q -k gguf_missing",
