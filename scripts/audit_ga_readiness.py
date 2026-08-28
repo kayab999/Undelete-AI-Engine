@@ -47,13 +47,18 @@ REQUIRED_ITEM_FIELDS = {
     "id", "title", "class", "severity", "status",
     "disposition", "origin", "evidence", "resolution", "verify",
 }
+# Verify commands must start with an allowed interpreter-neutral prefix so the
+# resolver (venv-aware) is the single source of truth for the interpreter.
+VALID_VERIFY_PREFIXES = ("python3 -m pytest", "python3 scripts/", "python3 -m bandit", "ruff ")
+ALLOWED_VERIFY_NONPY = {"test ", "git remote "}
 
 
 # ── Gate definitions ──────────────────────────────────────────────────────
 
 GATE_PROBES: dict[str, list[dict]] = {
     "G1": [
-        {"name": "core-tests", "cmd": ["python3", "-m", "pytest", "tests/", "--ignore=tests/destructive", "-q", "--tb=line"], "cadence": "ci"},
+        # G1 == "192 tests incl. destructive"; core suite ≈ 4m10s (HANDOVER §tests)
+        {"name": "core-tests", "cmd": ["python3", "-m", "pytest", "tests/", "--ignore=tests/destructive", "-q", "--tb=line"], "cadence": "ci", "timeout": 600},
         {"name": "destructive-tests", "cmd": ["python3", "-m", "pytest", "tests/destructive/", "-q", "--tb=line"], "cadence": "ci"},
     ],
     "G2": [
@@ -74,6 +79,7 @@ GATE_PROBES: dict[str, list[dict]] = {
     "G7": [
         {"name": "ruff", "cmd": ["python3", "-m", "ruff", "check", "src/", "tests/"], "cadence": "ci"},
         {"name": "ledger-invariants", "cmd": "internal:ledger_check", "cadence": "ci"},
+        {"name": "dangling-references", "cmd": "internal:dangling_check", "cadence": "ci"},
     ],
     "G8": [
         {"name": "claim-honesty-lint", "cmd": "internal:claim_lint", "cadence": "ci"},
@@ -130,12 +136,30 @@ def load_ledger() -> dict:
                 raise SystemExit(f"FATAL: {item['id']} accepted-lease requires lease_expires")
             if not item.get("lease_rationale"):
                 raise SystemExit(f"FATAL: {item['id']} accepted-lease requires lease_rationale")
+        for verify_cmd in item.get("verify", []):
+            if verify_cmd.startswith(tuple(ALLOWED_VERIFY_NONPY)):
+                continue
+            if not verify_cmd.startswith(VALID_VERIFY_PREFIXES):
+                raise SystemExit(
+                    f"FATAL: {item['id']} verify uses disallowed prefix (must start with "
+                    f"{'/'.join(VALID_VERIFY_PREFIXES)}): {verify_cmd}"
+                )
 
     return data
 
 
-def run_cmd(cmd: list[str], timeout: int = 300) -> tuple[bool, str]:
-    """Run a command, return (success, output)."""
+def _resolve_python() -> str:
+    """Prefer the project venv interpreter so local runs match CI deps."""
+    venv = ROOT / ".venv" / "bin" / "python"
+    if venv.is_file():
+        return str(venv)
+    return "python3"
+
+
+def run_cmd(cmd: list[str], timeout: int = 300) -> tuple[bool, str, int]:
+    """Run a command, return (success, output, returncode)."""
+    if cmd and cmd[0] == "python3":
+        cmd = [_resolve_python()] + cmd[1:]
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
     env.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -145,11 +169,11 @@ def run_cmd(cmd: list[str], timeout: int = 300) -> tuple[bool, str]:
             capture_output=True, text=True, timeout=timeout,
         )
         output = (r.stdout or "") + (r.stderr or "")
-        return r.returncode == 0, output.strip()[-500:]
+        return r.returncode == 0, output.strip()[-800:], r.returncode
     except subprocess.TimeoutExpired:
-        return False, "TIMEOUT"
+        return False, "TIMEOUT", -1
     except FileNotFoundError:
-        return False, f"command not found: {cmd[0]}"
+        return False, f"command not found: {cmd[0]}", 127
 
 
 def check_expired_leases(items: list[dict]) -> list[dict]:
@@ -176,18 +200,102 @@ def check_open_must_fix(items: list[dict]) -> list[dict]:
     ]
 
 
-def verify_closed_items(items: list[dict]) -> list[dict]:
-    """Re-run verify commands for closed items. Return regressed ones."""
-    regressed = []
+def verify_closed_items(items: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Re-run verify commands for closed items.
+
+    Returns (regressed, wiring_errors):
+    - regressed: verify ran and failed (exit 1)
+    - wiring_errors: verify had no tests collected (exit 5) — probe wiring bug, not product regression
+    """
+    regressed: list[dict] = []
+    wiring_errors: list[dict] = []
     closed = [it for it in items if it["status"] == "closed"]
     for item in closed:
         for cmd_str in item.get("verify", []):
             cmd = cmd_str.split()
-            ok, detail = run_cmd(cmd, timeout=60)
+            ok, detail, rc = run_cmd(cmd, timeout=60)
             if not ok:
-                regressed.append({"item": item, "cmd": cmd_str, "detail": detail})
-    return regressed
+                if rc == 5:
+                    wiring_errors.append({"item": item, "cmd": cmd_str, "detail": f"VERIFY_WIRING_ERROR (exit 5, no tests collected): {detail}"})
+                else:
+                    regressed.append({"item": item, "cmd": cmd_str, "detail": detail})
+    return regressed, wiring_errors
 
+
+def collect_test_ids(timeout: int = 120) -> tuple[list[str], str]:
+    """Collect all pytest node IDs via the resolved interpreter. Returns (ids, raw_output)."""
+    cmd = [_resolve_python(), "-m", "pytest", "--collect-only", "-q", "tests/"]
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    env.setdefault("QT_QPA_PLATFORM", "offscreen")
+    try:
+        r = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout)
+        out = (r.stdout or "") + (r.stderr or "")
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        return [], ""
+    ids = []
+    for line in out.splitlines():
+        line = line.strip()
+        if line and "::" in line and not line.startswith(("ERROR", "=====", "!", "ImportError")):
+            ids.append(line.split()[0])
+    return ids, out
+
+
+def _verify_reference_resolves(target: str, test_ids: list[str]) -> bool:
+    """Check a verify command references at least one collected test id.
+
+    Accepts: `pytest <file>::<nodeid> ...` or `pytest <file>.py -k <kw>`.
+    """
+    target = target.strip()
+    if "::" in target:
+        expected = target.split()[1]
+        return expected in test_ids
+    if "-k" in target:
+        parts = target.split()
+        try:
+            kw = parts[parts.index("-k") + 1]
+        except IndexError:
+            return False
+        # node IDs keep the `.py` before `::` (e.g. tests/foo.py::test_x)
+        base = [t for t in target.split() if t.endswith(".py")]
+        file_prefix = base[0] + "::" if base else ""
+        return any(file_prefix in t and kw in t for t in test_ids)
+    return True
+
+
+def run_dangling_check(items: list[dict]) -> tuple[bool, str]:
+    """Validate that every verify: reference and G5 matrix citation resolves.
+
+    This catches aspirational verify commands (closed items whose verify
+    matches no real test) and keeps closed items honest.
+    """
+    test_ids, _raw = collect_test_ids()
+    problems: list[str] = []
+
+    for item in items:
+        if item["status"] != "closed":
+            continue
+        for cmd_str in item.get("verify", []):
+            if cmd_str.startswith("test -f "):
+                file_arg = cmd_str.split("test -f ", 1)[1].strip()
+                if not (ROOT / file_arg).is_file():
+                    problems.append(f"{item['id']}: verify file missing: {cmd_str}")
+            elif cmd_str.startswith("test "):
+                # shell-style `test <expr>` — resolve operands that look like paths
+                toks = cmd_str.split()[1:]
+                for tok in toks:
+                    p = ROOT / tok
+                    if p.is_file() or p.is_dir():
+                        break
+                else:
+                    problems.append(f"{item['id']}: verify test references no existing path: {cmd_str}")
+            elif "pytest" in cmd_str:
+                if not _verify_reference_resolves(cmd_str, test_ids):
+                    problems.append(f"{item['id']}: verify references no collected test: {cmd_str}")
+
+    if problems:
+        return False, "; ".join(problems[:10])
+    return True, f"all closed verify references resolve ({len(test_ids)} collected)"
 
 NEGATION_PREFIXES = [
     "not ", "no ", "never ", "avoid ", "do not ", "don't ", "does not ",
@@ -278,6 +386,11 @@ def evaluate_gate(gate_id: str, cadence: str | None, items: list[dict]) -> tuple
     results = []
     probes = GATE_PROBES.get(gate_id, [])
 
+    # Empty gate = NOT_ASSESSED (blocking, not PASS) — PR-1a harness fix
+    if not probes:
+        results.append({"name": "no-probes", "status": "NOT_ASSESSED", "detail": "gate has no probes — populate error-path matrix"})
+        return False, results
+
     for probe in probes:
         if cadence and probe.get("cadence") != cadence:
             results.append({"name": probe["name"], "status": "SKIPPED", "detail": f"cadence={probe['cadence']}"})
@@ -293,11 +406,15 @@ def evaluate_gate(gate_id: str, cadence: str | None, items: list[dict]) -> tuple
         elif cmd == "internal:claim_lint":
             ok, detail = run_claim_lint()
             results.append({"name": probe["name"], "status": "PASS" if ok else "FAIL", "detail": detail})
+        elif cmd == "internal:dangling_check":
+            ok, detail = run_dangling_check(items)
+            results.append({"name": probe["name"], "status": "PASS" if ok else "FAIL", "detail": detail})
         else:
-            ok, detail = run_cmd(cmd)
+            to = probe.get("timeout", 300)
+            ok, detail, _rc = run_cmd(cmd, timeout=to)
             results.append({"name": probe["name"], "status": "PASS" if ok else "FAIL", "detail": detail})
 
-    all_pass = all(r["status"] != "FAIL" for r in results)
+    all_pass = all(r["status"] not in ("FAIL", "NOT_ASSESSED") for r in results)
     return all_pass, results
 
 
@@ -344,7 +461,18 @@ def print_explain(items: list[dict], item_id: str) -> None:
     print(f"Item {item_id} not found.")
 
 
-def emit_evidence(gate_results: dict, items: list[dict], regressed: list[dict], verdict: bool) -> Path:
+def _git_head() -> str:
+    try:
+        r = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT,
+            capture_output=True, text=True, timeout=15,
+        )
+        return r.stdout.strip() if r.returncode == 0 else "unknown"
+    except Exception:
+        return "unknown"
+
+
+def emit_evidence(gate_results: dict, items: list[dict], regressed: list[dict], wiring_errors: list[dict], verdict: bool) -> Path:
     """Write immutable evidence JSON."""
     EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -357,11 +485,14 @@ def emit_evidence(gate_results: dict, items: list[dict], regressed: list[dict], 
         "timestamp": datetime.now().isoformat(),
         "ledger_path": str(LEDGER_PATH.relative_to(ROOT)),
         "target_release": "v1.0.0",
+        "interpreter": _resolve_python(),
+        "git_head": _git_head(),
         "verdict": "GA_READY" if verdict else "NOT_READY",
         "gates": gate_results,
         "open_must_fix_ga": [i["id"] for i in open_mfg],
         "expired_leases": [i["id"] for i in expired],
         "regressed_items": [{"id": r["item"]["id"], "cmd": r["cmd"]} for r in regressed],
+        "verify_wiring_errors": [{"id": w["item"]["id"], "cmd": w["cmd"]} for w in wiring_errors],
         "item_count": len(items),
         "closed_count": sum(1 for i in items if i["status"] == "closed"),
     }
@@ -409,13 +540,17 @@ def main() -> int:
 
     # 2. Re-verify closed items
     regressed: list[dict] = []
+    wiring_errors: list[dict] = []
     if not args.no_verify_closed:
         print("\n── Re-verifying closed items ──")
-        regressed = verify_closed_items(items)
+        regressed, wiring_errors = verify_closed_items(items)
         for r in regressed:
             print(f"  ❌ REGRESSED {r['item']['id']}: {r['cmd']}")
             print(f"     {r['detail'][:200]}")
-        if not regressed:
+        for w in wiring_errors:
+            print(f"  ❌ VERIFY_WIRING_ERROR {w['item']['id']}: {w['cmd']}")
+            print(f"     {w['detail'][:200]}")
+        if not regressed and not wiring_errors:
             closed_count = sum(1 for i in items if i["status"] == "closed")
             print(f"  ✓ {closed_count} closed item(s) verified — no regressions")
 
@@ -437,7 +572,7 @@ def main() -> int:
     open_mfg = check_open_must_fix(items)
     expired = check_expired_leases(items)
     all_gates_green = all(g["passed"] for g in gate_results.values())
-    no_regressions = len(regressed) == 0
+    no_regressions = len(regressed) == 0 and len(wiring_errors) == 0
 
     verdict = (
         all_gates_green
@@ -447,7 +582,7 @@ def main() -> int:
     )
 
     # 5. Emit evidence
-    evidence_path = emit_evidence(gate_results, items, regressed, verdict)
+    evidence_path = emit_evidence(gate_results, items, regressed, wiring_errors, verdict)
 
     # 6. Print verdict
     print(f"\n{'=' * 50}")
@@ -465,6 +600,8 @@ def main() -> int:
                 print(f"    - {it['id']}: expires {it.get('lease_expires')}")
         if regressed:
             print(f"  Regressions: {len(regressed)}")
+        if wiring_errors:
+            print(f"  Verify wiring errors: {len(wiring_errors)}")
         if not all_gates_green:
             red = [g for g, v in gate_results.items() if not v["passed"]]
             print(f"  Red gates: {', '.join(red)}")
