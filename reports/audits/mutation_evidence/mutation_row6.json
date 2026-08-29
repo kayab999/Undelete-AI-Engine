@@ -2,8 +2,8 @@
   "row_id": "row6",
   "title": "GGUF missing defaults to rules-only",
   "target_file": "src/services/resurrection_service.py",
-  "test_node": "tests/test_g5_matrix_rows.py::test_g5_gguf_missing_defaults_to_rules_only_lease_doc",
+  "test_node": "tests/test_g5_matrix_rows.py::test_gguf_missing_actionable_routing_message",
   "mutation_desc": "Raise RuntimeError instead of defaulting to rules_only repair",
   "status": "MUTATION_KILLED",
-  "timestamp": "2026-08-28T17:46:00.201530"
+  "timestamp": "2026-08-29T15:19:11.938152"
 }
