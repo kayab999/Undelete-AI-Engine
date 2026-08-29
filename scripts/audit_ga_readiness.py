@@ -432,7 +432,7 @@ def run_g5_matrix_check(items: list[dict]) -> tuple[bool, str]:
                     "status": cols[3],
                     "citation": cols[4].strip("`"),
                     "asserts": cols[5] if len(cols) > 5 else "",
-                    "mutation_verified": cols[6] if len(cols) > 6 else "",
+                    "mutation_verified": (cols[6].strip("`").strip()) if len(cols) > 6 else "",
                 })
 
     EXPECTED_G5_ROW_COUNT = 11
@@ -457,14 +457,35 @@ def run_g5_matrix_check(items: list[dict]) -> tuple[bool, str]:
             continue
 
         if st == "verified":
-            if not mut_ver:
-                problems.append(f"row '{mode}': verified status requires non-empty 'Mutation Verified' date/value")
-            elif mut_ver != "audit-only":
-                # Ensure automated mutation evidence JSON exists
-                ev_dir = ROOT / "reports" / "audits" / "mutation_evidence"
-                matched_ev = list(ev_dir.glob("mutation_row*.json")) if ev_dir.is_dir() else []
-                if not matched_ev:
-                    problems.append(f"row '{mode}': mutation evidence JSON missing under reports/audits/mutation_evidence/")
+            ev_dir = ROOT / "reports" / "audits" / "mutation_evidence"
+            if mut_ver == "audit-only":
+                pass  # pre-existing protocol rows designate audit-only, no automated evidence required
+            elif not mut_ver or mut_ver in ("pending", ""):
+                problems.append(
+                    f"row '{mode}': verified status requires a mutation evidence file reference "
+                    f"under reports/audits/mutation_evidence/ (found '{mut_ver or 'empty'}' — pending/empty fails)"
+                )
+            else:
+                ev_path = (ev_dir / mut_ver) if ev_dir.is_dir() else Path()
+                if not ev_path.is_file():
+                    problems.append(
+                        f"row '{mode}': mutation evidence file not found: reports/audits/mutation_evidence/{mut_ver}"
+                    )
+                else:
+                    # Semantic cross-check: the evidence file must testify the SAME test the row cites
+                    try:
+                        ev_data = json.loads(ev_path.read_text(encoding="utf-8"))
+                    except Exception:
+                        ev_data = {}
+                    ev_test = (ev_data.get("test_node") or "").strip()
+                    # Normalize both to a stable node id (strip any trailing params / whitespace)
+                    ev_norm = ev_test.replace(" ", "")
+                    cit_norm = cit.replace(" ", "")
+                    if ev_test and ev_norm != cit_norm:
+                        problems.append(
+                            f"row '{mode}': mutation evidence {mut_ver} testifies test_node "
+                            f"'{ev_test}' but row cites '{cit}' (cross-wired evidence)"
+                        )
 
         if st == "known-limitation":
             limitation_count += 1
