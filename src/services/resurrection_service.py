@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from src.config import (
     REPAIRER_PATH,
+    REPAIRER_FALLBACK_PATH,
     HEALTHY_THRESHOLD,
     REPAIR_MIN_SCORE,
     REPAIR_N_CTX,
@@ -59,7 +60,15 @@ class ResurrectionService:
             self.m.resurrection_bridge = ResurrectionBridge(backend)
             logger.info(f"AI repair bridge enabled with model: {model_path}")
             return True
-        logger.warning(f"Repair model not found: {model_path}")
+        logger.warning(
+            "Repair model not found: %s. GGUF repair disabled; Phase 2 will degrade to "
+            "rules-only (Magic Byte / validator). To enable GGUF, set UNDELETE_REPAIRER_PATH "
+            "to a local .gguf file (expected: %s, fallback: %s) or pass --rules-only to "
+            "suppress this warning and run airgap mode explicitly.",
+            model_path,
+            REPAIRER_PATH,
+            REPAIRER_FALLBACK_PATH,
+        )
         return False
 
     def resurrect_file(
