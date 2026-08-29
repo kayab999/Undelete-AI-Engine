@@ -182,7 +182,7 @@ origin = "Error-path matrix gap"
 evidence = [
     "src/repair/resurrection_bridge.py",
     "src/cli.py",
-    "degrade decision recorded per-artifact in corruption_manifest.json entries (repair_attempts: 'Resurrected via rule...'), but not surfaced in first-run UX (no message naming expected GGUF paths and --rules-only flag)",
+    "degrade decision recorded per-artifact in corruption_manifest.json entries (repair_attempts: 'Resurrected via rule...'), but not surfaced in first-run UX (no message naming expected GGUF paths and --rules-only flag) (provenance inferred from absence of gguf: layer in repair_attempts)",
 ]
 resolution = "Actionable message naming expected paths and --rules-only flag"
 verify = [
