@@ -1,29 +1,29 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:429b0d35767f6e623aa3565071d073fa",
+  "serialNumber": "urn:uuid:0c9f700cb2341ec4d729d0a24d797d77",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-08-27T20:06:51Z",
+    "timestamp": "2026-08-29T21:21:32Z",
     "tools": {
       "components": [
         {
           "type": "application",
           "name": "undeletion-generate_sbom",
-          "version": "0.1.0-rc4"
+          "version": "1.0.0"
         }
       ]
     },
     "component": {
       "type": "application",
       "name": "undeletion",
-      "version": "0.1.0-rc4",
-      "bom-ref": "pkg:generic/undeletion@0.1.0-rc4",
+      "version": "1.0.0",
+      "bom-ref": "pkg:generic/undeletion@1.0.0",
       "description": "Evidence-guided reconstruction engine (local-first decision pipeline)",
       "properties": [
         {
           "name": "undeletion:git_commit",
-          "value": "f64a658"
+          "value": "38f3e89"
         },
         {
           "name": "undeletion:include_dev",
@@ -31,7 +31,7 @@
         },
         {
           "name": "undeletion:release_label",
-          "value": "v0.1.0-rc4"
+          "value": "v1.0.0"
         }
       ]
     }
