@@ -171,4 +171,15 @@ historical records**. New findings go into the ledger; the prior docs do not get
 
 ---
 
-*Generated 2026-08-27. Machine-verified via `scripts/audit_ga_readiness.py`.*
+## 9. Terminal state (v1.0.0)
+
+**Verdict:** `GA_READY=true` (leased — GA-007 active, expires 2026-12-31)  
+**Gates:** G1–G8 all green  
+**Ledger:** 7 closed, 4 open (GA-007 lease, GA-010 lease, GA-011 scheduled)  
+**Evidence:** `reports/audits/evidence/ga_readiness_20260828_201556.json` (`ga_ready: true`, `working_tree_clean: true`)  
+**Tag:** `v1.0.0`  
+**Authority:** This file remains the terminal authority for the v1.0.0 release. The ledger (`ga_debt_ledger.toml`) is the living registry — closed items re-verify in CI forever.
+
+---
+
+*Generated 2026-08-27. Machine-verified via `scripts/audit_ga_readiness.py`. Terminal state added 2026-08-29 for v1.0.0 tag.*
