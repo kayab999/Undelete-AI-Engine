@@ -232,7 +232,7 @@ verify = [
     "python3 -m pytest tests/destructive/ -q",
 ]
 lease_expires = "2026-12-31"
-lease_rationale = "Current 3 destructive tests cover critical paths (pipeline blast radius, IPC poison, worker kill). Expansion deferred to post-GA with review at next release cycle."
+lease_rationale = "Current 3 destructive tests cover critical paths (pipeline blast radius, IPC poison, worker kill). Review at GA-010 lease review (2026-08-28): premise unchanged (still 3 tests), expansion targets confirmed post-1.0: SIGKILL mid-reassembly, checkpoint corruption under load. Same lease window (2026-12-31) unless operator says otherwise."
 
 
 # ---------------------------------------------------------------------------
