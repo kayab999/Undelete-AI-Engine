@@ -3,8 +3,16 @@
 mutation_check.py — Machine-verified mutation testing for GA-protocol error-path matrix rows.
 
 Stdlib only.
+
+Prerequisite: the working tree must be clean for every target source file listed in
+reports/audits/mutation_registry.toml.  This script applies a code mutation, runs the
+associated test, then restores the file via ``git checkout``.  Uncommitted changes to any
+target file will be silently destroyed.  A pre-flight guard aborts before any mutation is
+applied if a target file is dirty.
+
 1. Reads reports/audits/mutation_registry.toml
 2. For each registered mutation:
+   - Pre-flight: abort if target file is dirty in the working tree
    - Runs baseline pytest (must PASS)
    - Applies code mutation in target source file
    - Runs pytest against mutated code (must FAIL — verifying non-vacuous test)
@@ -56,6 +64,17 @@ def _git_checkout(file_path: Path) -> None:
     subprocess.run(["git", "checkout", str(file_path)], cwd=ROOT, check=True, capture_output=True)
 
 
+def _is_working_tree_clean(exclude_patterns: tuple[str, ...] = ("data/case_packs",)) -> bool:
+    """Return True if no tracked/untracked files are modified (excluding known noise)."""
+    r = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True)
+    for line in r.stdout.splitlines():
+        path = line[3:].strip()
+        if any(path.startswith(p) for p in exclude_patterns):
+            continue
+        return False
+    return True
+
+
 def run_mutation(row_id: str, entry: dict) -> dict:
     target_path = ROOT / entry["target_file"]
     test_node = entry["test_node"]
@@ -63,6 +82,11 @@ def run_mutation(row_id: str, entry: dict) -> dict:
     mut_snippet = entry["mutated_snippet"]
 
     print(f"\n── Running mutation check for {row_id} ({entry['title']}) ──")
+
+    # 0. Pre-flight: abort if working tree is dirty (prevents silent destruction of uncommitted work)
+    if not _is_working_tree_clean():
+        print(f"  ❌ Working tree is dirty — commit or stash before running mutation check")
+        return {"row_id": row_id, "status": "DIRTY_TREE", "detail": "working tree is not clean"}
 
     # 1. Ensure baseline clean state & pass
     _git_checkout(target_path)
