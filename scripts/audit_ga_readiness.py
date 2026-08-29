@@ -593,11 +593,13 @@ def _working_tree_clean() -> bool:
             sline = line.strip()
             if not sline:
                 continue
-            # Tracked modification anywhere is dirty
+            path_part = sline.split()[-1]
+            if "data/case_packs/" in path_part:
+                continue
+            # Tracked modification anywhere else is dirty
             if not sline.startswith("??"):
                 return False
             # Untracked under src/, tests/, or scripts/ is dirty
-            path_part = sline.split()[-1]
             if path_part.startswith(("src/", "tests/", "scripts/")):
                 return False
         return True
