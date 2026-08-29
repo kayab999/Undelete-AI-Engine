@@ -23,7 +23,7 @@ mutated_snippet = 'self.degraded_mode = False'
 row_id = "row6"
 title = "GGUF missing defaults to rules-only"
 target_file = "src/services/resurrection_service.py"
-test_node = "tests/test_g5_matrix_rows.py::test_g5_gguf_missing_defaults_to_rules_only_lease_doc"
+test_node = "tests/test_g5_matrix_rows.py::test_gguf_missing_actionable_routing_message"
 mutation_desc = "Raise RuntimeError instead of defaulting to rules_only repair"
 original_snippet = 'result = self.resurrect_file('
 mutated_snippet = 'raise RuntimeError("Mutated: refusal to default to rules_only")  # result = self.resurrect_file('
