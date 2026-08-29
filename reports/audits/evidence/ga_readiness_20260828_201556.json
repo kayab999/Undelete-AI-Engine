@@ -1,0 +1,123 @@
+{
+  "timestamp": "2026-08-28T20:15:56.988700",
+  "ledger_path": "reports/audits/ga_debt_ledger.toml",
+  "target_release": "v1.0.0",
+  "interpreter": "/home/carlos/undeletion/.venv/bin/python",
+  "git_head": "6af1361cf6f5909885b8bb18d0e212b286433378",
+  "working_tree_clean": true,
+  "verdict": "GA_READY",
+  "ga_ready": true,
+  "gates": {
+    "G1": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "core-tests",
+          "status": "PASS",
+          "detail": "........................................................................ [ 36%]\n........................................................................ [ 72%]\n........................................................                 [100%]\n200 passed in 132.73s (0:02:12)"
+        },
+        {
+          "name": "destructive-tests",
+          "status": "PASS",
+          "detail": "...                                                                      [100%]\n3 passed in 8.50s"
+        }
+      ]
+    },
+    "G2": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "phase1-no-gguf",
+          "status": "PASS",
+          "detail": ".                                                                        [100%]\n1 passed in 16.96s"
+        },
+        {
+          "name": "architecture-hygiene",
+          "status": "PASS",
+          "detail": "......                                                                   [100%]\n6 passed in 7.69s"
+        }
+      ]
+    },
+    "G3": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "bandit",
+          "status": "PASS",
+          "detail": "Working... \u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501 100% 0:00:01\nRun started:2026-08-29 02:14:48.829941+00:00\n\nTest results:\n\tNo issues identified.\n\nCode scanned:\n\tTotal lines of code: 6936\n\tTotal lines skipped (#nosec): 0\n\tTotal potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 2\n\nRun metrics:\n\tTotal issues (by severity):\n\t\tUndefined: 0\n\t\tLow: 22\n\t\tMedium: 0\n\t\tHigh: 0\n\tTotal issues (by confidence):\n\t\tUndefined: 0\n\t\tLow: 0\n\t\tMedium: 1\n\t\tHigh: 21\nFiles skipped (0):\n[main]\tINFO\tprofile include tests: None\n[main]\tINFO\tprofile exclude tests: None\n[main]\tINFO\tcli include tests: None\n[main]\tINFO\tcli exclude tests: None\n[main]\tINFO\tusing config: bandit.yaml\n[main]\tINFO\trunning on Python 3.13.3"
+        },
+        {
+          "name": "security-tests",
+          "status": "PASS",
+          "detail": ".................                                                        [100%]\n17 passed in 11.81s"
+        }
+      ]
+    },
+    "G4": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "checkpoint-tests",
+          "status": "PASS",
+          "detail": "............                                                             [100%]\n12 passed, 191 deselected in 12.74s"
+        }
+      ]
+    },
+    "G5": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "error-path-matrix",
+          "status": "PASS",
+          "detail": "G5 matrix: 11 rows (10 verified, 1 known-limitation)"
+        }
+      ]
+    },
+    "G6": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "sbom-exists",
+          "status": "PASS",
+          "detail": ""
+        }
+      ]
+    },
+    "G7": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "ruff",
+          "status": "PASS",
+          "detail": "All checks passed!"
+        },
+        {
+          "name": "ledger-invariants",
+          "status": "PASS",
+          "detail": "open_must_fix=0, expired_leases=0"
+        },
+        {
+          "name": "dangling-references",
+          "status": "PASS",
+          "detail": "all closed verify references resolve (203 collected)"
+        }
+      ]
+    },
+    "G8": {
+      "passed": true,
+      "probes": [
+        {
+          "name": "claim-honesty-lint",
+          "status": "PASS",
+          "detail": "clean"
+        }
+      ]
+    }
+  },
+  "open_must_fix_ga": [],
+  "expired_leases": [],
+  "regressed_items": [],
+  "verify_wiring_errors": [],
+  "item_count": 11,
+  "closed_count": 7
+}
