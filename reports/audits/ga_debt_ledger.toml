@@ -176,15 +176,15 @@ id = "GA-008"
 title = "GGUF-missing first-run UX should route to --rules-only guidance"
 class = "operability"
 severity = "P2"
-status = "open"
-disposition = "scheduled"
+status = "closed"
+disposition = "must-fix-ga"
 origin = "Error-path matrix gap"
 evidence = [
-    "src/repair/resurrection_bridge.py",
-    "src/cli.py",
-    "degrade decision recorded per-artifact in corruption_manifest.json entries (repair_attempts: 'Resurrected via rule...'), but not surfaced in first-run UX (no message naming expected GGUF paths and --rules-only flag) (provenance inferred from absence of gguf: layer in repair_attempts)",
+    "src/services/resurrection_service.py",
+    "tests/test_g5_matrix_rows.py::test_gguf_missing_actionable_routing_message",
+    "operator decision 2026-08-28: Option A — promote to must-fix-ga, implemented pre-tag",
 ]
-resolution = "Actionable message naming expected paths and --rules-only flag"
+resolution = "Actionable message in enable_ai_repair naming REPAIRER_PATH, REPAIRER_FALLBACK_PATH, UNDELETE_REPAIRER_PATH env var, and --rules-only flag"
 verify = [
     "python3 -m pytest tests/ -q -k gguf_missing",
 ]

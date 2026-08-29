@@ -74,7 +74,6 @@ From `reports/scale_spike_report.md` (`long-scan-fragments-v1`, N=3):
 | Lease ID | Detail | Lease Expires | Rationale |
 | --- | --- | --- | --- |
 | **GA-007** | No git remote configured (`git remote -v` empty) | 2026-12-31 | Lab RC distribution via local tags and SBOM; remote push deferred to operator-controlled origin post-GA sign-off |
-| **GA-008** | GGUF-missing first-run UX does not route to `--rules-only` guidance | open (scheduled) | Degrade decision is **recorded in manifest** (`repair_attempts` per artifact, e.g. `"Resurrected via rule..."`), **not surfaced in first-run UX**; actionable message pending |
 | **GA-010** | Destructive test suite breadth (3 core destructive tests) | 2026-12-31 | Core paths (pipeline blast radius, IPC poison, worker kill) covered; expansion deferred to post-GA release cycle |
 
 ---
