@@ -90,17 +90,28 @@ def test_g5_resurrect_rerun_is_idempotent_overwrite(tmp_path):
     assert rerun_file.read_bytes() == clean_content
 
 
-def test_g5_gguf_missing_defaults_to_rules_only_lease_doc(tmp_path):
-    """G5 Row 6: Lease-documentation test for GA-008.
+def test_g5_gguf_missing_defaults_to_rules_only_lease_doc(tmp_path, caplog):
+    """G5 Row 6: Missing GGUF model degrades to rules-only execution (GA-008).
 
     When resurrection_bridge is None (no GGUF model), resurrect_batch defaults to rules_only
-    without crashing, producing degraded rule-repaired output.
-    Pins current behavior until GA-008 adds actionable routing message.
+    without crashing, producing degraded rule-repaired output. The degradation is surfaced by
+    enable_ai_repair with an actionable routing message naming expected paths and --rules-only.
     """
     manager = UndeletionManager(classifier_path="nonexistent.pth", sequencer_path="nonexistent.pth")
     assert manager.resurrection_bridge is None
 
     res_svc = ResurrectionService(manager)
+
+    # enable_ai_repair with a missing model must emit the actionable GGUF-missing message
+    from src.config import REPAIRER_PATH, REPAIRER_FALLBACK_PATH
+    missing = str(tmp_path / "no_such_model.gguf")
+    with caplog.at_level("WARNING", logger="undelete_ai"):
+        assert res_svc.enable_ai_repair(missing) is False
+    joined = "\n".join(rec.message for rec in caplog.records)
+    assert str(REPAIRER_FALLBACK_PATH) in joined
+    assert "UNDELETE_REPAIRER_PATH" in joined
+    assert "--rules-only" in joined
+    assert str(REPAIRER_PATH) in joined
 
     # Setup corruption manifest and sample file in corrupted/
     out_dir = tmp_path / "out"
@@ -116,3 +127,28 @@ def test_g5_gguf_missing_defaults_to_rules_only_lease_doc(tmp_path):
     assert resp.attempted == 1
     # Degraded rules-only executed without GGUF bridge
     assert len(resp.results) == 1
+
+
+def test_gguf_missing_actionable_routing_message(tmp_path, caplog):
+    """GA-008 verify: GGUF-missing must produce an actionable routing message.
+
+    enable_ai_repair with a model path that does not exist returns False and logs a warning
+    naming the expected REPAIRER_PATH, the REPAIRER_FALLBACK_PATH, the UNDELETE_REPAIRER_PATH
+    env var, and the --rules-only flag, so the operator is routed to airgap mode explicitly.
+    """
+    from src.config import REPAIRER_PATH, REPAIRER_FALLBACK_PATH
+    manager = UndeletionManager(classifier_path="nonexistent.pth", sequencer_path="nonexistent.pth")
+    res_svc = ResurrectionService(manager)
+    missing = str(tmp_path / "definitely_missing.gguf")
+
+    with caplog.at_level("WARNING", logger="undelete_ai"):
+        result = res_svc.enable_ai_repair(missing)
+
+    assert result is False
+    assert manager.resurrection_bridge is None
+    joined = "\n".join(rec.message for rec in caplog.records)
+    assert missing in joined
+    assert str(REPAIRER_PATH) in joined
+    assert str(REPAIRER_FALLBACK_PATH) in joined
+    assert "UNDELETE_REPAIRER_PATH" in joined
+    assert "--rules-only" in joined
