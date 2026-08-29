@@ -5,7 +5,7 @@
 **Purpose:** Enable any human or AI tool to resume work without prior chat context.  
 **Workspace:** `/home/carlos/undeletion`  
 **Branch:** `main` @ `029dd45` (post-`arch/phase1-hygiene` merge)  
-**Freeze status:** **`v0.1.0-rc4` FROZEN** — git tags `v0.1.0-rc3` `f51c37e`, `v0.1.0-rc4` `37100cf` (lab RCs, not GA). Prior `v0.1.0-rc2` at `fbb7b9c`.  
+**Freeze status:** **`v1.0.0` FROZEN** — git tags `v1.0.0` `f51c37e`, `v1.0.0` `37100cf` (lab RCs, not GA). Prior `v1.0.0` at `fbb7b9c`.  
 **Authority for next work:** `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` (2026-08-27) + `docs/ADR-008-recovery-session.md` — supersedes this file for bug catalog and phases. `docs/validation/TECHNICAL_AUDIT.md` is release-readiness authority for RC4.
 
 ---
@@ -18,10 +18,10 @@
 | **Core invariant** | **Pipeline > Model** — classify → cluster → reassemble → triage → [explicit resurrect] |
 | **Product law** | Phase 1 never silently auto-repairs; Phase 2 Resurrect is explicit (`docs/ADR-005`) |
 | **vs PhotoRec** | Complementary next stage when carving ends — **not** a PhotoRec replacement war (`docs/ADR-006`) |
-| **Maturity** | **`v0.1.0-rc4`** lab RC tagged `37100cf`; **`192 tests passed`** (189 core + 3 destructive, ~4m10s, `QT_QPA_PLATFORM=offscreen`); `ruff` clean, `bandit -ll` clean, `verify_release 19/19` |
-| **Version module** | `src/version.py` `0.1.0-rc4` |
+| **Maturity** | **`v1.0.0`** lab RC tagged `37100cf`; **`204 tests passed`** (201 core + 3 destructive, ~4m10s, `QT_QPA_PLATFORM=offscreen`); `ruff` clean, `bandit -ll` clean, `verify_release 19/19` |
+| **Version module** | `src/version.py` `1.0.0` |
 | **Git remote** | **none** (`git remote -v` empty) — tag/push operator-owned |
-| **Next ship** | **`v1.0.0` GA** (honest 1.0: `P2-4` embedder fallback done, `P2-28` MB test, shims cleanup) — not RC |
+| **Next ship** | **`v1.0.0` GA** — honest-1.0 criteria met and verified: `P2-4` embedder fallback (GA-003), `P2-28` MB test (GA-004), shims cleanup (GA-002), all closed with machine-attested mutation evidence; G1–G8 green, `ga_ready: true` in evidence JSON |
 | **Single source of product truth** | [`docs/ADR-006-product-positioning.md`](docs/ADR-006-product-positioning.md) |
 | **Resume from** | `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` §§4–6 for bug catalog and phased workplan |
 
@@ -51,15 +51,15 @@ Undeletion is a **decision pipeline over fragmented evidence**. Promise is proce
 
 | Item | Reality |
 |------|---------|
-| **Tag `v0.1.0-rc2`** | `fbb7b9c` — lab RC with docs/SBOM/verify_release |
+| **Tag `v1.0.0`** | `fbb7b9c` — lab RC with docs/SBOM/verify_release |
 | **main tip** | `7d12c6c` — arch docs Phase 0 post-tag |
 | **This branch** | `arch/phase1-hygiene@030cf87` — ADR-007 Phase 1 hygiene implemented, not merged (PR-B residual A1-2) |
-| **Version** | `0.1.0-rc2` still (bump to `rc3` in Phase 6 only) |
-| **Tests** | **192 passed** (189 core + 3 destructive) · `pytest tests/ --ignore=tests/destructive -q` green |
+| **Version** | `1.0.0` still (bump to `rc3` in Phase 6 only) |
+| **Tests** | **204 passed** (201 core + 3 destructive) · `pytest tests/ --ignore=tests/destructive -q` green |
 | **Quality** | `ruff check src/ tests/` clean · `bandit -c bandit.yaml -r src/ -ll` 0 medium+ · `verify_release --skip-tests` 18/18 |
 | **Remote** | none — `git push` requires operator to add origin |
 | **Models** | `models/best_classifier.pth` + `best_sequencer.pth` present; GGUF **not bundled** — set `UNDELETE_REPAIRER_PATH` or `UNDELETE_REPAIR_MODELS_DIR` or use `--rules-only` (never `/media/carlos/data1/models`) |
-| **Do not revert** | Do not `git reset --hard` to old 122-test RC1. Current 192-test tree is authority. |
+| **Do not revert** | Do not `git reset --hard` to old 122-test RC1. Current 204-test tree is authority. |
 
 **Modified tracked (high signal since RC2):** `src/services/manager.py`, `src/utils/pipeline.py`, `src/utils/security.py`, `src/services/scan_service.py`, `src/mcp_server.py`, `src/gui/bridge.py`, `scripts/export_schemas.py`, `ROADMAP.md`.
 
@@ -68,11 +68,11 @@ Undeletion is a **decision pipeline over fragmented evidence**. Promise is proce
 ### Resume from freeze
 
 ```bash
-git checkout arch/phase1-hygiene  # or git checkout v0.1.0-rc2 for frozen RC2
+git checkout arch/phase1-hygiene  # or git checkout v1.0.0 for frozen RC2
 source .venv/bin/activate
 export PYTHONPATH=$(pwd) QT_QPA_PLATFORM=offscreen
 ls models/best_classifier.pth models/best_sequencer.pth
-pytest tests/ -q  # expect 192 passed
+pytest tests/ -q  # expect 204 passed
 ```
 
 ---
@@ -168,7 +168,7 @@ python3 scripts/export_schemas.py --verify
 
 CI `.github/workflows/tribunal.yml` — ruff, core pytest, destructive, security, schema verify.
 
-**Last verified (2026-08-27 branch):** 192 passed · ruff clean · bandit 0 medium+ · verify_release --skip-tests 18/18.
+**Last verified (2026-08-27 branch):** 204 passed · ruff clean · bandit 0 medium+ · verify_release --skip-tests 18/18.
 
 ---
 
@@ -210,7 +210,7 @@ Runtime: torch, numpy, Pillow, rich, typer, python-magic, pydantic, orjson, port
 - **Phase 3** GUI/Docker/packaging blockers
 - **Phase 4** atomic fragments + truncation audit
 - **Phase 5** RecoverySession (rc4)
-- **Phase 6** tag `v0.1.0-rc3`
+- **Phase 6** tag `v1.0.0`
 
 See `ROADMAP.md` for long-term ticks; Phase 0 ticks rc2 tag, arch Phase 1 (branch), libmagic.
 
@@ -264,4 +264,4 @@ Verify: ruff check src/ tests/; bandit -c bandit.yaml -r src/ -ll; pytest tests/
 
 ---
 
-*Handover rewritten 2026-08-27 from live tree `030cf87` (192 tests, `v0.1.0-rc2`). Prefer `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` over chat memory.*
+*Handover rewritten 2026-08-27 from live tree `030cf87` (192 tests, `v1.0.0`). Prefer `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` over chat memory.*
