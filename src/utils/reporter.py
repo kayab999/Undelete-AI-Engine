@@ -1,6 +1,8 @@
+import base64
 import os
 import json
 import time
+import zlib
 
 # Byte-level map constants: compact representation for large disk images
 MAP_UNMAPPED = 0
@@ -38,6 +40,41 @@ _LABEL_TO_BYTE = {
     6: MAP_MP4,
     -1: MAP_DISCARDED,
 }
+
+# Checkpoints inline the map only for small disks; large maps are compressed.
+INLINE_MAP_LIMIT_BLOCKS = 100_000
+
+
+def map_to_checkpoint(map_data: bytearray | bytes) -> dict:
+    raw = bytes(map_data)
+    if len(raw) <= INLINE_MAP_LIMIT_BLOCKS:
+        return {"map_data": list(raw), "length": len(raw)}
+    packed = zlib.compress(raw, 6)
+    return {
+        "map_data_b64": base64.b64encode(packed).decode("ascii"),
+        "map_encoding": "zlib+base64",
+        "length": len(raw),
+    }
+
+
+def map_from_checkpoint(payload: dict) -> bytearray:
+    length = int(payload.get("length") or 0)
+    if payload.get("map_data_b64"):
+        packed = base64.b64decode(payload["map_data_b64"])
+        raw = zlib.decompress(packed)
+        if length and len(raw) != length:
+            raise ValueError(
+                f"checkpoint reporter map length mismatch: {len(raw)} != {length}"
+            )
+        return bytearray(raw)
+    raw = payload.get("map_data")
+    if isinstance(raw, list):
+        if raw and isinstance(raw[0], str):
+            return bytearray(_CHAR_TO_MAP.get(c, MAP_UNKNOWN) for c in raw)
+        return bytearray(raw)
+    if isinstance(raw, str):
+        return bytearray(_CHAR_TO_MAP.get(c, MAP_UNKNOWN) for c in raw)
+    return bytearray()
 
 class ScanReporter:
     """

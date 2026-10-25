@@ -40,8 +40,11 @@ class SafeSender:
         try:
             self.queue.put(frame, timeout=timeout)
             return True
+        except queue_mod.Full:
+            logger.debug("IPC send_timeout: queue full")
+            return False
         except Exception as e:
-            logger.warning("IPC send_timeout failed: %s", e)
+            logger.warning("IPC send_timeout failed: %s", type(e).__name__)
             return False
 
 

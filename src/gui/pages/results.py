@@ -9,7 +9,7 @@ from PySide6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QHeaderView,
 )
 from src.gui.theme import get_font, SP, BG_SURFACE, SUCCESS
-from src.models.ipc_contracts import RecoverResponse
+from src.models.ipc_contracts import FileListingResponse, RecoverResponse
 
 class ResultsPage(QWidget):
     resurrect_requested = Signal()
@@ -109,6 +109,23 @@ class ResultsPage(QWidget):
                 f"corrupted: {results.corrupted_count}, "
                 f"unrecoverable: {results.unrecoverable_count}"
             )
+        elif isinstance(results, FileListingResponse):
+            files = [
+                *results.healthy,
+                *results.corrupted,
+                *results.unrecoverable,
+                *results.resurrected,
+                *results.still_broken,
+            ]
+            self._corrupted_count = len(results.corrupted) + len(results.still_broken)
+            summary = (
+                f"Current output — {len(files)} files: "
+                f"healthy {len(results.healthy)}, "
+                f"corrupted {len(results.corrupted)}, "
+                f"unrecoverable {len(results.unrecoverable)}, "
+                f"resurrected {len(results.resurrected)}, "
+                f"still broken {len(results.still_broken)}"
+            )
         else:
             files = results or []
             self._corrupted_count = sum(1 for r in files if r.get("integrity", 1) < 0.85)
@@ -121,7 +138,8 @@ class ResultsPage(QWidget):
         for row, res in enumerate(files):
             if hasattr(res, "filename"):
                 fname = QTableWidgetItem(res.filename)
-                ftype = QTableWidgetItem(res.type)
+                ftype_text = getattr(res, "type", getattr(res, "file_type", "unknown"))
+                ftype = QTableWidgetItem(ftype_text)
                 bucket = QTableWidgetItem(res.bucket)
                 score_val = res.integrity
             else:

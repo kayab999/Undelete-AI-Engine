@@ -70,6 +70,28 @@ def parse_lock(path: Path) -> list[dict[str, str]]:
     return sorted(by_name.values(), key=lambda c: c["name"].lower())
 
 
+def _license_for(name: str) -> str | None:
+    """Best-effort SPDX-ish license from installed metadata (never invented)."""
+    try:
+        from importlib.metadata import metadata
+
+        md = metadata(name)
+    except Exception:
+        return None
+    raw = (md.get("License-Expression") or "").strip()
+    if raw:
+        return raw
+    raw = (md.get("License") or "").strip()
+    if raw and "\n" not in raw and len(raw) <= 120 and raw.upper() != "UNKNOWN":
+        return raw
+    for classifier in md.get_all("Classifier") or []:
+        if classifier.startswith("License :: "):
+            value = classifier.rsplit(" :: ", 1)[-1].strip()
+            if value and value.lower() not in ("unknown", "other/proprietary license"):
+                return value
+    return None
+
+
 def build_cyclonedx(components: list[dict[str, str]], *, include_dev: bool) -> dict:
     version = _product_version()
     commit = _git_commit()
@@ -77,15 +99,17 @@ def build_cyclonedx(components: list[dict[str, str]], *, include_dev: bool) -> d
     comps_out = []
     for c in components:
         purl = f"pkg:pypi/{c['name']}@{c['version']}"
-        comps_out.append(
-            {
-                "type": "library",
-                "name": c["name"],
-                "version": c["version"],
-                "bom-ref": purl,
-                "purl": purl,
-            }
-        )
+        item = {
+            "type": "library",
+            "name": c["name"],
+            "version": c["version"],
+            "bom-ref": purl,
+            "purl": purl,
+        }
+        lic = _license_for(c["name"])
+        if lic:
+            item["licenses"] = [{"license": {"name": lic}}]
+        comps_out.append(item)
     doc = {
         "bomFormat": "CycloneDX",
         "specVersion": "1.5",
@@ -132,6 +156,7 @@ def write_spdx_stub(components: list[dict[str, str]], out: Path, version: str) -
         }
     ]
     for i, c in enumerate(components):
+        lic = _license_for(c["name"])
         pkgs.append(
             {
                 "SPDXID": f"SPDXRef-Package-{i}-{c['name']}",
@@ -139,6 +164,8 @@ def write_spdx_stub(components: list[dict[str, str]], out: Path, version: str) -
                 "downloadLocation": "NOASSERTION",
                 "filesAnalyzed": False,
                 "versionInfo": c["version"],
+                "licenseConcluded": "NOASSERTION",
+                "licenseDeclared": lic or "NOASSERTION",
             }
         )
     doc = {

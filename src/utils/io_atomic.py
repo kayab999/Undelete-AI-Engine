@@ -34,6 +34,17 @@ def write_atomic(path: str | Path, data: bytes, *, fsync: bool = True) -> None:
             if fsync:
                 os.fsync(handle.fileno())
         os.replace(tmp_name, dest)
+        if fsync:
+            # Persist the rename itself, not just the file contents.
+            try:
+                dir_fd = os.open(dest.parent, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+            except OSError:
+                dir_fd = None
+            if dir_fd is not None:
+                try:
+                    os.fsync(dir_fd)
+                finally:
+                    os.close(dir_fd)
     except Exception:
         try:
             os.unlink(tmp_name)

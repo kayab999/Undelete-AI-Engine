@@ -209,9 +209,21 @@ def acquire_output_lock(
     attempts = 0
     while attempts <= max_stale_retries:
         attempts += 1
-        handle = open(lock_path, "a+", encoding="utf-8")
+        flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_CLOEXEC", 0)
+        flags |= getattr(os, "O_NOFOLLOW", 0)
+        try:
+            fd = os.open(lock_path, flags, 0o600)
+        except OSError as e:
+            if getattr(e, "errno", None) == getattr(os, "ELOOP", None):
+                raise OutputLockedError(out, pid="unknown", operation="symlink") from e
+            raise
+        handle = os.fdopen(fd, "r+", encoding="utf-8")
         try:
             if not _try_advisory_lock(handle):
+                try:
+                    held_ino = os.fstat(handle.fileno()).st_ino
+                except OSError:
+                    held_ino = None
                 handle.close()
                 pid, op = _read_holder(lock_path)
                 if pid is not None and not _pid_alive(pid):
@@ -223,8 +235,16 @@ def acquire_output_lock(
                         attempts,
                         max_stale_retries,
                     )
+                    # Only unlink the exact inode we observed; never remove a
+                    # fresh lock that replaced it between close and unlink.
                     try:
-                        lock_path.unlink(missing_ok=True)
+                        current = os.stat(lock_path, follow_symlinks=False)
+                        if held_ino is None or current.st_ino == held_ino:
+                            lock_path.unlink(missing_ok=True)
+                        else:
+                            continue
+                    except FileNotFoundError:
+                        pass
                     except OSError as e:
                         logger.error("output_lock: could not remove stale lock: %s", e)
                         raise OutputLockedError(out, pid=pid or "unknown", operation=op) from e

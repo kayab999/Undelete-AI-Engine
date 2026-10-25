@@ -169,7 +169,7 @@ class ResurrectionService:
     def _resurrect_batch_unlocked(
         self, request: ResurrectBatchRequest, safe_output: str
     ) -> ResurrectBatchResponse:
-        manifest_path = self.m.audit._manifest_path(safe_output)
+        manifest_path = self.m.audit.manifest_path(safe_output)
         if not manifest_path.exists() or request.include_unrecoverable:
             self.m.audit.build_corruption_manifest(safe_output, include_unrecoverable=request.include_unrecoverable)
         manifest = self.m.audit.get_corruption_manifest(safe_output)
@@ -221,7 +221,7 @@ class ResurrectionService:
 
         # Refresh manifest with repair attempts
         manifest.entries = list(entry_by_path.values())
-        write_text_atomic(self.m.audit._manifest_path(safe_output), manifest.model_dump_json(indent=2))
+        write_text_atomic(self.m.audit.manifest_path(safe_output), manifest.model_dump_json(indent=2))
 
         attempted = len(targets)
         return ResurrectBatchResponse(

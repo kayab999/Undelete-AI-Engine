@@ -194,16 +194,12 @@ class MainWindow(QMainWindow):
             f"{response.still_broken} still broken.",
         )
         self.page_results.btn_resurrect.setEnabled(response.still_broken > 0)
-        # P2-17: refresh results listing after resurrect (resurrected/still_broken buckets)
+        # Refresh from the current output tree; the pre-resurrect
+        # RecoverResponse is stale once files move to resurrected/still_broken.
         try:
             if self.manager and self.output_dir:
-                # Reload the original RecoverResponse to keep healthy/corrupted counts,
-                # then also update from disk listing if available
-                refreshed = self.manager.reassembly._load_recover_response(self.output_dir)
-                if refreshed:
-                    self.page_results.load_results(refreshed)
-                # Also log listing for audit
                 listing = self.manager.list_recovered_files(self.output_dir)
+                self.page_results.load_results(listing)
                 logger.info(
                     f"Post-resurrect listing: healthy={len(listing.healthy)} corrupted={len(listing.corrupted)} "
                     f"resurrected={len(listing.resurrected)} still_broken={len(listing.still_broken)}"

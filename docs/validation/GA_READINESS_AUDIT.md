@@ -1,7 +1,7 @@
-# GA Readiness Audit — Undeletion v1.0.0
+# GA Readiness Audit — Undeletion
 
-**Status:** Active — terminal authority for `v1.0.0` release gate  
-**Created:** 2026-08-27  
+**Status:** Active — terminal authority for the current release gate (`v1.1.0-rc1`); the `v1.0.0` terminal state is frozen below.  
+**Created:** 2026-08-27 · **Retargeted:** 2026-10-24  
 **Supersedes:** For GA-blocking decisions, this document is the single source of truth.  
 Earlier audits are frozen-historical and imported into the ledger:
 - `reports/audits/ARCHITECTURE_AUDIT_RC2.md` (architecture findings)
@@ -123,7 +123,7 @@ green only when every row has a populated, test-cited cell.**
 | Disk below `UNDELETE_MIN_FREE_DISK_MB` | Pre-flight message, abort | none | verified | `tests/test_g5_matrix_rows.py::test_g5_free_disk_below_floor_refuses_scan_and_reassembly` | raises IOError naming output dir on low disk | `mutation_row4.json` |
 | CNN weights missing (`models/*.pth`) | Degraded mode flag + fallback | none | verified | `tests/test_manager.py::test_cnn_weights_missing_error_surface` | sets degraded_mode=True and logs warning naming expected model paths | `mutation_row5.json` |
 | GGUF + fallback both missing | Actionable routing message naming expected paths and --rules-only flag (GA-008 closed) | none | verified | `tests/test_g5_matrix_rows.py::test_gguf_missing_actionable_routing_message` | returns False and logs warning naming REPAIRER_PATH, REPAIRER_FALLBACK_PATH, UNDELETE_REPAIRER_PATH, and --rules-only | `mutation_row6.json` |
-| MCP token unset with `REQUIRE_TOKEN=1` | Fail-closed HTTP 401 | none | verified | `tests/test_mcp_resurrect.py::test_mcp_auth_require_token_fail_closed` | returns HTTP 401 unauthorized | audit-only |
+| MCP token unset with `REQUIRE_TOKEN=1` | Fail-closed rejection | none | verified | `tests/test_mcp_resurrect.py::test_mcp_auth_require_token_fail_closed` | returns an unauthorized error string and performs no recovery action | audit-only |
 | Worker killed / OOM mid-scan | `ScanIncompleteError` halt | documented | verified | `tests/destructive/test_pipeline_blast_radius.py::test_pipeline_worker_sigkill_blast_radius` | raises ScanIncompleteError on SIGKILL (narrowed contract: worker SIGKILL pipeline halt; post-abort checkpoint integrity is NOT covered by this row; corrupt-checkpoint resume refusal is covered in Row 9) | audit-only |
 | Corrupt/interrupted checkpoint | Clean refuse-to-resume | documented | verified | `tests/test_g5_matrix_rows.py::test_g5_corrupt_checkpoint_refuses_resume_cleanly` | raises IOError naming corrupt checkpoint path | `mutation_row9.json` |
 | `resurrect` interrupted, re-run | Overwrite-based deterministic re-run | documented | verified | `tests/test_g5_matrix_rows.py::test_g5_resurrect_rerun_is_idempotent_overwrite` | overwrites output path without error | `mutation_row10.json` |
@@ -138,11 +138,11 @@ green only when every row has a populated, test-cited cell.**
 ## 6. Sign-off protocol & evidence hygiene
 
 1. Engineer commits all fixes, marks ledger items as `closed` with `verify` commands.
-2. Run `python3 scripts/audit_ga_readiness.py` — must print `GA_READY=true`.
+2. Run `python3 scripts/audit_ga_readiness.py` from a clean tree — must print `GA_READY=true`. Partial `--gate`/`--cadence` runs are scoped and quit before claiming GA readiness; dirty-tree runs emit `ga_ready: false`.
 3. **Evidence hygiene convention:** `reports/audits/evidence/` is gitignored to avoid uncommitted state noise. Only phase-gate evidence JSON files (`ga_readiness_<timestamp>.json`) are force-added (`git add -f`) and cited by their close/phase-gate commit.
 4. The cited evidence JSON records the environment (`interpreter`, `git_head`) and must be produced by the exact tree state specified in `git_head` (its parent SHA).
 5. Closing re-verification failures block the tag regardless of who authored the fix.
-6. Tag `v1.0.0` only when the harness verdict is `GA_READY=true`.
+6. Tag the ledger target release only when the harness verdict is `GA_READY=true` on a clean tree.
 
 ---
 
@@ -160,7 +160,7 @@ green only when every row has a populated, test-cited cell.**
 ## 8. Authority chain
 
 ```
-docs/validation/GA_READINESS_AUDIT.md     ← this file (terminal for v1.0.0)
+docs/validation/GA_READINESS_AUDIT.md     ← this file (terminal for the current release gate)
   ├── imports: reports/audits/ARCHITECTURE_AUDIT_RC2.md (frozen-historical)
   ├── imports: reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md §§4-6 (frozen-historical)
   └── imports: reports/audits/UNDELETION_AUDIT_RESULTS.md (frozen-historical)
@@ -171,15 +171,25 @@ historical records**. New findings go into the ledger; the prior docs do not get
 
 ---
 
-## 9. Terminal state (v1.0.0)
+## 9. Terminal state (v1.0.0, frozen)
 
 **Verdict:** `GA_READY=true` (leased — GA-007 active, expires 2026-12-31)  
 **Gates:** G1–G8 all green  
-**Ledger:** 7 closed, 4 open (GA-007 lease, GA-010 lease, GA-011 scheduled)  
-**Evidence:** `reports/audits/evidence/ga_readiness_20260828_201556.json` (`ga_ready: true`, `working_tree_clean: true`)  
+**Ledger:** 8 closed, 3 open (GA-007 lease, GA-010 lease, GA-011 scheduled)  
+**Evidence:** `reports/audits/evidence/ga_readiness_20260829_152616.json` (`ga_ready: true`, `working_tree_clean: true`)  
 **Tag:** `v1.0.0`  
 **Authority:** This file remains the terminal authority for the v1.0.0 release. The ledger (`ga_debt_ledger.toml`) is the living registry — closed items re-verify in CI forever.
 
 ---
 
-*Generated 2026-08-27. Machine-verified via `scripts/audit_ga_readiness.py`. Terminal state added 2026-08-29 for v1.0.0 tag.*
+## 10. Current candidate (v1.1.0-rc1, unreleased)
+
+**Status:** Preparation only — no tag, no citable GA evidence yet.  
+**Version:** `1.1.0-rc1`  
+**Validation:** 213 core + 4 destructive tests pass; `verify_release.py --skip-tests` 18/18; G1–G8 probes green on the working tree.  
+**Blocking final evidence:** commit the changes (including refreshed benchmark `latest.json` files), re-run the full audit on the clean commit, then attach the emitted evidence JSON.  
+**Open items:** GA-007 (no remote), GA-010 (remaining destructive expansion), GA-011 (scheduled), LICENSE deferred by operator.
+
+---
+
+*Generated 2026-08-27. Machine-verified via `scripts/audit_ga_readiness.py`. Terminal state added 2026-08-29 for v1.0.0. Retargeted 2026-10-24 for v1.1.0-rc1, unreleased.*

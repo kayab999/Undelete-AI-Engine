@@ -85,9 +85,22 @@ def _assess_jpeg(data: bytes, sample: bytes) -> EvidenceDecision:
 def _assess_png(data: bytes, sample: bytes) -> EvidenceDecision:
     sig = b"\x89PNG\r\n\x1a\n"
     if not sample.startswith(sig):
-        if len(sample) < 32:
-            return EvidenceDecision(False, "png_label_without_signature", "classify", True, "png")
-        return EvidenceDecision(True, "png_label_body_present", "triage", False, "png")
+        # A CNN/legacy label alone is not evidence. Header-wiped PNGs still
+        # carry chunk structure (IHDR/IDAT/IEND); unlabeled noise does not.
+        has_chunk_structure = (
+            b"IHDR" in data[:128]
+            or b"IDAT" in data
+            or b"IEND" in data
+        )
+        if len(sample) >= 32 and has_chunk_structure:
+            return EvidenceDecision(True, "png_chunk_body_present", "triage", False, "png")
+        return EvidenceDecision(
+            False,
+            "png_label_without_signature_or_chunks",
+            "classify",
+            True,
+            "png",
+        )
 
     # Signature alone (8 bytes) + zeros is bait
     rest = sample[8:]

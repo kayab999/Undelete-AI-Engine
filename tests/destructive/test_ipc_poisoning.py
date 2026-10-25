@@ -1,48 +1,45 @@
+import queue as queue_mod
+import struct
+
 import pytest
-import multiprocessing as mp
 
-# Destructive Mock Socket to simulate partial read/poisoning
-class PoisonedQueue:
-    def __init__(self, poisoned_data):
-        self.data = poisoned_data
-        self.index = 0
-    
+from src.utils.ipc import HEADER_FORMAT, HEADER_SIZE, MAX_MESSAGE_SIZE, SafeReceiver
+
+
+class _QueueStub:
+    def __init__(self, frame):
+        self._frame = frame
+
+    def get_nowait(self):
+        frame, self._frame = self._frame, None
+        if frame is None:
+            raise queue_mod.Empty
+        return frame
+
     def get(self, timeout=None):
-        if self.index < len(self.data):
-            # Return truncated chunk to simulate partial read poisoning
-            chunk = self.data[self.index:self.index+5]
-            self.index += 5
-            return chunk
-        raise mp.queues.Empty
+        return self.get_nowait()
 
-def test_ipc_partial_read_poisoning():
-    """
-    Destructive Test: Simulate IPC poisoning via partial data transmission.
-    Verify that the receiver (Pipeline/Manager) fails to handle truncated payloads,
-    demonstrating the need for Frame-Length Prefixing.
-    """
-    # Simulate a partial message
-    poisoned_payload = b'{"task_id": 123, "data": "TRUNCATED_POISON_DATA' # Missing closing brace/quote
-    
-    # Mocking the pipeline receiver
-    try:
-        # This is a conceptual test. In actual IPC, if the receiver parses this
-        # without frame-length validation, it should raise a JSONDecodeError
-        # or worse, corrupt the internal state.
-        import json
-        
-        # Simulating receiving truncated payload
-        received = poisoned_payload
-        
-        # The vulnerable receiver code:
-        # result = json.loads(received.decode())
-        
-        with pytest.raises(json.JSONDecodeError):
-            json.loads(received.decode())
-            
-        print("\n[!] Vulnerability Confirmed: Partial IPC read leads to JSONDecodeError.")
-        
-    except Exception as e:
-        pytest.fail(f"Unexpected error: {e}")
+    def empty(self):
+        return self._frame is None
 
-print("Test IPC Poisoning: Vulnerability validated via JSONDecodeError.")
+
+def test_truncated_frame_is_discarded_and_fails_loud():
+    """Frame-length validation rejects partial payloads instead of parsing them."""
+    truncated = struct.pack(HEADER_FORMAT, 128) + b'{"task_id": 123'
+
+    assert SafeReceiver(_QueueStub(truncated)).recv_nowait() is None
+    with pytest.raises(ValueError, match="Truncated payload"):
+        SafeReceiver(_QueueStub(truncated)).recv_timeout(timeout=0.1)
+
+
+def test_oversized_and_short_frames_are_rejected():
+    oversized = struct.pack(HEADER_FORMAT, MAX_MESSAGE_SIZE + 1)
+    assert SafeReceiver(_QueueStub(oversized)).recv_nowait() is None
+    with pytest.raises(ValueError, match="exceeds max"):
+        SafeReceiver(_QueueStub(oversized)).recv_timeout(timeout=0.1)
+
+    assert SafeReceiver(_QueueStub(b"short")).recv_nowait() is None
+    with pytest.raises(ValueError, match="too short"):
+        SafeReceiver(_QueueStub(b"short")).recv_timeout(timeout=0.1)
+
+    assert HEADER_SIZE == 8

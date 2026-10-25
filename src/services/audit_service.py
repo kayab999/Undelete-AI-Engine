@@ -35,14 +35,20 @@ class AuditService:
         self.m = manager
         self.session = getattr(manager, "session", manager)
 
-    def _manifest_path(self, output_dir: str) -> Path:
+    def manifest_path(self, output_dir: str) -> Path:
         return Path(output_dir) / MANIFEST_FILENAME
 
-    def _recover_response_path(self, output_dir: str) -> Path:
+    def _manifest_path(self, output_dir: str) -> Path:
+        return self.manifest_path(output_dir)
+
+    def recover_response_path(self, output_dir: str) -> Path:
         return Path(output_dir) / RECOVER_RESPONSE_FILENAME
 
+    def _recover_response_path(self, output_dir: str) -> Path:
+        return self.recover_response_path(output_dir)
+
     def _file_metadata_by_name(self, output_dir: str) -> dict[str, RecoveredFileEntry]:
-        response = self.m.reassembly._get_recover_response(output_dir)
+        response = self.m.reassembly.get_recover_response(output_dir)
         if not response:
             return {}
         return {f.filename: f for f in response.files}

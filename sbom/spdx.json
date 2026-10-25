@@ -2,10 +2,10 @@
   "spdxVersion": "SPDX-2.3",
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
-  "name": "undeletion-1.0.0",
-  "documentNamespace": "https://undeletion.local/spdx/1.0.0",
+  "name": "undeletion-1.1.0-rc1",
+  "documentNamespace": "https://undeletion.local/spdx/1.1.0-rc1",
   "creationInfo": {
-    "created": "2026-08-29T21:21:32Z",
+    "created": "2026-10-24T09:30:09Z",
     "creators": [
       "Tool: undeletion-generate_sbom"
     ]
@@ -16,728 +16,934 @@
       "name": "undeletion",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.0.0"
+      "versionInfo": "1.1.0-rc1"
     },
     {
       "SPDXID": "SPDXRef-Package-0-aiofile",
       "name": "aiofile",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.11.1"
+      "versionInfo": "3.11.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-1-annotated-doc",
       "name": "annotated-doc",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.0.5"
+      "versionInfo": "0.0.5",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-2-annotated-types",
       "name": "annotated-types",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.8.0"
+      "versionInfo": "0.8.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT License"
     },
     {
       "SPDXID": "SPDXRef-Package-3-anyio",
       "name": "anyio",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "4.14.2"
+      "versionInfo": "4.14.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-4-attrs",
       "name": "attrs",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "26.1.0"
+      "versionInfo": "26.1.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-5-authlib",
       "name": "authlib",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.7.2"
+      "versionInfo": "1.7.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-6-beartype",
       "name": "beartype",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.22.9"
+      "versionInfo": "0.22.9",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT License"
     },
     {
       "SPDXID": "SPDXRef-Package-7-cachetools",
       "name": "cachetools",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "7.1.6"
+      "versionInfo": "7.1.6",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-8-caio",
       "name": "caio",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.9.25"
+      "versionInfo": "0.9.25",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-9-certifi",
       "name": "certifi",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2026.7.22"
+      "versionInfo": "2026.7.22",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MPL-2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-10-cffi",
       "name": "cffi",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.1.0"
+      "versionInfo": "2.1.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-11-click",
       "name": "click",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "8.4.2"
+      "versionInfo": "8.4.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-12-contourpy",
       "name": "contourpy",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.3.3"
+      "versionInfo": "1.3.3",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-13-cryptography",
       "name": "cryptography",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "49.0.0"
+      "versionInfo": "49.0.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0 OR BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-14-cycler",
       "name": "cycler",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.12.1"
+      "versionInfo": "0.12.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-15-cyclopts",
       "name": "cyclopts",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "4.22.2"
+      "versionInfo": "4.22.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-16-distro",
       "name": "distro",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.9.0"
+      "versionInfo": "1.9.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-17-dnspython",
       "name": "dnspython",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.8.0"
+      "versionInfo": "2.8.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "ISC"
     },
     {
       "SPDXID": "SPDXRef-Package-18-docstring-parser",
       "name": "docstring-parser",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.18.0"
+      "versionInfo": "0.18.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-19-email-validator",
       "name": "email-validator",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.3.0"
+      "versionInfo": "2.3.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Unlicense"
     },
     {
       "SPDXID": "SPDXRef-Package-20-exceptiongroup",
       "name": "exceptiongroup",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.3.1"
+      "versionInfo": "1.3.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT License"
     },
     {
       "SPDXID": "SPDXRef-Package-21-fastmcp",
       "name": "fastmcp",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.4.5"
+      "versionInfo": "3.4.5",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-22-filelock",
       "name": "filelock",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.32.2"
+      "versionInfo": "3.32.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-23-fonttools",
       "name": "fonttools",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "4.63.0"
+      "versionInfo": "4.63.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-24-fsspec",
       "name": "fsspec",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2026.7.0"
+      "versionInfo": "2026.7.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-25-griffelib",
       "name": "griffelib",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.1.0"
+      "versionInfo": "2.1.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "ISC"
     },
     {
       "SPDXID": "SPDXRef-Package-26-h11",
       "name": "h11",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.16.0"
+      "versionInfo": "0.16.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-27-httpcore",
       "name": "httpcore",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.0.9"
+      "versionInfo": "1.0.9",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-28-httpx",
       "name": "httpx",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.28.1"
+      "versionInfo": "0.28.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-29-httpx-sse",
       "name": "httpx-sse",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.4.3"
+      "versionInfo": "0.4.3",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-30-idna",
       "name": "idna",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.18"
+      "versionInfo": "3.18",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-31-jaraco-classes",
       "name": "jaraco-classes",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.4.0"
+      "versionInfo": "3.4.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT License"
     },
     {
       "SPDXID": "SPDXRef-Package-32-jaraco-context",
       "name": "jaraco-context",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "6.1.2"
+      "versionInfo": "6.1.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-33-jaraco-functools",
       "name": "jaraco-functools",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "4.6.0"
+      "versionInfo": "4.6.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-34-jeepney",
       "name": "jeepney",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.9.0"
+      "versionInfo": "0.9.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-35-jinja2",
       "name": "jinja2",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.1.6"
+      "versionInfo": "3.1.6",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD License"
     },
     {
       "SPDXID": "SPDXRef-Package-36-jiter",
       "name": "jiter",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.16.0"
+      "versionInfo": "0.16.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-37-joblib",
       "name": "joblib",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.5.3"
+      "versionInfo": "1.5.3",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-38-joserfc",
       "name": "joserfc",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.7.4"
+      "versionInfo": "1.7.4",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-39-jsonref",
       "name": "jsonref",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.1.0"
+      "versionInfo": "1.1.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-40-jsonschema",
       "name": "jsonschema",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "4.26.0"
+      "versionInfo": "4.26.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-41-jsonschema-path",
       "name": "jsonschema-path",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.5.0"
+      "versionInfo": "0.5.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-42-jsonschema-specifications",
       "name": "jsonschema-specifications",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2025.9.1"
+      "versionInfo": "2025.9.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-43-keyring",
       "name": "keyring",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "25.7.0"
+      "versionInfo": "25.7.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-44-kiwisolver",
       "name": "kiwisolver",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.5.0"
+      "versionInfo": "1.5.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-45-markdown-it-py",
       "name": "markdown-it-py",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "4.2.0"
+      "versionInfo": "4.2.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT License"
     },
     {
       "SPDXID": "SPDXRef-Package-46-markupsafe",
       "name": "markupsafe",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.0.3"
+      "versionInfo": "3.0.3",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-47-matplotlib",
       "name": "matplotlib",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.11.1"
+      "versionInfo": "3.11.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-48-mcp",
       "name": "mcp",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.29.0"
+      "versionInfo": "1.29.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-49-mdurl",
       "name": "mdurl",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.1.2"
+      "versionInfo": "0.1.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT License"
     },
     {
       "SPDXID": "SPDXRef-Package-50-more-itertools",
       "name": "more-itertools",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "11.1.0"
+      "versionInfo": "11.1.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-51-mpmath",
       "name": "mpmath",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.3.0"
+      "versionInfo": "1.3.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD"
     },
     {
       "SPDXID": "SPDXRef-Package-52-narwhals",
       "name": "narwhals",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.24.0"
+      "versionInfo": "2.24.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-53-networkx",
       "name": "networkx",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.6.1"
+      "versionInfo": "3.6.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-54-numpy",
       "name": "numpy",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.4.6"
+      "versionInfo": "2.4.6",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
     },
     {
       "SPDXID": "SPDXRef-Package-55-openai",
       "name": "openai",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.50.0"
+      "versionInfo": "2.50.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-56-openapi-pydantic",
       "name": "openapi-pydantic",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.5.1"
+      "versionInfo": "0.5.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-57-opentelemetry-api",
       "name": "opentelemetry-api",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.44.0"
+      "versionInfo": "1.44.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-58-orjson",
       "name": "orjson",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.11.9"
+      "versionInfo": "3.11.9",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MPL-2.0 AND (Apache-2.0 OR MIT)"
     },
     {
       "SPDXID": "SPDXRef-Package-59-packaging",
       "name": "packaging",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "26.2"
+      "versionInfo": "26.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0 OR BSD-2-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-60-pathable",
       "name": "pathable",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.6.0"
+      "versionInfo": "0.6.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-61-pillow",
       "name": "pillow",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "12.3.0"
+      "versionInfo": "12.3.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT-CMU"
     },
     {
       "SPDXID": "SPDXRef-Package-62-platformdirs",
       "name": "platformdirs",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "4.11.0"
+      "versionInfo": "4.11.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-63-portalocker",
       "name": "portalocker",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.2.0"
+      "versionInfo": "3.2.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-64-pycparser",
       "name": "pycparser",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.0"
+      "versionInfo": "3.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-65-pydantic-core",
       "name": "pydantic-core",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.46.4"
+      "versionInfo": "2.46.4",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-66-pydantic-settings",
       "name": "pydantic-settings",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.14.2"
+      "versionInfo": "2.14.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-67-pygments",
       "name": "pygments",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.20.0"
+      "versionInfo": "2.20.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-2-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-68-pyparsing",
       "name": "pyparsing",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.3.2"
+      "versionInfo": "3.3.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-69-pyperclip",
       "name": "pyperclip",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.11.0"
+      "versionInfo": "1.11.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD"
     },
     {
       "SPDXID": "SPDXRef-Package-70-pyside6",
       "name": "pyside6",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "6.11.1"
+      "versionInfo": "6.11.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
     },
     {
       "SPDXID": "SPDXRef-Package-71-pyside6-addons",
       "name": "pyside6-addons",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "6.11.1"
+      "versionInfo": "6.11.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
     },
     {
       "SPDXID": "SPDXRef-Package-72-pyside6-essentials",
       "name": "pyside6-essentials",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "6.11.1"
+      "versionInfo": "6.11.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
     },
     {
       "SPDXID": "SPDXRef-Package-73-python-dateutil",
       "name": "python-dateutil",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.9.0.post0"
+      "versionInfo": "2.9.0.post0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Dual License"
     },
     {
       "SPDXID": "SPDXRef-Package-74-python-dotenv",
       "name": "python-dotenv",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.2.2"
+      "versionInfo": "1.2.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-75-python-magic",
       "name": "python-magic",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.4.27"
+      "versionInfo": "0.4.27",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-76-python-multipart",
       "name": "python-multipart",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.0.32"
+      "versionInfo": "0.0.32",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-77-pyyaml",
       "name": "pyyaml",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "6.0.3"
+      "versionInfo": "6.0.3",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-78-referencing",
       "name": "referencing",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.37.0"
+      "versionInfo": "0.37.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-79-rich",
       "name": "rich",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "15.0.0"
+      "versionInfo": "15.0.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-80-rich-rst",
       "name": "rich-rst",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.1.0"
+      "versionInfo": "2.1.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-81-rpds-py",
       "name": "rpds-py",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2026.6.3"
+      "versionInfo": "2026.6.3",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-82-scikit-learn",
       "name": "scikit-learn",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.9.0"
+      "versionInfo": "1.9.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-83-scipy",
       "name": "scipy",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.18.0"
+      "versionInfo": "1.18.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD License"
     },
     {
       "SPDXID": "SPDXRef-Package-84-secretstorage",
       "name": "secretstorage",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.5.0"
+      "versionInfo": "3.5.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-85-shellingham",
       "name": "shellingham",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.5.4"
+      "versionInfo": "1.5.4",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "ISC License"
     },
     {
       "SPDXID": "SPDXRef-Package-86-shiboken6",
       "name": "shiboken6",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "6.11.1"
+      "versionInfo": "6.11.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
     },
     {
       "SPDXID": "SPDXRef-Package-87-six",
       "name": "six",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.17.0"
+      "versionInfo": "1.17.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-88-sniffio",
       "name": "sniffio",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.3.1"
+      "versionInfo": "1.3.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION"
     },
     {
       "SPDXID": "SPDXRef-Package-89-sse-starlette",
       "name": "sse-starlette",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.4.6"
+      "versionInfo": "3.4.6",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-90-starlette",
       "name": "starlette",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.3.1"
+      "versionInfo": "1.3.1",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-91-sympy",
       "name": "sympy",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.14.0"
+      "versionInfo": "1.14.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD"
     },
     {
       "SPDXID": "SPDXRef-Package-92-threadpoolctl",
       "name": "threadpoolctl",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "3.6.0"
+      "versionInfo": "3.6.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-93-torch",
       "name": "torch",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "2.11.0+cpu"
+      "versionInfo": "2.11.0+cpu",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-94-torchvision",
       "name": "torchvision",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.26.0+cpu"
+      "versionInfo": "0.26.0+cpu",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD"
     },
     {
       "SPDXID": "SPDXRef-Package-95-tqdm",
       "name": "tqdm",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "4.70.0"
+      "versionInfo": "4.70.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MPL-2.0 AND MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-96-typer",
       "name": "typer",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.27.0"
+      "versionInfo": "0.27.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-97-typing-extensions",
       "name": "typing-extensions",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "4.16.0"
+      "versionInfo": "4.16.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "PSF-2.0"
     },
     {
       "SPDXID": "SPDXRef-Package-98-typing-inspection",
       "name": "typing-inspection",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.4.2"
+      "versionInfo": "0.4.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-99-uncalled-for",
       "name": "uncalled-for",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.3.2"
+      "versionInfo": "0.3.2",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT License"
     },
     {
       "SPDXID": "SPDXRef-Package-100-uvicorn",
       "name": "uvicorn",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "0.52.0"
+      "versionInfo": "0.52.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     },
     {
       "SPDXID": "SPDXRef-Package-101-watchfiles",
       "name": "watchfiles",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "1.2.0"
+      "versionInfo": "1.2.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "MIT"
     },
     {
       "SPDXID": "SPDXRef-Package-102-websockets",
       "name": "websockets",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
-      "versionInfo": "17.0"
+      "versionInfo": "17.0",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause"
     }
   ]
 }

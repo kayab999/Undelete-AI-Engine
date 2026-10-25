@@ -1,8 +1,8 @@
 {
   "protocol_version": "0.1.0",
   "case_id": "zip-truncated-v1",
-  "timestamp_utc": "2026-07-30T23:53:51.878644+00:00",
-  "undeletion_commit": "997267b-dirty",
+  "timestamp_utc": "2026-10-25T00:23:00.895335+00:00",
+  "undeletion_commit": "8919862-dirty",
   "image_sha256": "728e1b56cba71c07b199f9f7af86e2207151bf5d9d585c4b8690a5ead54f1861",
   "config": {
     "rules_only": true,
@@ -17,37 +17,32 @@
     "exact_match_rate": 0.0,
     "similarity_pass_rate": 1.0,
     "marker_hit_rate": 0.0,
-    "output_file_count": 2,
-    "false_file_count": 1,
-    "false_file_rate": 0.5,
+    "output_file_count": 1,
+    "false_file_count": 0,
+    "false_file_rate": 0.0,
     "false_file_note": "Outputs not best-matched to any ground-truth object above similarity 0.35; junk/noise may inflate this.",
     "matched_output_count": 1
   },
   "false_file_analysis": {
-    "false_file_count": 1,
-    "candidate_count": 2,
-    "false_file_rate": 0.5,
+    "false_file_count": 0,
+    "candidate_count": 1,
+    "false_file_rate": 0.0,
+    "max_false_file_rate": 0.25,
+    "artifact_quality_ok": true,
     "match_threshold": 0.35,
-    "rejections_before_write": 1,
+    "rejections_before_write": 39,
     "rejection_log_present": true,
     "by_bait": [],
-    "unmatched_outputs": [
-      {
-        "name": "recovered_0001_png_c0.png",
-        "bucket": "unrecoverable",
-        "size": 19968,
-        "sha256": "c359c0f4b1dc3db9c4f7e7a47ccfaab14924631b3c2f3924204f2a530e50a4f0"
-      }
-    ],
-    "policy": "minimum_format_evidence_before_write + GT best-match attribution"
+    "unmatched_outputs": [],
+    "policy": "minimum_format_evidence_before_write + GT best-match attribution; physical block provenance wins for partial candidates"
   },
   "decision_metrics": {
     "phase_violation_count": 0,
     "triage": {
       "healthy_count": 0,
       "corrupted_count": 1,
-      "unrecoverable_count": 1,
-      "files_reported": 2
+      "unrecoverable_count": 0,
+      "files_reported": 1
     },
     "triage_consistency_rate": null,
     "triage_checked": 0,
@@ -63,17 +58,16 @@
       "corruption_manifest_present": true,
       "candidate_rejections_present": true,
       "triage_buckets_used": [
-        "corrupted",
-        "unrecoverable"
+        "corrupted"
       ]
     },
     "manifest_completeness": {
-      "path": "/tmp/undeletion_bench_tw6rq394/out/corruption_manifest.json",
+      "path": "/tmp/undeletion_bench_g3jvzb6m/out/corruption_manifest.json",
       "present": true
     },
     "candidate_rejections": {
-      "count": 1,
-      "path": "/tmp/undeletion_bench_tw6rq394/out/candidate_rejections.json"
+      "count": 39,
+      "path": "/tmp/undeletion_bench_g3jvzb6m/out/candidate_rejections.json"
     }
   },
   "per_file": [
@@ -86,16 +80,22 @@
         "score": 0.887,
         "zip_original": 0.887,
         "max_len": 0.7232,
-        "body_after_wipe_best": 0.887
+        "body_after_wipe_best": 0.887,
+        "source_overlap": 1.0
       },
       "marker_found": false,
+      "artifact_success": true,
+      "provenance_match": true,
+      "best_source_blocks": [
+        50
+      ],
       "meets_success_criteria": true,
       "allow_stop": true,
       "expected_triage": null,
       "allowed_buckets": null,
       "triage_consistent": null,
       "best_bucket": "corrupted",
-      "best_name": "recovered_0002_zip_noise0.zip",
+      "best_name": "recovered_0001_zip_c0.zip",
       "best_sha256": "1c949142d71f59f5debcb64f8bb9581864fdb231efd43e40ac6f6a4be7486a29"
     }
   ],
@@ -103,9 +103,11 @@
     "recover_ok": true,
     "phase1_no_silent_repair": true,
     "all_success_criteria_met": true,
+    "artifact_success_rate": 1.0,
+    "artifact_quality_ok": true,
     "scan_complete": true
   },
-  "output_dir": "/tmp/undeletion_bench_tw6rq394/out",
+  "output_dir": "/tmp/undeletion_bench_g3jvzb6m/out",
   "known_limitations": [
     "Tiny single-member zip only.",
     "Tail truncation is synthetic overwrite of last N payload bytes.",

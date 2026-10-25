@@ -81,9 +81,6 @@ def check_forbidden_edges() -> list[str]:
                 # analysis; the architecture tests cover this already)
                 for target in forbidden_targets:
                     if imp.startswith(target):
-                        # Allow re-export shims (services/bridge.py re-exports repair.backends)
-                        if mod_name == "src.services.bridge" and imp.startswith("src.repair"):
-                            continue
                         violations.append(
                             f"{mod_name} → {imp}  [{reason}]"
                         )
@@ -105,19 +102,27 @@ def check_session_bag() -> list[str]:
             continue
 
         for node in ast.walk(tree):
-            # Look for self.m.<private> attribute access
-            if isinstance(node, ast.Attribute):
-                if (
-                    isinstance(node.value, ast.Attribute)
-                    and isinstance(node.value.value, ast.Name)
-                    and node.value.value.id == "self"
-                    and node.value.attr == "m"
-                    and node.attr.startswith("_")
-                ):
-                    violations.append(
-                        f"{py_file.name}:{node.lineno} — self.m.{node.attr} "
-                        f"(session bag: private manager access)"
-                    )
+            # Look for self.m....<private> access, including cross-service chains
+            # such as self.m.reassembly._private().
+            if not isinstance(node, ast.Attribute) or not node.attr.startswith("_"):
+                continue
+            chain: list[str] = [node.attr]
+            cursor = node.value
+            while isinstance(cursor, ast.Attribute):
+                chain.append(cursor.attr)
+                cursor = cursor.value
+            if not (
+                isinstance(cursor, ast.Name)
+                and cursor.id == "self"
+                and len(chain) >= 3
+                and chain[-1] == "m"
+            ):
+                continue
+            rendered = "self.m." + ".".join(reversed(chain[:-1]))
+            violations.append(
+                f"{py_file.name}:{node.lineno} — {rendered} "
+                f"(session bag: private access through manager)"
+            )
     return violations
 
 

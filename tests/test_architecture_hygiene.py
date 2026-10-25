@@ -57,17 +57,13 @@ def test_get_validator_roundtrip():
     assert v2 is not None
 
 
-def test_services_bridge_reexports_backends():
-    from src.repair.backends import LocalBackend as L1
-    from src.repair.backends import ModelBackend as M1
-    from src.repair.backends import RepairBridge as R1
-    from src.services.bridge import LocalBackend as L2
-    from src.services.bridge import ModelBackend as M2
-    from src.services.bridge import RepairBridge as R2
+def test_services_bridge_is_retired():
+    assert not (SRC / "services" / "bridge.py").exists()
+    from src.repair.backends import LocalBackend, ModelBackend, RepairBridge
 
-    assert M1 is M2
-    assert L1 is L2
-    assert R1 is R2
+    assert LocalBackend is not None
+    assert ModelBackend is not None
+    assert RepairBridge is not None
 
 
 def test_manager_import_smoke():

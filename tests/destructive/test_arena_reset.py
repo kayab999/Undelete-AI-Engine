@@ -1,29 +1,34 @@
+import os
+import tempfile
 
-class MockWorker:
-    def __init__(self, max_iterations):
-        self.max_iterations = max_iterations
-        self.restart_count = 0
-        self.current_iterations = 0
-        
-    def process_file(self, file):
-        self.current_iterations += 1
-        if self.current_iterations >= self.max_iterations:
-            self.restart()
-            
-    def restart(self):
-        self.restart_count += 1
-        self.current_iterations = 0
+from src.utils.disk_ops import DiskImageReader
+from src.utils.pipeline import ProcessingPipeline
 
-def test_arena_reset():
-    """Verificar que Worker es asesinado y revivido cada N iteraciones"""
-    # Simulate an interval of 1000 for faster testing
-    worker = MockWorker(max_iterations=1000)
-    
-    # Process 2500 files
-    for i in range(2500):
-        worker.process_file(f"file_{i}.dat")
-    
-    # Should have restarted twice (at 1000 and 2000)
-    assert worker.restart_count == 2
-    assert worker.current_iterations == 500
-    print(f"\n[!] Arena Reset Verified: {worker.restart_count} restarts.")
+
+def test_worker_arena_reset_respawns_clean_process(monkeypatch):
+    """A worker exits cleanly at the arena interval and the pipeline respawns it."""
+    monkeypatch.setenv("UNDELETE_ARENA_RESET_INTERVAL", "2")
+    with tempfile.NamedTemporaryFile(suffix=".img", delete=False) as tmp:
+        tmp.write(b"\x00" * 1024 * 512)
+        image_path = tmp.name
+
+    try:
+        with DiskImageReader(image_path) as reader:
+            expected_blocks = reader.total_blocks
+
+        pipeline = ProcessingPipeline(
+            image_path, "models/nonexistent.pth", num_workers=1, chunk_size=256
+        )
+        gen = pipeline.run()
+        next(gen)
+        first_pid = pipeline._workers[0].pid
+        results = list(gen)
+
+        # next(gen) already consumed block 0; the rest must be contiguous.
+        assert len(results) == expected_blocks - 1
+        assert results[0][0] == 1
+        assert results[-1][0] == expected_blocks - 1
+        assert pipeline._workers[0].pid != first_pid
+    finally:
+        if os.path.exists(image_path):
+            os.remove(image_path)

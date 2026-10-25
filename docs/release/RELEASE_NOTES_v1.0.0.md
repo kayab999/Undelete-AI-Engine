@@ -4,7 +4,9 @@
 **Date:** 2026-08-29  
 **Prior freeze:** `v0.1.0-rc4` (2026-08-27) at `37100cf`
 
-`v1.0.0` is the first GA release. 204 tests (201 core + 3 destructive), G1–G8 all green, `ga_ready: true` in the evidence JSON that travels with the tag. Honest 1.0: every claim is machine-derived from execution, not prose.
+`v1.0.0` is the first GA release. 204 tests at tag time (201 core + 3 destructive), G1–G8 all green, `ga_ready: true` in the evidence JSON that travels with the tag. Honest 1.0: every claim is machine-derived from execution, not prose.
+
+> **Correction (2026-10-24):** earlier revisions of this document cited the pre-close evidence run `ga_readiness_20260828_201556.json` and 7 closed/4 open. The tag-cited run is `ga_readiness_20260829_152616.json` with 8 closed/3 open. The code and evidence JSON are authoritative; this note is documentation-only.
 
 ---
 
@@ -23,7 +25,7 @@
 - **G5 mutation column:** parser requires each verified GA-protocol row's `Mutation Verified` cell to reference an existing `mutation_evidence/` file with a matching `test_node` (semantic cross-check).
 - **`mutation_check.py`:** pre-flight guard aborts on dirty target file; docstring documents prerequisite.
 - **`ga_ready` boolean field:** evidence JSON now records `ga_ready: true/false` (was only a string verdict before).
-- **`working_tree_clean` helper:** refined to permit test-generated case_pack outputs.
+- **`working_tree_clean` helper:** strict `git status --porcelain --untracked-files=all`; generated case-pack outputs count as dirty and invalidate release evidence. (Corrected 2026-10-24: the earlier text described the pre-tag behavior.)
 
 ### Source changes
 
@@ -68,9 +70,9 @@ Full details: [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md), [`GA_READINESS_AUD
 
 ## Evidence
 
-- **Evidence JSON:** `reports/audits/evidence/ga_readiness_20260828_201556.json` — `ga_ready: true`, `working_tree_clean: true`, G1–G8 green, 11 rows (10 verified / 1 known-limitation at time of recording; GA-008 now closed, all 11 verified).
+- **Evidence JSON:** `reports/audits/evidence/ga_readiness_20260829_152616.json` — `ga_ready: true`, `working_tree_clean: true`, G1–G8 green, 11 rows verified.
 - **Mutation evidence:** `reports/audits/mutation_evidence/mutation_row{4,5,6,9,10}.json` — all `MUTATION_KILLED`.
-- **Ledger:** `reports/audits/ga_debt_ledger.toml` — 7 closed, 4 open (leases + scheduled).
+- **Ledger:** `reports/audits/ga_debt_ledger.toml` — 8 closed, 3 open (leases + scheduled).
 - **SBOM:** `sbom/cyclonedx.json` (103 components), `sbom/spdx.json`.
 
 ---

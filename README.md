@@ -1,6 +1,6 @@
 # Undeletion — Evidence-Guided Reconstruction Engine
 
-**Current candidate:** `v1.0.0` · prior `v1.0.0` `f51c37e` · see [release notes](docs/release/RELEASE_NOTES_v1.0.0.md) · [HANDOVER.md](HANDOVER.md)
+**Current candidate:** `v1.1.0-rc1` · prior GA `v1.0.0` `8919862` · see [release notes](docs/release/RELEASE_NOTES_v1.1.0-rc1.md) · [HANDOVER.md](HANDOVER.md)
 
 Traditional **file carving** recovers what still has enough structure to be identified. When a file is fragmented, partially overwritten, or metadata-damaged, the usual result is a corrupt file—or no result.
 
@@ -60,7 +60,7 @@ python3 src/cli.py mcp
 | Document | Purpose |
 |----------|---------|
 | **[HANDOVER.md](HANDOVER.md)** | **Cold-start for any human/AI tool** — audit, git risk, bootstrap, filters |
-| **[RC2 Release Notes](docs/release/RELEASE_NOTES_v1.0.0.md)** | What changed; **allowed / forbidden claims** |
+| **[v1.1.0-rc1 Release Notes](docs/release/RELEASE_NOTES_v1.1.0-rc1.md)** | What changed; **allowed / forbidden claims** |
 | [Deploy checklist](docs/release/DEPLOY_CHECKLIST.md) | Release MCP/GUI/sandbox gate |
 | [Known limitations](docs/release/KNOWN_LIMITATIONS.md) | Explicit product limits |
 | [Value proposition](docs/VALUE_PROPOSITION.md) | Pipeline > Model; process promise; claim discipline |
@@ -72,7 +72,7 @@ python3 src/cli.py mcp
 | [SBOM](sbom/) | CycloneDX / SPDX from lockfiles |
 | [User Manual](USER_MANUAL.md) | Operator workflow |
 | [Development Guide](DEVELOPMENT_GUIDE.md) | Structure & principles |
-| [Roadmap](ROADMAP.md) | Post-RC2 objectives |
+| [Roadmap](ROADMAP.md) | Post-GA objectives |
 | [Manifesto](MANIFESTO.md) | Collaborator tenets |
 | [Architecture ADRs](docs/) | IPC, workers, contracts, security, resurrection |
 | [RC1 Checkpoint](CHECKPOINT_RC1.md) | Historical freeze / env table |

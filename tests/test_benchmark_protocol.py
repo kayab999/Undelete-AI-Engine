@@ -35,7 +35,7 @@ def _run(cmd: list[str], timeout: int = 420) -> subprocess.CompletedProcess:
 
 
 @pytest.fixture(scope="module", params=CASE_IDS)
-def sealed_case(request):
+def sealed_case(request, tmp_path_factory):
     case_id = request.param
     case_dir = CASE_PACKS / case_id
     r = _run([sys.executable, str(ROOT / "scripts" / "seal_case_pack.py"), "--case", case_id])
@@ -44,11 +44,12 @@ def sealed_case(request):
     r2 = _run([sys.executable, str(ROOT / "scripts" / "seal_case_pack.py"), "--case", case_id])
     assert r2.returncode == 0, r2.stderr + r2.stdout
     manifest = json.loads((case_dir / "case_manifest.json").read_text(encoding="utf-8"))
-    return case_id, case_dir, manifest
+    results_dir = tmp_path_factory.mktemp(f"bench_{case_id}")
+    return case_id, case_dir, manifest, results_dir
 
 
 def test_seal_produces_manifest_and_ground_truth(sealed_case):
-    case_id, case_dir, manifest = sealed_case
+    case_id, case_dir, manifest, _results_dir = sealed_case
     assert manifest["case_id"] == case_id
     assert len(manifest["image_sha256"]) == 64
     assert (case_dir / "disk.img").is_file()
@@ -60,7 +61,7 @@ def test_seal_produces_manifest_and_ground_truth(sealed_case):
 
 
 def test_seal_is_deterministic(sealed_case):
-    case_id, case_dir, manifest = sealed_case
+    case_id, case_dir, manifest, _results_dir = sealed_case
     first = manifest["image_sha256"]
     _run([sys.executable, str(ROOT / "scripts" / "seal_case_pack.py"), "--case", case_id])
     second = json.loads((case_dir / "case_manifest.json").read_text(encoding="utf-8"))["image_sha256"]
@@ -69,7 +70,7 @@ def test_seal_is_deterministic(sealed_case):
 
 @pytest.mark.integration
 def test_benchmark_protocol_pipeline_health(sealed_case):
-    case_id, case_dir, _manifest = sealed_case
+    case_id, case_dir, _manifest, results_dir = sealed_case
     r = _run(
         [
             sys.executable,
@@ -77,11 +78,13 @@ def test_benchmark_protocol_pipeline_health(sealed_case):
             "--case",
             case_id,
             "--rules-only",
+            "--results-dir",
+            str(results_dir),
         ],
         timeout=420,
     )
     assert r.returncode == 0, r.stderr + r.stdout
-    latest = json.loads((case_dir / "results" / "latest.json").read_text(encoding="utf-8"))
+    latest = json.loads((results_dir / "latest.json").read_text(encoding="utf-8"))
     assert latest["case_id"] == case_id
     assert latest["pipeline_health"]["recover_ok"] is True
     assert latest["pipeline_health"]["phase1_no_silent_repair"] is True
@@ -101,8 +104,6 @@ def test_benchmark_protocol_pipeline_health(sealed_case):
         assert "by_bait" in ffa
         assert ffa.get("false_file_rate") is not None
         assert ffa.get("policy")
-        # Junk decision hardening: rejections and/or lower false-file rate
-        assert (
-            ffa.get("rejections_before_write", 0) > 0
-            or ffa["false_file_rate"] < 0.45
-        )
+        # Junk decision hardening must be measured, not bypassed by comments
+        assert ffa["false_file_rate"] <= 0.25
+        assert latest["pipeline_health"]["artifact_quality_ok"] is True

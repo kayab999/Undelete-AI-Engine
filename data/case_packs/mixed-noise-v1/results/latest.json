@@ -1,8 +1,8 @@
 {
   "protocol_version": "0.1.0",
   "case_id": "mixed-noise-v1",
-  "timestamp_utc": "2026-07-30T23:54:54.325552+00:00",
-  "undeletion_commit": "997267b-dirty",
+  "timestamp_utc": "2026-10-25T00:23:12.562869+00:00",
+  "undeletion_commit": "8919862-dirty",
   "image_sha256": "6dea6f09697667dec1cf9a0c42a59137f9db9127659a148c0d464dcffa6c367e",
   "config": {
     "rules_only": true,
@@ -18,18 +18,20 @@
     "similarity_pass_rate": 1.0,
     "marker_hit_rate": 0.25,
     "output_file_count": 4,
-    "false_file_count": 1,
-    "false_file_rate": 0.25,
+    "false_file_count": 0,
+    "false_file_rate": 0.0,
     "false_file_note": "Outputs not best-matched to any ground-truth object above similarity 0.35; junk/noise may inflate this.",
-    "matched_output_count": 3
+    "matched_output_count": 4
   },
   "false_file_analysis": {
-    "false_file_count": 1,
+    "false_file_count": 0,
     "candidate_count": 4,
-    "false_file_rate": 0.25,
+    "false_file_rate": 0.0,
+    "max_false_file_rate": 0.25,
+    "artifact_quality_ok": true,
     "match_threshold": 0.35,
-    "rejections_before_write": 0,
-    "rejection_log_present": false,
+    "rejections_before_write": 238,
+    "rejection_log_present": true,
     "by_bait": [
       {
         "bait_id": "partial_jpeg_soi_200",
@@ -47,50 +49,50 @@
         "kind": "partial_png_sig",
         "start_block": 201,
         "blocks": 1,
-        "rejected_before_write": 0,
+        "rejected_before_write": 237,
         "false_outputs_written": 0,
-        "suspected_stage": "emit/match",
-        "suspected_cause": "written_candidate_not_matched_to_ground_truth",
-        "rejection_reasons": []
+        "suspected_stage": "classify",
+        "suspected_cause": "png_label_without_signature_or_chunks",
+        "rejection_reasons": [
+          "png_label_without_signature_or_chunks",
+          "png_partial_signature_insufficient_body"
+        ]
       },
       {
         "bait_id": "orphan_text_202",
         "kind": "orphan_text",
         "start_block": 202,
         "blocks": 2,
-        "rejected_before_write": 0,
+        "rejected_before_write": 1,
         "false_outputs_written": 0,
-        "suspected_stage": "emit/match",
-        "suspected_cause": "written_candidate_not_matched_to_ground_truth",
-        "rejection_reasons": []
+        "suspected_stage": "triage",
+        "suspected_cause": "text_highly_repetitive_orphan",
+        "rejection_reasons": [
+          "text_highly_repetitive_orphan"
+        ]
       },
       {
         "bait_id": "noise_block_210",
         "kind": "noise_block",
         "start_block": 210,
         "blocks": 4,
-        "rejected_before_write": 0,
-        "false_outputs_written": 1,
-        "suspected_stage": "emit/match",
-        "suspected_cause": "written_candidate_not_matched_to_ground_truth",
-        "rejection_reasons": []
+        "rejected_before_write": 1,
+        "false_outputs_written": 0,
+        "suspected_stage": "cluster/reassemble",
+        "suspected_cause": "png_partial_signature_insufficient_body",
+        "rejection_reasons": [
+          "png_partial_signature_insufficient_body"
+        ]
       }
     ],
-    "unmatched_outputs": [
-      {
-        "name": "recovered_0002_png_c0.png",
-        "bucket": "unrecoverable",
-        "size": 51200,
-        "sha256": "71689104d3665ad401389edcf480e5a491244b2ed6e09dcbdb016e5f09c426ae"
-      }
-    ],
-    "policy": "minimum_format_evidence_before_write + GT best-match attribution"
+    "unmatched_outputs": [],
+    "policy": "minimum_format_evidence_before_write + GT best-match attribution; physical block provenance wins for partial candidates"
   },
   "decision_metrics": {
     "phase_violation_count": 0,
     "triage": {
-      "healthy_count": 1,
-      "corrupted_count": 2,
+      "healthy_count": 0,
+      "corrupted_count": 3,
       "unrecoverable_count": 1,
       "files_reported": 4
     },
@@ -99,27 +101,26 @@
     "triage_consistent": 4,
     "stop_correctness_note": "allow_stop GT files count as success when bucket is non-healthy or missing.",
     "resurrect": {
-      "attempted": 2,
+      "attempted": 3,
       "resurrected": 0,
-      "still_broken": 2
+      "still_broken": 3
     },
     "explainability": {
       "recover_response_present": true,
       "corruption_manifest_present": true,
-      "candidate_rejections_present": false,
+      "candidate_rejections_present": true,
       "triage_buckets_used": [
         "corrupted",
-        "healthy",
         "unrecoverable"
       ]
     },
     "manifest_completeness": {
-      "path": "/tmp/undeletion_bench_jkwmzh30/out/corruption_manifest.json",
+      "path": "/tmp/undeletion_bench_klin_j8x/out/corruption_manifest.json",
       "present": true
     },
     "candidate_rejections": {
-      "count": 0,
-      "path": null
+      "count": 238,
+      "path": "/tmp/undeletion_bench_klin_j8x/out/candidate_rejections.json"
     }
   },
   "per_file": [
@@ -127,14 +128,21 @@
       "file_id": "txt_clean_01",
       "format": "text",
       "exact_match": false,
-      "byte_similarity": 0.8117,
+      "byte_similarity": 1.0,
       "similarity_detail": {
-        "score": 0.8117,
-        "zip_original": 0.8117,
-        "max_len": 0.3098,
-        "body_after_wipe_best": 0.8117
+        "score": 1.0,
+        "zip_original": 1.0,
+        "max_len": 1.0,
+        "body_after_wipe_best": 1.0,
+        "source_overlap": 1.0
       },
       "marker_found": true,
+      "artifact_success": true,
+      "provenance_match": true,
+      "best_source_blocks": [
+        10,
+        11
+      ],
       "meets_success_criteria": true,
       "allow_stop": false,
       "expected_triage": "healthy",
@@ -143,9 +151,9 @@
         "corrupted"
       ],
       "triage_consistent": true,
-      "best_bucket": "healthy",
+      "best_bucket": "corrupted",
       "best_name": "recovered_0003_text_c0.text",
-      "best_sha256": "0fd2ccf2ebe25d2ec28163b6fef1e89013def7e0f370796a1a4d99a407f5bb2f"
+      "best_sha256": "d93e0191f0dfc5772a99143df1876dcdacc2f2323a5c669af582bb5bc4d26560"
     },
     {
       "file_id": "jpeg_noncontig_01",
@@ -156,9 +164,15 @@
         "score": 0.435,
         "zip_original": 0.435,
         "max_len": 0.435,
-        "body_after_wipe_best": 0.435
+        "body_after_wipe_best": 0.435,
+        "source_overlap": 0.25
       },
       "marker_found": false,
+      "artifact_success": false,
+      "provenance_match": true,
+      "best_source_blocks": [
+        40
+      ],
       "meets_success_criteria": true,
       "allow_stop": false,
       "expected_triage": "corrupted",
@@ -171,21 +185,27 @@
       ],
       "triage_consistent": true,
       "best_bucket": "corrupted",
-      "best_name": "recovered_0001_jpeg_noise0.jpeg",
+      "best_name": "recovered_0001_jpeg_c0.jpeg",
       "best_sha256": "d28cbe2fb7a981d2809a5c9960f415c5853c16140d3722b5e4dd50026af7a134"
     },
     {
       "file_id": "png_header_01",
       "format": "png",
       "exact_match": false,
-      "byte_similarity": 0.0032,
+      "byte_similarity": 0.9742,
       "similarity_detail": {
-        "score": 0.0032,
-        "zip_original": 0.0032,
-        "max_len": 0.0,
-        "body_after_wipe_best": 0.0032
+        "score": 0.9742,
+        "zip_original": 0.9742,
+        "max_len": 0.9742,
+        "body_after_wipe_best": 0.0323,
+        "source_overlap": 1.0
       },
       "marker_found": false,
+      "artifact_success": true,
+      "provenance_match": true,
+      "best_source_blocks": [
+        80
+      ],
       "meets_success_criteria": true,
       "allow_stop": false,
       "expected_triage": "corrupted",
@@ -198,8 +218,8 @@
       ],
       "triage_consistent": true,
       "best_bucket": "unrecoverable",
-      "best_name": "recovered_0002_png_c0.png",
-      "best_sha256": "71689104d3665ad401389edcf480e5a491244b2ed6e09dcbdb016e5f09c426ae"
+      "best_name": "recovered_0002_png_c3.png",
+      "best_sha256": "835bbb4bbec0c5b3f5c48497092bee7773787841ff56bcea59677c78b89e551d"
     },
     {
       "file_id": "zip_trunc_01",
@@ -210,9 +230,15 @@
         "score": 0.8901,
         "zip_original": 0.8901,
         "max_len": 0.7308,
-        "body_after_wipe_best": 0.8901
+        "body_after_wipe_best": 0.8901,
+        "source_overlap": 1.0
       },
       "marker_found": false,
+      "artifact_success": true,
+      "provenance_match": true,
+      "best_source_blocks": [
+        100
+      ],
       "meets_success_criteria": true,
       "allow_stop": true,
       "expected_triage": "unrecoverable",
@@ -225,7 +251,7 @@
       ],
       "triage_consistent": true,
       "best_bucket": "corrupted",
-      "best_name": "recovered_0004_zip_noise0.zip",
+      "best_name": "recovered_0004_zip_c0.zip",
       "best_sha256": "fd592c5551065f03987a97603ac23c1252c9e402e6f493d54c631acc6ce18aa5"
     }
   ],
@@ -233,9 +259,11 @@
     "recover_ok": true,
     "phase1_no_silent_repair": true,
     "all_success_criteria_met": true,
+    "artifact_success_rate": 0.75,
+    "artifact_quality_ok": true,
     "scan_complete": true
   },
-  "output_dir": "/tmp/undeletion_bench_jkwmzh30/out",
+  "output_dir": "/tmp/undeletion_bench_klin_j8x/out",
   "known_limitations": [
     "Synthetic miniature payloads \u2014 not a real multi-GB drive.",
     "No PhotoRec peer run; no superiority claims.",

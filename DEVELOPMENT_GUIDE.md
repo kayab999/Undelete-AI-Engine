@@ -77,7 +77,7 @@ Name collisions to remember:
 | Concept | Module | Role |
 | --- | --- | --- |
 | GUI workers | `src/gui/bridge.py` | Qt `QThread` workers |
-| LLM backends | `src/repair/backends.py` | Local/cloud completion (canonical); `src/services/bridge.py` re-exports |
+| LLM backends | `src/repair/backends.py` | Local/cloud completion (canonical; legacy `src/services/bridge.py` retired) |
 | Phase 2 wrapper | `src/repair/resurrection_bridge.py` | GGUF/rules application |
 | Scan prefilter | `src/utils/triage.py` | Entropy / empty-block filter |
 | Bucket routing | `src/services/triage_router.py` | integrity → healthy/corrupted/unrecoverable |

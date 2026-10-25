@@ -1,8 +1,8 @@
 {
   "protocol_version": "0.1.0",
   "case_id": "txt-header-wipe-contig-v1",
-  "timestamp_utc": "2026-07-30T23:52:55.148739+00:00",
-  "undeletion_commit": "997267b-dirty",
+  "timestamp_utc": "2026-10-25T00:22:18.504250+00:00",
+  "undeletion_commit": "8919862-dirty",
   "image_sha256": "0fe4f494a31d94dc3a0d9d0ee7c61f5b915d9e4813efcc6c4f3350e4212b7483",
   "config": {
     "rules_only": true,
@@ -17,37 +17,32 @@
     "exact_match_rate": 0.0,
     "similarity_pass_rate": 1.0,
     "marker_hit_rate": 1.0,
-    "output_file_count": 3,
-    "false_file_count": 1,
-    "false_file_rate": 0.3333,
+    "output_file_count": 2,
+    "false_file_count": 0,
+    "false_file_rate": 0.0,
     "false_file_note": "Outputs not best-matched to any ground-truth object above similarity 0.35; junk/noise may inflate this.",
     "matched_output_count": 1
   },
   "false_file_analysis": {
-    "false_file_count": 1,
-    "candidate_count": 3,
-    "false_file_rate": 0.3333,
+    "false_file_count": 0,
+    "candidate_count": 2,
+    "false_file_rate": 0.0,
+    "max_false_file_rate": 0.25,
+    "artifact_quality_ok": true,
     "match_threshold": 0.35,
-    "rejections_before_write": 0,
-    "rejection_log_present": false,
+    "rejections_before_write": 79,
+    "rejection_log_present": true,
     "by_bait": [],
-    "unmatched_outputs": [
-      {
-        "name": "recovered_0001_png_c0.png",
-        "bucket": "unrecoverable",
-        "size": 40960,
-        "sha256": "4998f06f5a97db444c278d79bfe7487a6432a8a70dfc870109f8761b8c858dec"
-      }
-    ],
-    "policy": "minimum_format_evidence_before_write + GT best-match attribution"
+    "unmatched_outputs": [],
+    "policy": "minimum_format_evidence_before_write + GT best-match attribution; physical block provenance wins for partial candidates"
   },
   "decision_metrics": {
     "phase_violation_count": 0,
     "triage": {
       "healthy_count": 0,
       "corrupted_count": 1,
-      "unrecoverable_count": 1,
-      "files_reported": 2
+      "unrecoverable_count": 0,
+      "files_reported": 1
     },
     "triage_consistency_rate": null,
     "triage_checked": 0,
@@ -61,20 +56,19 @@
     "explainability": {
       "recover_response_present": true,
       "corruption_manifest_present": true,
-      "candidate_rejections_present": false,
+      "candidate_rejections_present": true,
       "triage_buckets_used": [
         "corrupted",
-        "resurrected",
-        "unrecoverable"
+        "resurrected"
       ]
     },
     "manifest_completeness": {
-      "path": "/tmp/undeletion_bench_cwva3pl2/out/corruption_manifest.json",
+      "path": "/tmp/undeletion_bench_83p7rvwz/out/corruption_manifest.json",
       "present": true
     },
     "candidate_rejections": {
-      "count": 0,
-      "path": null
+      "count": 79,
+      "path": "/tmp/undeletion_bench_83p7rvwz/out/candidate_rejections.json"
     }
   },
   "per_file": [
@@ -87,16 +81,23 @@
         "score": 0.9906,
         "zip_original": 0.9906,
         "max_len": 0.9906,
-        "body_after_wipe_best": 1.0
+        "body_after_wipe_best": 1.0,
+        "source_overlap": 1.0
       },
       "marker_found": true,
+      "artifact_success": true,
+      "provenance_match": true,
+      "best_source_blocks": [
+        20,
+        21
+      ],
       "meets_success_criteria": true,
       "allow_stop": false,
       "expected_triage": null,
       "allowed_buckets": null,
       "triage_consistent": null,
       "best_bucket": "corrupted",
-      "best_name": "recovered_0002_text_c0.text",
+      "best_name": "recovered_0001_text_c0.text",
       "best_sha256": "d0c037f76802d4c02311539037e6248c03f6edbec681d6277af8b9d050fe8816"
     }
   ],
@@ -104,9 +105,11 @@
     "recover_ok": true,
     "phase1_no_silent_repair": true,
     "all_success_criteria_met": true,
+    "artifact_success_rate": 1.0,
+    "artifact_quality_ok": true,
     "scan_complete": true
   },
-  "output_dir": "/tmp/undeletion_bench_cwva3pl2/out",
+  "output_dir": "/tmp/undeletion_bench_83p7rvwz/out",
   "known_limitations": [
     "Single-tool run (Undeletion only); no PhotoRec peer comparison.",
     "Synthetic image; not a full drive corpus.",

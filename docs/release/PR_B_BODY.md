@@ -17,7 +17,7 @@ Low-risk structural cleanup. No intended product behavior change.
   - Local backend
   - Cloud backend
   - RepairBridge
-- Keep `src/services/bridge.py` as compatibility re-export only
+- Retire `src/services/bridge.py`; import backends from `src/repair/backends.py`
 - Remove repair dependency on services.bridge
 - Introduce validator_base and lazy validator registry
 - Remove sys.path mutation from registry path

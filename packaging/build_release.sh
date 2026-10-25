@@ -5,7 +5,11 @@
 set -e
 
 PROJECT_NAME="undeletion-ai"
-VERSION="v0.1.0-rc4"
+VERSION="$(PYTHONPATH="$(pwd)" python3 -c 'from src.version import __release_label__; print(__release_label__)')"
+if [ -z "${VERSION}" ]; then
+  echo "Could not resolve release version from src/version.py" >&2
+  exit 1
+fi
 DIST_DIR="dist"
 BUILD_DIR="build"
 OUTPUT_NAME="${PROJECT_NAME}-${VERSION}"
@@ -24,9 +28,15 @@ fi
 rm -rf "${DIST_DIR}" "${BUILD_DIR}"
 mkdir -p "${DIST_DIR}"
 
-# 2. Ensure dependencies are installed
+# 2. Ensure dependencies are installed (pinned; Pillow comes from the runtime lock)
 echo "📦 Installing build dependencies..."
-.venv/bin/pip install pyinstaller Pillow
+PILLOW_VERSION="$(awk -F'==' '/^pillow==/{print $2; exit}' requirements.lock)"
+PYINSTALLER_VERSION="${PYINSTALLER_VERSION:-6.20.0}"
+if [ -z "${PILLOW_VERSION}" ]; then
+  echo "Could not resolve pinned Pillow version from requirements.lock" >&2
+  exit 1
+fi
+.venv/bin/pip install "pyinstaller==${PYINSTALLER_VERSION}" "pillow==${PILLOW_VERSION}"
 
 # 3. Build the executable (P2-25: CLI is console, not windowed; include manuals)
 echo "🛠️ Running PyInstaller..."
@@ -51,5 +61,16 @@ mv "dist/${PROJECT_NAME}" "dist/${OUTPUT_NAME}"
 cd dist
 zip -r "${OUTPUT_NAME}.zip" "${OUTPUT_NAME}"
 cd ..
+
+# 5. Integrity + optional signature (operator supplies a key; never bundle one)
+echo "🔐 Writing checksum..."
+sha256sum "dist/${OUTPUT_NAME}.zip" >"dist/${OUTPUT_NAME}.zip.sha256"
+if [ -n "${UNDELETE_SIGNING_KEY:-}" ]; then
+  echo "✍️  Signing checksum with ${UNDELETE_SIGNING_KEY}..."
+  gpg --batch --yes --local-user "${UNDELETE_SIGNING_KEY}" --armor --detach-sign \
+    "dist/${OUTPUT_NAME}.zip.sha256"
+else
+  echo "⚠️  UNDELETE_SIGNING_KEY unset — checksum written but not signed."
+fi
 
 echo "✅ Build complete! Output located at dist/${OUTPUT_NAME}.zip"

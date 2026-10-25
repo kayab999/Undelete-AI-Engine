@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QFileDialog, QLineEdit, QCheckBox, QFrame
 )
 from src.gui.theme import get_font, SP, ACCENT, ACCENT2, BG_SURFACE, TEXT_MUTED
+from src.utils.security import validate_output_path
 
 class NewScanPage(QWidget):
     scan_requested = Signal(str, str, bool, bool)  # image_path, output_dir, use_genetic, enable_repair
@@ -142,10 +143,24 @@ class NewScanPage(QWidget):
 
     def _update_output_dir(self):
         self.output_dir = self.output_input.text().strip()
+        self._check_ready()
 
     def _check_ready(self):
         self.image_path = self.input_path.text().strip()
-        self.btn_run.setEnabled(os.path.exists(self.image_path) and os.path.isfile(self.image_path) and bool(self.output_dir))
+        image_ok = os.path.exists(self.image_path) and os.path.isfile(self.image_path)
+        output_ok = False
+        output_error = ""
+        if self.output_dir:
+            try:
+                safe_output = validate_output_path(self.output_dir)
+                parent = safe_output if os.path.isdir(safe_output) else os.path.dirname(safe_output)
+                output_ok = bool(parent) and os.path.isdir(parent) and os.access(parent, os.W_OK)
+                if not output_ok:
+                    output_error = f"Output parent is not writable: {parent}"
+            except Exception as e:
+                output_error = str(e)
+        self.output_input.setToolTip(output_error)
+        self.btn_run.setEnabled(image_ok and output_ok)
 
 
     def _emit_run(self):

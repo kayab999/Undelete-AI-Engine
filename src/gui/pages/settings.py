@@ -96,6 +96,7 @@ class SettingsPage(QWidget):
         import os
         os.environ["UNDELETE_CHECKPOINT_INTERVAL"] = str(self.spin_ckpt.value())
         os.environ["UNDELETE_MAX_RECOVERY_MB"] = str(self.spin_max_size.value())
+        os.environ["UNDELETE_ENABLE_GPU"] = "1" if self.chk_gpu.isChecked() else "0"
         workers_text = self.combo_workers.currentText()
         if workers_text.startswith("Auto"):
             if "UNDELETE_NUM_WORKERS" in os.environ:

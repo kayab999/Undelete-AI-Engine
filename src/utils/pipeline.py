@@ -32,6 +32,10 @@ def _worker_cpu_limit_seconds() -> int:
     return int(os.getenv("UNDELETE_WORKER_CPU_SEC", "1800"))
 
 
+def _arena_reset_interval() -> int:
+    return int(os.getenv("UNDELETE_ARENA_RESET_INTERVAL", str(ARENA_RESET_INTERVAL)))
+
+
 def worker_process(
     input_queue,
     output_queue,
@@ -39,7 +43,7 @@ def worker_process(
     heartbeat_queue,
     classifier_path,
     worker_id,
-    max_iterations=ARENA_RESET_INTERVAL,
+    max_iterations=None,
 ):
     """
     Ephemeral worker that processes blocks in batches.
@@ -51,6 +55,8 @@ def worker_process(
     import gc
     import resource
 
+    if max_iterations is None:
+        max_iterations = _arena_reset_interval()
     signal.signal(signal.SIGINT, signal.SIG_IGN)
 
     mem_limit = _worker_mem_limit_bytes()
@@ -83,7 +89,11 @@ def worker_process(
 
     try:
         triage_filter = TriageFilter()
-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        from src.config import gpu_enabled
+
+        device = torch.device(
+            "cuda" if gpu_enabled() and torch.cuda.is_available() else "cpu"
+        )
 
         if os.path.exists(classifier_path):
             try:
@@ -344,6 +354,25 @@ class ProcessingPipeline:
         safe_status = SafeReceiver(self.status_queue)
         safe_heartbeat = SafeReceiver(self.heartbeat_queue)
         received_batches = 0
+        pending_blocks: dict[int, tuple[int, int, bytes | None]] = {}
+        next_yield = start_block
+        total_seen = 0
+
+        def _ordered(batch_res) -> list[tuple[int, int, bytes | None]]:
+            """Validate a batch and release it only in ascending block order."""
+            nonlocal next_yield
+            for block_index, label, block_bytes in self._yield_validated(batch_res):
+                if block_index < start_block or block_index >= total_seen:
+                    raise ScanIncompleteError(
+                        f"SCAN_INCOMPLETE: block index {block_index} outside scan range "
+                        f"[{start_block}, {total_seen})"
+                    )
+                pending_blocks[block_index] = (block_index, label, block_bytes)
+            out = []
+            while next_yield in pending_blocks:
+                out.append(pending_blocks.pop(next_yield))
+                next_yield += 1
+            return out
 
         def drain_output():
             nonlocal received_batches
@@ -353,48 +382,52 @@ class ProcessingPipeline:
                     # Poisoned/empty frame — logged in SafeReceiver; avoid tight spin
                     break
                 received_batches += 1
-                yield from self._yield_validated(batch_res)
+                yield from _ordered(batch_res)
+
+        def check_workers():
+            """Respawn clean arena-reset exits; fail loud on any other worker death."""
+            for wi, p in enumerate(workers):
+                if p.is_alive():
+                    continue
+                # Exit code 0 = intentional arena reset (ADR-002); respawn clean worker.
+                if p.exitcode == 0:
+                    old_pid = p.pid
+                    monitor.remove(old_pid)
+                    p.join(timeout=1)
+                    new_p = self._spawn_worker(worker_ids[wi])
+                    workers[wi] = new_p
+                    monitor.register(new_p.pid)
+                    logger.info(
+                        f"Pipeline: Arena reset respawn worker_id={worker_ids[wi]} "
+                        f"(old_pid={old_pid} → new_pid={new_p.pid})"
+                    )
+                    continue
+                raise ScanIncompleteError(
+                    f"SCAN_INCOMPLETE: Worker PID {p.pid} exited (code {p.exitcode}). "
+                    "Forensic integrity cannot be guaranteed."
+                )
+
+            dead = monitor.get_dead_workers()
+            if dead:
+                # Ignore PIDs that were replaced during arena reset
+                live_pids = {p.pid for p in workers if p.is_alive()}
+                truly_dead = dead - live_pids
+                if truly_dead:
+                    raise ScanIncompleteError(
+                        f"SCAN_INCOMPLETE: Worker(s) {truly_dead} died during scan. "
+                        "Forensic integrity cannot be guaranteed."
+                    )
 
         try:
             with DiskImageReader(self.image_path) as reader:
                 total = reader.total_blocks
+                total_seen = total
                 sent_chunks = 0
 
                 for i in range(start_block, total, self.chunk_size):
                     self._drain_heartbeats(safe_heartbeat, monitor)
                     self._check_worker_status(safe_status)
-
-                    for wi, p in enumerate(workers):
-                        if p.is_alive():
-                            continue
-                        # Exit code 0 = intentional arena reset (ADR-002); respawn clean worker.
-                        if p.exitcode == 0:
-                            old_pid = p.pid
-                            monitor.remove(old_pid)
-                            p.join(timeout=1)
-                            new_p = self._spawn_worker(worker_ids[wi])
-                            workers[wi] = new_p
-                            monitor.register(new_p.pid)
-                            logger.info(
-                                f"Pipeline: Arena reset respawn worker_id={worker_ids[wi]} "
-                                f"(old_pid={old_pid} → new_pid={new_p.pid})"
-                            )
-                            continue
-                        raise ScanIncompleteError(
-                            f"SCAN_INCOMPLETE: Worker PID {p.pid} exited (code {p.exitcode}). "
-                            "Forensic integrity cannot be guaranteed."
-                        )
-
-                    dead = monitor.get_dead_workers()
-                    if dead:
-                        # Ignore PIDs that were replaced during arena reset
-                        live_pids = {p.pid for p in workers if p.is_alive()}
-                        truly_dead = dead - live_pids
-                        if truly_dead:
-                            raise ScanIncompleteError(
-                                f"SCAN_INCOMPLETE: Worker(s) {truly_dead} died during scan. "
-                                "Forensic integrity cannot be guaranteed."
-                            )
+                    check_workers()
 
                     end = min(i + self.chunk_size, total)
                     encoded_blocks = [
@@ -403,42 +436,42 @@ class ProcessingPipeline:
                     ]
                     work_batch = InputBatch(chunk_id=sent_chunks, blocks=encoded_blocks)
 
-                    # P1-3: full queue must still check liveness; otherwise dead workers + full queue → spin
+                    # P1-3: bounded sends keep liveness checks running even when
+                    # an arena-reset worker exits while the queue is full.
                     backpressure_deadline = time.time() + 30
-                    while self.input_queue.full():
+                    payload = work_batch.model_dump()
+                    while not safe_in.send_timeout(payload, timeout=0.5):
                         yield from drain_output()
                         self._drain_heartbeats(safe_heartbeat, monitor)
                         self._check_worker_status(safe_status)
-                        dead = monitor.get_dead_workers()
-                        if dead:
-                            live_pids = {p.pid for p in workers if p.is_alive()}
-                            truly_dead = dead - live_pids
-                            if truly_dead:
-                                raise ScanIncompleteError(
-                                    f"SCAN_INCOMPLETE: Worker(s) {truly_dead} died during scan. "
-                                    "Forensic integrity cannot be guaranteed."
-                                )
-                        # Detect non-zero exits while backpressured
-                        for p in workers:
-                            if not p.is_alive() and p.exitcode not in (None, 0):
-                                raise ScanIncompleteError(
-                                    f"SCAN_INCOMPLETE: Worker PID {p.pid} exited (code {p.exitcode}) during backpressure."
-                                )
+                        check_workers()
                         if time.time() > backpressure_deadline:
                             raise ScanIncompleteError(
                                 "SCAN_INCOMPLETE: input queue full for 30s with no progress. Forensic integrity cannot be guaranteed."
                             )
                         time.sleep(0.01)
-
-                    safe_in.send(work_batch.model_dump())
                     sent_chunks += 1
                     if sent_chunks % 10 == 0:
                         logger.debug(f"Pipeline: Sent {sent_chunks} chunks...")
 
                     yield from drain_output()
 
+            shutdown_payload = InputBatch(
+                chunk_id=0, blocks=[], shutdown=True
+            ).model_dump()
             for _ in range(self.num_workers):
-                safe_in.send(InputBatch(chunk_id=0, blocks=[], shutdown=True).model_dump())
+                shutdown_deadline = time.time() + 30
+                while not safe_in.send_timeout(shutdown_payload, timeout=0.5):
+                    yield from drain_output()
+                    self._drain_heartbeats(safe_heartbeat, monitor)
+                    self._check_worker_status(safe_status)
+                    check_workers()
+                    if time.time() > shutdown_deadline:
+                        raise ScanIncompleteError(
+                            "SCAN_INCOMPLETE: unable to deliver worker shutdown after 30s. "
+                            "Forensic integrity cannot be guaranteed."
+                        )
+                    time.sleep(0.01)
 
             deadline = time.time() + 30
             while received_batches < sent_chunks and time.time() < deadline:
@@ -451,12 +484,19 @@ class ProcessingPipeline:
                     ) from e
                 if batch_res is not None:
                     received_batches += 1
-                    yield from self._yield_validated(batch_res)
+                    yield from _ordered(batch_res)
 
             if received_batches < sent_chunks:
                 raise ScanIncompleteError(
                     f"SCAN_INCOMPLETE: Received {received_batches}/{sent_chunks} batches. "
                     "Scan data may be incomplete."
+                )
+            # Strict completeness: every block in the requested range must be
+            # produced exactly once (IPC loss must never look like a short scan).
+            if next_yield != total:
+                missing = [idx for idx in range(next_yield, min(next_yield + 10, total))]
+                raise ScanIncompleteError(
+                    f"SCAN_INCOMPLETE: missing block result(s) after {next_yield}/{total}: {missing}"
                 )
 
         finally:
@@ -464,6 +504,16 @@ class ProcessingPipeline:
                 if p.is_alive():
                     p.terminate()
                 p.join(timeout=2)
+            for q in (
+                self.input_queue,
+                self.output_queue,
+                self.status_queue,
+                self.heartbeat_queue,
+            ):
+                try:
+                    q.cancel_join_thread()
+                except Exception:
+                    pass
 
     def _drain_heartbeats(self, safe_heartbeat, monitor):
         while not safe_heartbeat.empty():

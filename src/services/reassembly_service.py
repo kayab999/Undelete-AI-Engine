@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import List, Optional, TYPE_CHECKING
 
 from src.config import (
-    MAX_RECOVERY_SIZE_MB,
     MIN_FREE_DISK_MB,
     CORRUPT_THRESHOLD,
     MAX_FRAGMENTS,
@@ -42,17 +41,31 @@ class ReassemblyService:
         self.m = manager
         self.session = getattr(manager, "session", manager)
 
+    def _recover_response_path(self, output_dir: str) -> Path:
+        audit = self.m.audit
+        path_fn = getattr(audit, "recover_response_path", None) or getattr(
+            audit, "_recover_response_path"
+        )
+        return path_fn(output_dir)
+
+    def _manifest_path(self, output_dir: str) -> Path:
+        audit = self.m.audit
+        path_fn = getattr(audit, "manifest_path", None) or getattr(
+            audit, "_manifest_path"
+        )
+        return path_fn(output_dir)
+
     def _save_recover_response(self, output_dir: str, response: RecoverResponse) -> None:
-        path = self.m.audit._recover_response_path(output_dir)
+        path = self._recover_response_path(output_dir)
         write_text_atomic(path, response.model_dump_json(indent=2))
 
     def _load_recover_response(self, output_dir: str) -> RecoverResponse | None:
-        path = self.m.audit._recover_response_path(output_dir)
+        path = self._recover_response_path(output_dir)
         if not path.exists():
             return None
         return RecoverResponse.model_validate_json(path.read_text())
 
-    def _get_recover_response(self, output_dir: str) -> RecoverResponse | None:
+    def get_recover_response(self, output_dir: str) -> RecoverResponse | None:
         # P2-6: do not return in-memory response for a different output_dir
         # Use session directly (not self.m._private) to avoid session-bag probe
         sess = getattr(self.m, "session", self.m)
@@ -69,6 +82,9 @@ class ReassemblyService:
         if loaded:
             sess._last_recover_response = loaded
         return loaded
+
+    def _get_recover_response(self, output_dir: str) -> RecoverResponse | None:
+        return self.get_recover_response(output_dir)
 
     def _bucket_path(self, output_dir: str, bucket: TriageBucket) -> Path:
         path = Path(output_dir) / self.m.triage_router.bucket_dir(bucket)
@@ -158,7 +174,17 @@ class ReassemblyService:
         file_entries: list[RecoveredFileEntry] = []
         counts = {b.value: 0 for b in TriageBucket}
         total_recovered_bytes = 0
-        max_bytes = MAX_RECOVERY_SIZE_MB * 1024 * 1024
+
+        # Read env at call time; GUI settings mutate it after config import.
+        from src import config as _cfg
+
+        try:
+            max_recovery_mb = int(
+                os.getenv("UNDELETE_MAX_RECOVERY_MB", str(_cfg.MAX_RECOVERY_SIZE_MB))
+            )
+        except ValueError:
+            max_recovery_mb = _cfg.MAX_RECOVERY_SIZE_MB
+        max_bytes = max_recovery_mb * 1024 * 1024
         file_seq = 0
         stop_recovery = False
 
@@ -181,7 +207,7 @@ class ReassemblyService:
             error_msg = (
                 f"Insufficient disk space on {output_dir}. "
                 f"Required free: ~{required_free // (1024 * 1024)}MB "
-                f"(min_floor={MIN_FREE_DISK_MB}MB, recovery_cap={MAX_RECOVERY_SIZE_MB}MB), "
+                f"(min_floor={MIN_FREE_DISK_MB}MB, recovery_cap={max_recovery_mb}MB), "
                 f"Available: {usage.free // (1024 * 1024)}MB"
             )
             logger.error(error_msg)
@@ -190,12 +216,17 @@ class ReassemblyService:
         rejected: list[dict] = []
         truncation_events: list[dict] = []
 
-        def _emit_recovered(data: bytes, class_name: str, cluster_tag: str) -> bool:
+        def _emit_recovered(
+            data: bytes,
+            class_name: str,
+            cluster_tag: str,
+            source_blocks: Optional[List[int]] = None,
+        ) -> bool:
             """Write one recovered candidate. Returns False if safety limit hit."""
             nonlocal total_recovered_bytes, file_seq, stop_recovery
             if total_recovered_bytes + len(data) > max_bytes:
                 logger.error(
-                    f"Recovery cap exceeded ({MAX_RECOVERY_SIZE_MB}MB) at {cluster_tag} "
+                    f"Recovery cap exceeded ({max_recovery_mb}MB) at {cluster_tag} "
                     f"({len(data)} bytes would exceed {max_bytes}). Aborting recovery."
                 )
                 # P1-11: persist skipped cluster for audit, then fail loud (no silent success)
@@ -230,7 +261,7 @@ class ReassemblyService:
                 except Exception as e:
                     logger.warning(f"Failed to write candidate_rejections audit for cap exceed: {e}")
                 raise IOError(
-                    f"Recovery cap {MAX_RECOVERY_SIZE_MB}MB exceeded at {cluster_tag} "
+                    f"Recovery cap {max_recovery_mb}MB exceeded at {cluster_tag} "
                     f"(stored {total_recovered_bytes // (1024*1024)}MB, next {len(data)} bytes). "
                     f"Raise UNDELETE_MAX_RECOVERY_MB or reduce scope. Partial output in {output_dir}."
                 )
@@ -240,16 +271,13 @@ class ReassemblyService:
             decision = assess_candidate(data, class_name)
             effective_type, score, bucket = self._score_recovered_data(data, class_name)
 
-            # Second gate: zero/near-zero integrity on single-block candidates is junk
-            weak_integrity = score < 0.05 and len(data) <= 512
-            if not decision.write or weak_integrity:
+            # Minimum format evidence is the write gate.  Do not add a second
+            # "integrity score" gate: header-wiped but structurally real single
+            # block files legitimately score 0 on signature-based validators.
+            if not decision.write:
                 reason = decision.reason
                 stage = decision.suspected_stage
                 junk_like = decision.junk_like
-                if decision.write and weak_integrity:
-                    reason = "near_zero_integrity_single_block"
-                    stage = "triage"
-                    junk_like = True
                 logger.info(
                     "Candidate rejected (no write): class=%s tag=%s reason=%s stage=%s score=%.3f",
                     class_name,
@@ -286,6 +314,7 @@ class ReassemblyService:
                 integrity=score,
                 bucket=bucket.value,
                 path=str(fpath),
+                source_blocks=sorted(source_blocks) if source_blocks else None,
             )
             file_entries.append(entry)
             counts[bucket.value] += 1
@@ -295,6 +324,47 @@ class ReassemblyService:
                     fname, effective_type, score, len(data), bucket=bucket.value
                 )
             return True
+
+        def _guard_reassembly_size(
+            blocks: list[bytes], class_name: str, cluster_tag: str
+        ) -> None:
+            planned = sum(len(b) for b in blocks)
+            if total_recovered_bytes + planned <= max_bytes:
+                return
+            rejected.append(
+                {
+                    "class_name": class_name,
+                    "cluster_tag": cluster_tag,
+                    "size": planned,
+                    "reason": "recovery_cap_exceeded_before_reassembly",
+                    "suspected_stage": "reassembly",
+                    "junk_like": False,
+                    "format_hint": class_name,
+                    "integrity_score": 0.0,
+                }
+            )
+            try:
+                reject_path = Path(output_dir) / "candidate_rejections.json"
+                write_text_atomic(
+                    reject_path,
+                    json.dumps(
+                        {
+                            "version": "1",
+                            "count": len(rejected),
+                            "rejections": rejected,
+                            "policy": "minimum_format_evidence_before_write",
+                        },
+                        indent=2,
+                    )
+                    + "\n",
+                )
+            except Exception as e:
+                logger.warning(f"Failed to write candidate_rejections audit for cap exceed: {e}")
+            raise IOError(
+                f"Recovery cap {max_recovery_mb}MB would be exceeded at {cluster_tag} "
+                f"(stored {total_recovered_bytes // (1024*1024)}MB, next {planned} bytes). "
+                f"Raise UNDELETE_MAX_RECOVERY_MB or reduce scope. Partial output in {output_dir}."
+            )
 
         for class_name, group_indices in self.m.active_groups.items():
             # P1-7: cooperative cancel (GUI reassembly must respect cancel)
@@ -307,7 +377,10 @@ class ReassemblyService:
                 continue
 
             group_indices.sort()
-            group_blocks = [self.m.scan._load_fragment(class_name, idx) for idx in group_indices]
+            loader = getattr(self.m.scan, "load_fragment", None) or getattr(
+                self.m.scan, "_load_fragment"
+            )
+            group_blocks = [loader(class_name, idx) for idx in group_indices]
             clusters = self.m.clusterer.cluster(group_blocks, indices=group_indices)
 
             for cid, local_indices in clusters.items():
@@ -348,13 +421,18 @@ class ReassemblyService:
                                     "indices": run_indices[:5],
                                 }
                             )
+                            run_blocks = run_blocks[:MAX_FRAGMENTS]
+                            run_indices = run_indices[:MAX_FRAGMENTS]
+                        _guard_reassembly_size(run_blocks, class_name, f"noise{run_i}")
                         data = self._reassemble_cluster(
                             run_blocks,
                             class_name,
                             use_genetic=False,
                             cluster_indices=run_indices,
                         )
-                        if not _emit_recovered(data, class_name, f"noise{run_i}"):
+                        if not _emit_recovered(
+                            data, class_name, f"noise{run_i}", source_blocks=run_indices
+                        ):
                             break
                     continue
 
@@ -371,13 +449,20 @@ class ReassemblyService:
                             "indices": cluster_indices[:5],
                         }
                     )
+                    # Keep deterministic physical order before truncating.
+                    order = sorted(range(len(cluster_blocks)), key=lambda i: cluster_indices[i])
+                    cluster_blocks = [cluster_blocks[i] for i in order[:MAX_FRAGMENTS]]
+                    cluster_indices = [cluster_indices[i] for i in order[:MAX_FRAGMENTS]]
+                _guard_reassembly_size(cluster_blocks, class_name, f"c{cid}")
                 data = self._reassemble_cluster(
                     cluster_blocks,
                     class_name,
                     use_genetic=use_genetic,
                     cluster_indices=cluster_indices,
                 )
-                if not _emit_recovered(data, class_name, f"c{cid}"):
+                if not _emit_recovered(
+                    data, class_name, f"c{cid}", source_blocks=cluster_indices
+                ):
                     break
 
             del group_blocks
@@ -387,7 +472,7 @@ class ReassemblyService:
             self.m.forensic_reporter.save_report(str(report_path))
             logger.info(f"Forensic report generated: {report_path}")
 
-        manifest_path = self.m.audit._manifest_path(output_dir)
+        manifest_path = self._manifest_path(output_dir)
         response = RecoverResponse(
             healthy_count=counts["healthy"],
             corrupted_count=counts["corrupted"],

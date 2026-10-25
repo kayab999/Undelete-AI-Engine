@@ -1,8 +1,8 @@
 {
   "protocol_version": "0.1.0",
   "case_id": "png-header-corrupt-v1",
-  "timestamp_utc": "2026-07-30T23:53:32.239976+00:00",
-  "undeletion_commit": "997267b-dirty",
+  "timestamp_utc": "2026-10-25T00:22:50.031856+00:00",
+  "undeletion_commit": "8919862-dirty",
   "image_sha256": "b944f80492c6c74cd0dcab17b6b3591afaac2e7802e697fabc891cda7a071889",
   "config": {
     "rules_only": true,
@@ -18,28 +18,23 @@
     "similarity_pass_rate": 1.0,
     "marker_hit_rate": 0.0,
     "output_file_count": 1,
-    "false_file_count": 1,
-    "false_file_rate": 1.0,
+    "false_file_count": 0,
+    "false_file_rate": 0.0,
     "false_file_note": "Outputs not best-matched to any ground-truth object above similarity 0.35; junk/noise may inflate this.",
-    "matched_output_count": 0
+    "matched_output_count": 1
   },
   "false_file_analysis": {
-    "false_file_count": 1,
+    "false_file_count": 0,
     "candidate_count": 1,
-    "false_file_rate": 1.0,
+    "false_file_rate": 0.0,
+    "max_false_file_rate": 0.25,
+    "artifact_quality_ok": true,
     "match_threshold": 0.35,
-    "rejections_before_write": 11,
+    "rejections_before_write": 39,
     "rejection_log_present": true,
     "by_bait": [],
-    "unmatched_outputs": [
-      {
-        "name": "recovered_0001_png_c0.png",
-        "bucket": "unrecoverable",
-        "size": 15360,
-        "sha256": "d1ef9415c2a31c6a01a337f021a3cc1378d9c4758c78541eeb2426325a60a1b2"
-      }
-    ],
-    "policy": "minimum_format_evidence_before_write + GT best-match attribution"
+    "unmatched_outputs": [],
+    "policy": "minimum_format_evidence_before_write + GT best-match attribution; physical block provenance wins for partial candidates"
   },
   "decision_metrics": {
     "phase_violation_count": 0,
@@ -67,12 +62,12 @@
       ]
     },
     "manifest_completeness": {
-      "path": "/tmp/undeletion_bench_tza6_dgs/out/corruption_manifest.json",
+      "path": "/tmp/undeletion_bench_21jftzhz/out/corruption_manifest.json",
       "present": true
     },
     "candidate_rejections": {
-      "count": 11,
-      "path": "/tmp/undeletion_bench_tza6_dgs/out/candidate_rejections.json"
+      "count": 39,
+      "path": "/tmp/undeletion_bench_21jftzhz/out/candidate_rejections.json"
     }
   },
   "per_file": [
@@ -80,14 +75,20 @@
       "file_id": "png_hdr_01",
       "format": "png",
       "exact_match": false,
-      "byte_similarity": 0.0,
+      "byte_similarity": 0.9809,
       "similarity_detail": {
-        "score": 0.0,
-        "zip_original": 0.0,
-        "max_len": 0.0,
-        "body_after_wipe_best": 0.0
+        "score": 0.9809,
+        "zip_original": 0.9809,
+        "max_len": 0.9809,
+        "body_after_wipe_best": 0.0215,
+        "source_overlap": 1.0
       },
       "marker_found": false,
+      "artifact_success": true,
+      "provenance_match": true,
+      "best_source_blocks": [
+        40
+      ],
       "meets_success_criteria": true,
       "allow_stop": false,
       "expected_triage": "corrupted",
@@ -101,16 +102,18 @@
       "triage_consistent": true,
       "best_bucket": "unrecoverable",
       "best_name": "recovered_0001_png_c0.png",
-      "best_sha256": "d1ef9415c2a31c6a01a337f021a3cc1378d9c4758c78541eeb2426325a60a1b2"
+      "best_sha256": "be7498e0b1888528c328620d19eda65af0dc870c5cef02109f68475ea0e86b21"
     }
   ],
   "pipeline_health": {
     "recover_ok": true,
     "phase1_no_silent_repair": true,
     "all_success_criteria_met": true,
+    "artifact_success_rate": 1.0,
+    "artifact_quality_ok": true,
     "scan_complete": true
   },
-  "output_dir": "/tmp/undeletion_bench_tza6_dgs/out",
+  "output_dir": "/tmp/undeletion_bench_21jftzhz/out",
   "known_limitations": [
     "Only leading-byte header wipe; not chunk CRC or IDAT body corruption.",
     "Synthetic image; not multi-chunk real-world PNG corpus.",

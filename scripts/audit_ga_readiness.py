@@ -8,7 +8,8 @@ Never mutates the ledger — only reports.
 Usage:
   python3 scripts/audit_ga_readiness.py            # full audit
   python3 scripts/audit_ga_readiness.py --summary   # ledger table (fast CI)
-  python3 scripts/audit_ga_readiness.py --gate G5   # single gate
+  python3 scripts/audit_ga_readiness.py --gate G5   # single gate (scoped; never GA_READY)
+  python3 scripts/audit_ga_readiness.py --no-emit   # do not write evidence JSON
   python3 scripts/audit_ga_readiness.py --explain GA-001
   python3 scripts/audit_ga_readiness.py --cadence ci      # CI probes only
   python3 scripts/audit_ga_readiness.py --cadence release  # release probes
@@ -368,7 +369,7 @@ def run_claim_lint(items: list[dict]) -> tuple[bool, str]:
         path = ROOT / fname
         if not path.is_file():
             continue
-        
+
         in_forbidden_section = False
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             stripped = line.strip().lower()
@@ -378,6 +379,10 @@ def run_claim_lint(items: list[dict]) -> tuple[bool, str]:
 
             if in_forbidden_section:
                 continue
+
+            for phrase in BANNED_PHRASES:
+                if phrase.lower() in stripped and not _is_negated(line, phrase):
+                    violations.append(f"{fname}:{lineno}: banned phrase '{phrase}'")
 
     if violations:
         return False, "; ".join(violations[:10])
@@ -603,33 +608,33 @@ def _git_head() -> str:
 
 
 def _working_tree_clean() -> bool:
+    """Return True only when git reports no tracked or untracked changes.
+
+    Generated benchmark results are tracked evidence, not an exception: if a
+    test rewrites them, the tree is dirty and release evidence must say so.
+    """
     try:
         r = subprocess.run(
-            ["git", "status", "--porcelain"], cwd=ROOT,
+            ["git", "status", "--porcelain", "--untracked-files=all"], cwd=ROOT,
             capture_output=True, text=True, timeout=15,
         )
         if r.returncode != 0:
             return False
-        for line in r.stdout.splitlines():
-            sline = line.strip()
-            if not sline:
-                continue
-            path_part = sline.split()[-1]
-            if "data/case_packs/" in path_part:
-                continue
-            # Tracked modification anywhere else is dirty
-            if not sline.startswith("??"):
-                return False
-            # Untracked under src/, tests/, or scripts/ is dirty
-            if path_part.startswith(("src/", "tests/", "scripts/")):
-                return False
-        return True
+        return not r.stdout.strip()
     except Exception:
         return False
 
 
-def emit_evidence(gate_results: dict, items: list[dict], regressed: list[dict], wiring_errors: list[dict], verdict: bool) -> Path:
-    """Write immutable evidence JSON."""
+def emit_evidence(
+    gate_results: dict,
+    items: list[dict],
+    regressed: list[dict],
+    wiring_errors: list[dict],
+    verdict: bool,
+    scope: str,
+    target_release: str,
+) -> Path:
+    """Write immutable evidence JSON for a full or explicitly scoped run."""
     EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     path = EVIDENCE_DIR / f"ga_readiness_{ts}.json"
@@ -640,10 +645,11 @@ def emit_evidence(gate_results: dict, items: list[dict], regressed: list[dict], 
     evidence = {
         "timestamp": datetime.now().isoformat(),
         "ledger_path": str(LEDGER_PATH.relative_to(ROOT)),
-        "target_release": "v1.0.0",
+        "target_release": target_release,
         "interpreter": _resolve_python(),
         "git_head": _git_head(),
         "working_tree_clean": _working_tree_clean(),
+        "scope": scope,
         "verdict": "GA_READY" if verdict else "NOT_READY",
         "ga_ready": bool(verdict),
         "gates": gate_results,
@@ -668,6 +674,7 @@ def main() -> int:
     parser.add_argument("--explain", type=str, help="Show detail for one item (e.g. GA-001)")
     parser.add_argument("--cadence", choices=["ci", "release"], help="Filter probes by cadence")
     parser.add_argument("--no-verify-closed", action="store_true", help="Skip re-verification of closed items")
+    parser.add_argument("--no-emit", action="store_true", help="Do not write an evidence JSON")
     args = parser.parse_args()
 
     # 1. Load + validate ledger
@@ -731,23 +738,36 @@ def main() -> int:
     expired = check_expired_leases(items)
     all_gates_green = all(g["passed"] for g in gate_results.values())
     no_regressions = len(regressed) == 0 and len(wiring_errors) == 0
-
-    verdict = (
-        all_gates_green
-        and len(open_mfg) == 0
-        and len(expired) == 0
-        and no_regressions
+    full_scope = args.gate is None and args.cadence is None
+    tree_clean = _working_tree_clean()
+    scoped_ok = all_gates_green and no_regressions and not open_mfg and not expired
+    verdict = full_scope and scoped_ok and tree_clean
+    scope = "full" if full_scope else (
+        f"gate:{args.gate}" if args.gate else f"cadence:{args.cadence}"
     )
 
-    # 5. Emit evidence
-    evidence_path = emit_evidence(gate_results, items, regressed, wiring_errors, verdict)
+    # 5. Emit evidence. Partial runs are explicitly NOT_READY: a single green
+    # gate is not evidence that the release is GA-ready.
+    evidence_path = None
+    if not args.no_emit:
+        evidence_path = emit_evidence(
+            gate_results, items, regressed, wiring_errors, verdict, scope,
+            meta["target_release"],
+        )
 
     # 6. Print verdict
     print(f"\n{'=' * 50}")
-    if verdict:
-        print("  GA_READY=true")
+    if full_scope:
+        print("  GA_READY=true" if verdict else "  GA_READY=false")
     else:
-        print("  GA_READY=false")
+        print(f"  SCOPED_RUN={scope}")
+        print("  SCOPE_GREEN=true" if scoped_ok else "  SCOPE_GREEN=false")
+    if full_scope and not tree_clean:
+        print("  Working tree is dirty; evidence is not citable for a release.")
+    if not scoped_ok:
+        if not all_gates_green:
+            red = [g for g, v in gate_results.items() if not v["passed"]]
+            print(f"  Red gates: {', '.join(red)}")
         if open_mfg:
             print(f"  Blockers: {len(open_mfg)} open must-fix-ga items")
             for it in open_mfg:
@@ -764,9 +784,10 @@ def main() -> int:
             red = [g for g, v in gate_results.items() if not v["passed"]]
             print(f"  Red gates: {', '.join(red)}")
     print(f"{'=' * 50}")
-    print(f"Evidence: {evidence_path.relative_to(ROOT)}")
+    if evidence_path is not None:
+        print(f"Evidence: {evidence_path.relative_to(ROOT)}")
 
-    return 0 if verdict else 1
+    return 0 if scoped_ok else 1
 
 
 if __name__ == "__main__":

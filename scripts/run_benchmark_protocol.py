@@ -54,13 +54,15 @@ def _git_commit() -> str:
             stderr=subprocess.DEVNULL,
             text=True,
         ).strip()
-        dirty = subprocess.call(
-            ["git", "diff", "--quiet"],
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=all"],
             cwd=ROOT,
-            stdout=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
+            text=True,
+            check=False,
         )
-        return f"{out}{'-dirty' if dirty else ''}"
+        return f"{out}{'-dirty' if status.stdout.strip() else ''}"
     except Exception:
         return "unknown"
 
@@ -177,8 +179,9 @@ def _best_match(
     marker: str | None,
     *,
     format_hint: str | None = None,
+    gt_blocks: list[int] | None = None,
 ) -> tuple[dict | None, dict[str, float]]:
-    """Prefer marker hits, format-aligned names, recovery score, then pipeline buckets."""
+    """Prefer marker hits, then physical provenance, format, and recovery score."""
     marker_b = marker.encode("utf-8") if marker else None
     fmt = (format_hint or "").lower()
     ext_aliases = {
@@ -190,7 +193,8 @@ def _best_match(
         "mp4": (".mp4",),
     }
     want_ext = ext_aliases.get(fmt, ())
-    ranked: list[tuple[float, float, float, float, dict, dict]] = []
+    gt_block_set = set(gt_blocks or [])
+    ranked: list[tuple[float, float, float, float, float, dict, dict]] = []
     for c in candidates:
         data = c["data"]
         metrics = _recovery_similarity(data, original)
@@ -198,14 +202,34 @@ def _best_match(
         name = c["name"].lower()
         format_rank = 1.0 if any(name.endswith(e) for e in want_ext) else 0.0
         bucket_rank = float(_BUCKET_RANK.get(c["bucket"], 0))
-        ranked.append((has_marker, format_rank, metrics["score"], bucket_rank, c, metrics))
+        source_blocks = set(c.get("source_blocks") or [])
+        overlap = (
+            len(source_blocks & gt_block_set) / max(1, len(gt_block_set))
+            if gt_block_set
+            else 0.0
+        )
+        metrics["source_overlap"] = overlap
+        ranked.append(
+            (has_marker, overlap, format_rank, metrics["score"], bucket_rank, c, metrics)
+        )
     if not ranked:
-        return None, {"score": 0.0, "zip_original": 0.0, "max_len": 0.0, "body_after_wipe_best": 0.0}
-    ranked.sort(key=lambda t: (t[0], t[1], t[2], t[3]), reverse=True)
-    return ranked[0][4], ranked[0][5]
+        return None, {
+            "score": 0.0,
+            "zip_original": 0.0,
+            "max_len": 0.0,
+            "body_after_wipe_best": 0.0,
+            "source_overlap": 0.0,
+        }
+    ranked.sort(key=lambda t: (t[0], t[1], t[2], t[3], t[4]), reverse=True)
+    return ranked[0][5], ranked[0][6]
 
 
-def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool = False) -> dict[str, Any]:
+def run_case(
+    case_id: str,
+    rules_only: bool = True,
+    include_unrecoverable: bool = False,
+    results_dir: str | Path | None = None,
+) -> dict[str, Any]:
     case_dir = CASE_PACKS / case_id
     manifest_path = case_dir / "case_manifest.json"
     gt_path = case_dir / "ground_truth.json"
@@ -256,7 +280,12 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
     )
 
     candidates = _collect_bucket_files(out_dir)
-    # Drop raw bytes from serializable copy later
+    source_by_name = {
+        entry.filename: list(entry.source_blocks or [])
+        for entry in (recover.files or [])
+    }
+    for candidate in candidates:
+        candidate["source_blocks"] = source_by_name.get(candidate["name"], [])
 
     definition = json.loads((case_dir / "definition.json").read_text(encoding="utf-8"))
     specs = {x["file_id"]: x for x in definition["files"]}
@@ -286,6 +315,7 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
             candidates,
             gt.get("marker"),
             format_hint=gt.get("format"),
+            gt_blocks=gt.get("block_map") or [],
         )
         sim = sim_metrics["score"]
         criteria = gt.get("success_criteria") or {}
@@ -301,7 +331,8 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
         allow_stop = bool(criteria.get("allow_stop", False))
         decision_stress = bool(criteria.get("decision_stress", False))
         stopped = bool(best and best["bucket"] in ("unrecoverable", "still_broken", "corrupted"))
-        meets = sim >= min_sim and (has_marker or not marker_required)
+        artifact_meets = sim >= min_sim and (has_marker or not marker_required)
+        meets = artifact_meets
         # Truncation / stop cases: justified non-healthy triage counts as protocol success
         if not meets and allow_stop and (best is None or stopped):
             meets = True
@@ -311,8 +342,10 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
         if meets:
             similarity_ok += 1
 
-        # Attribute best match to GT for false-file accounting
-        if best and sim >= match_threshold:
+        # Attribute best match to GT for false-file accounting. Physical
+        # provenance is stronger than similarity for partial reconstructions.
+        provenance_match = bool(sim_metrics.get("source_overlap", 0.0) > 0.0)
+        if best and (sim >= match_threshold or provenance_match):
             matched_output_names.add(best["name"])
 
         # Triage consistency vs expected / allowed buckets
@@ -344,6 +377,9 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
                 "byte_similarity": round(sim, 4),
                 "similarity_detail": {k: round(v, 4) for k, v in sim_metrics.items()},
                 "marker_found": has_marker,
+                "artifact_success": artifact_meets,
+                "provenance_match": provenance_match,
+                "best_source_blocks": best.get("source_blocks") if best else None,
                 "meets_success_criteria": meets,
                 "allow_stop": allow_stop,
                 "expected_triage": expected,
@@ -398,19 +434,32 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
             }
         )
 
+    max_false_file_rate = 0.25
+    artifact_quality_ok = false_file_rate <= max_false_file_rate
     false_file_analysis = {
         "false_file_count": len(false_files),
         "candidate_count": len(candidates),
         "false_file_rate": false_file_rate,
+        "max_false_file_rate": max_false_file_rate,
+        "artifact_quality_ok": artifact_quality_ok,
         "match_threshold": match_threshold,
         "rejections_before_write": len(rejections),
         "rejection_log_present": reject_log_path.is_file(),
         "by_bait": by_bait,
         "unmatched_outputs": [
-            {"name": c["name"], "bucket": c["bucket"], "size": c["size"], "sha256": c["sha256"]}
+            {
+                "name": c["name"],
+                "bucket": c["bucket"],
+                "size": c["size"],
+                "sha256": c["sha256"],
+                "source_blocks": c.get("source_blocks", []),
+            }
             for c in false_files
         ],
-        "policy": "minimum_format_evidence_before_write + GT best-match attribution",
+        "policy": (
+            "minimum_format_evidence_before_write + GT best-match attribution; "
+            "physical block provenance wins for partial candidates"
+        ),
     }
 
     explainability = {
@@ -497,17 +546,21 @@ def run_case(case_id: str, rules_only: bool = True, include_unrecoverable: bool 
             "recover_ok": True,
             "phase1_no_silent_repair": phase_violations == 0,
             "all_success_criteria_met": all(p["meets_success_criteria"] for p in per_file),
+            "artifact_success_rate": round(
+                sum(1 for p in per_file if p["artifact_success"]) / n, 4
+            ),
+            "artifact_quality_ok": artifact_quality_ok,
             "scan_complete": True,
         },
         "output_dir": str(out_dir),
         "known_limitations": known_limits,
     }
 
-    results_dir = case_dir / "results"
-    results_dir.mkdir(parents=True, exist_ok=True)
+    output_results_dir = Path(results_dir) if results_dir is not None else case_dir / "results"
+    output_results_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out_json = results_dir / f"run_{stamp}.json"
-    latest = results_dir / "latest.json"
+    out_json = output_results_dir / f"run_{stamp}.json"
+    latest = output_results_dir / "latest.json"
     # Strip non-serializable if any
     text = json.dumps(results, indent=2) + "\n"
     out_json.write_text(text, encoding="utf-8")
@@ -526,10 +579,20 @@ def main() -> int:
     parser.add_argument("--with-gguf", action="store_true", help="Allow GGUF if configured")
     parser.add_argument("--include-unrecoverable", action="store_true")
     parser.add_argument("--keep-output", action="store_true", help="Do not delete /tmp output (debug)")
+    parser.add_argument(
+        "--results-dir",
+        default=None,
+        help="Write run_*.json/latest.json here instead of data/case_packs/<case>/results (CI isolation)",
+    )
     args = parser.parse_args()
 
     rules_only = not args.with_gguf
-    results = run_case(args.case, rules_only=rules_only, include_unrecoverable=args.include_unrecoverable)
+    results = run_case(
+        args.case,
+        rules_only=rules_only,
+        include_unrecoverable=args.include_unrecoverable,
+        results_dir=args.results_dir,
+    )
 
     if not args.keep_output:
         # output_dir is under /tmp/undeletion_bench_*
@@ -542,6 +605,8 @@ def main() -> int:
         return 2
     if not health["all_success_criteria_met"]:
         return 3
+    if not health.get("artifact_quality_ok", False):
+        return 4
     return 0
 
 

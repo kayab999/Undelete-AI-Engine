@@ -21,6 +21,7 @@ from src.config import (
     SEQUENCER_PATH,
     HEALTHY_THRESHOLD,
     CORRUPT_THRESHOLD,
+    gpu_enabled,
 )
 from src.services.phase_common import CLASS_MAP
 from src.services.triage_router import TriageRouter
@@ -64,8 +65,17 @@ class RecoverySession:
         if not self.active_groups:
             self.active_groups = {name: [] for name in self.class_map.values()}
         # Clusterer / reassembler
+        torch_device = "cpu"
+        if gpu_enabled():
+            try:
+                import torch
+
+                if torch.cuda.is_available():
+                    torch_device = "cuda"
+            except Exception:
+                torch_device = "cpu"
         if self.clusterer is None:
-            self.clusterer = FragmentClusterer()
+            self.clusterer = FragmentClusterer(device=torch_device)
         # Degraded check
         if not self.classifier_path.exists() or not self.sequencer_path.exists():
             logger.warning(
@@ -76,7 +86,11 @@ class RecoverySession:
             self.reassembler = None
         else:
             try:
-                self.reassembler = Reassembler(str(self.classifier_path), str(self.sequencer_path))
+                self.reassembler = Reassembler(
+                    str(self.classifier_path),
+                    str(self.sequencer_path),
+                    device=torch_device,
+                )
             except Exception as e:
                 logger.warning(f"Failed to load reassembler models: {e}. Degraded mode.")
                 self.degraded_mode = True

@@ -200,8 +200,19 @@ def validate_writable_file_path(path: str) -> str:
 
 
 def validate_checkpoint_path(path: str) -> str:
-    """Validate checkpoint file path — parent directory must be in output sandbox."""
+    """Validate checkpoint path without following a final symlink.
+
+    The parent directory must be inside the output sandbox.  The checkpoint
+    itself must not be a symlink: otherwise a checkpoint written inside the
+    sandbox can be redirected to read an arbitrary host file on resume.
+    """
     normalized = os.path.normpath(path)
-    resolved = os.path.realpath(os.path.dirname(normalized))
-    validate_output_path(resolved)
-    return os.path.realpath(normalized)
+    parent = os.path.realpath(os.path.dirname(normalized) or ".")
+    validate_output_path(parent)
+
+    candidate = os.path.join(parent, os.path.basename(normalized))
+    if os.path.islink(candidate):
+        raise ValueError(f"Security: Checkpoint path is a symlink: {candidate}")
+    if os.path.exists(candidate) and not os.path.isfile(candidate):
+        raise ValueError(f"Security: Checkpoint path is not a regular file: {candidate}")
+    return candidate

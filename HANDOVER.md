@@ -1,12 +1,12 @@
 # Undeletion — Project Handover Document
 
-**Date:** 2026-08-27  
-**Author context:** Enterprise audit + OpenCode RC handover (RC3).  
+**Date:** 2026-10-24  
+**Author context:** Post-GA hardening / RC preparation.  
 **Purpose:** Enable any human or AI tool to resume work without prior chat context.  
 **Workspace:** `/home/carlos/undeletion`  
-**Branch:** `main` @ `029dd45` (post-`arch/phase1-hygiene` merge)  
-**Freeze status:** **`v1.0.0` FROZEN** — git tags `v1.0.0` `f51c37e`, `v1.0.0` `37100cf` (lab RCs, not GA). Prior `v1.0.0` at `fbb7b9c`.  
-**Authority for next work:** `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` (2026-08-27) + `docs/ADR-008-recovery-session.md` — supersedes this file for bug catalog and phases. `docs/validation/TECHNICAL_AUDIT.md` is release-readiness authority for RC4.
+**Branch:** `main` @ `8919862` (`v1.0.0`) plus uncommitted `v1.1.0-rc1` preparation  
+**Release status:** `v1.0.0` GA tag `8919862` is frozen; `v1.1.0-rc1` is being prepared and is **not yet committed, tagged, or GA-ready**.  
+**Authority for next work:** `docs/validation/GA_READINESS_AUDIT.md` + `reports/audits/ga_debt_ledger.toml`. Older RC audits are frozen-historical.
 
 ---
 
@@ -18,12 +18,12 @@
 | **Core invariant** | **Pipeline > Model** — classify → cluster → reassemble → triage → [explicit resurrect] |
 | **Product law** | Phase 1 never silently auto-repairs; Phase 2 Resurrect is explicit (`docs/ADR-005`) |
 | **vs PhotoRec** | Complementary next stage when carving ends — **not** a PhotoRec replacement war (`docs/ADR-006`) |
-| **Maturity** | **`v1.0.0`** lab RC tagged `37100cf`; **`204 tests passed`** (201 core + 3 destructive, ~4m10s, `QT_QPA_PLATFORM=offscreen`); `ruff` clean, `bandit -ll` clean, `verify_release 19/19` |
-| **Version module** | `src/version.py` `1.0.0` |
+| **Maturity** | `v1.0.0` GA at `8919862`; `v1.1.0-rc1` candidate; **217 tests** (213 core + 4 destructive); `ruff` clean, `bandit -ll` clean, `verify_release --skip-tests 18/18` |
+| **Version module** | `src/version.py` `1.1.0-rc1` |
 | **Git remote** | **none** (`git remote -v` empty) — tag/push operator-owned |
-| **Next ship** | **`v1.0.0` GA** — honest-1.0 criteria met and verified: `P2-4` embedder fallback (GA-003), `P2-28` MB test (GA-004), shims cleanup (GA-002), all closed with machine-attested mutation evidence; G1–G8 green, `ga_ready: true` in evidence JSON |
+| **Next ship** | **`v1.1.0-rc1`** — hardening candidate; G1–G8 probes green on the working tree, but clean-tree GA evidence is pending the release commit. |
 | **Single source of product truth** | [`docs/ADR-006-product-positioning.md`](docs/ADR-006-product-positioning.md) |
-| **Resume from** | `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` §§4–6 for bug catalog and phased workplan |
+| **Resume from** | `docs/validation/GA_READINESS_AUDIT.md` §10 and the ledger |
 
 If you only open three files after this one:
 
@@ -47,32 +47,32 @@ Undeletion is a **decision pipeline over fragmented evidence**. Promise is proce
 
 ---
 
-## 2. Repository state (2026-08-27 audit)
+## 2. Repository state (2026-10-24)
 
 | Item | Reality |
 |------|---------|
-| **Tag `v1.0.0`** | `fbb7b9c` — lab RC with docs/SBOM/verify_release |
-| **main tip** | `7d12c6c` — arch docs Phase 0 post-tag |
-| **This branch** | `arch/phase1-hygiene@030cf87` — ADR-007 Phase 1 hygiene implemented, not merged (PR-B residual A1-2) |
-| **Version** | `1.0.0` still (bump to `rc3` in Phase 6 only) |
-| **Tests** | **204 passed** (201 core + 3 destructive) · `pytest tests/ --ignore=tests/destructive -q` green |
+| **Tag `v1.0.0`** | `8919862` — GA tag (parent code commit `94d0aa6`) |
+| **main tip** | `8919862` plus uncommitted RC preparation |
+| **This branch** | `main` (working tree dirty during RC preparation) |
+| **Version** | `1.1.0-rc1` (`src/version.py`) |
+| **Tests** | **217 passed** (213 core + 4 destructive) · `pytest tests/ --ignore=tests/destructive -q` green |
 | **Quality** | `ruff check src/ tests/` clean · `bandit -c bandit.yaml -r src/ -ll` 0 medium+ · `verify_release --skip-tests` 18/18 |
 | **Remote** | none — `git push` requires operator to add origin |
 | **Models** | `models/best_classifier.pth` + `best_sequencer.pth` present; GGUF **not bundled** — set `UNDELETE_REPAIRER_PATH` or `UNDELETE_REPAIR_MODELS_DIR` or use `--rules-only` (never `/media/carlos/data1/models`) |
-| **Do not revert** | Do not `git reset --hard` to old 122-test RC1. Current 204-test tree is authority. |
+| **Do not revert** | Do not `git reset --hard` to old RC trees. The current 217-test tree is authority. |
 
-**Modified tracked (high signal since RC2):** `src/services/manager.py`, `src/utils/pipeline.py`, `src/utils/security.py`, `src/services/scan_service.py`, `src/mcp_server.py`, `src/gui/bridge.py`, `scripts/export_schemas.py`, `ROADMAP.md`.
+**Modified tracked (high signal since v1.0.0):** checkpoint/scan services, pipeline IPC, MCP auth/cache ownership, GUI results/output preflight, release/SBOM/audit scripts, CI workflows, and architecture-hygiene tests.
 
-**Untracked that ARE product (must not lose):** `src/repair/backends.py` (Phase 1 hygiene), `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md`.
+**Untracked that ARE product (must not lose):** new hardening tests (`tests/test_scan_checkpoint_hardening.py`, `tests/test_mcp_hardening.py`, `tests/test_ga_audit_scope.py`) and release/CI files.
 
 ### Resume from freeze
 
 ```bash
-git checkout arch/phase1-hygiene  # or git checkout v1.0.0 for frozen RC2
+git checkout main
 source .venv/bin/activate
 export PYTHONPATH=$(pwd) QT_QPA_PLATFORM=offscreen
 ls models/best_classifier.pth models/best_sequencer.pth
-pytest tests/ -q  # expect 204 passed
+pytest tests/ -q  # expect 217 passed (213 core + 4 destructive)
 ```
 
 ---
@@ -158,9 +158,9 @@ Output buckets: `healthy/` · `corrupted/` · `unrecoverable/` · `resurrected/`
 ```bash
 export PYTHONPATH=$(pwd) QT_QPA_PLATFORM=offscreen
 source .venv/bin/activate
-pytest tests/ -q                              # 192
-pytest tests/ --ignore=tests/destructive -q   # 189
-pytest tests/destructive -q                   # 3
+pytest tests/ -q                              # 217
+pytest tests/ --ignore=tests/destructive -q   # 213
+pytest tests/destructive -q                   # 4
 pytest tests/test_e2e_text_recovery.py -q
 pytest tests/test_benchmark_protocol.py -q
 python3 scripts/export_schemas.py --verify
@@ -168,7 +168,7 @@ python3 scripts/export_schemas.py --verify
 
 CI `.github/workflows/tribunal.yml` — ruff, core pytest, destructive, security, schema verify.
 
-**Last verified (2026-08-27 branch):** 204 passed · ruff clean · bandit 0 medium+ · verify_release --skip-tests 18/18.
+**Last verified (2026-10-24 working tree):** 217 passed · ruff clean · bandit 0 medium+ · verify_release --skip-tests 18/18.
 
 ---
 
@@ -202,7 +202,7 @@ Runtime: torch, numpy, Pillow, rich, typer, python-magic, pydantic, orjson, port
 
 ## 10. Roadmap (next)
 
-**Immediate (RC3):** `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` §§4–6 owns the bug list and 6-phase plan. **Do not** invent roadmap here — follow that file:
+**RC3 plan (historical, completed):** `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` §§4–6 held the RC3 bug list and 6-phase plan:
 
 - **Phase 0** (this handover) — docs+chore done
 - **Phase 1** P0 checkpoint + MCP rmtree (P0-1..3, P1-1/2, P2-2/3)
@@ -255,8 +255,8 @@ Verify: ruff check src/ tests/; bandit -c bandit.yaml -r src/ -ll; pytest tests/
 | Doc | Use |
 |-----|-----|
 | **HANDOVER.md** (this) | Cold start (now points to RC3 audit for bugs) |
-| `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` | **Authority for RC3 phases** |
-| `docs/validation/TECHNICAL_AUDIT.md` | RC2 release-readiness authority |
+| `docs/validation/GA_READINESS_AUDIT.md` | **Current release gate authority** |
+| `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` | Frozen-historical RC3 audit |
 | `README.md` | Public narrative |
 | `ROADMAP.md` | Long-term roadmap (ticks updated) |
 | `docs/ADR-00*.md` | Architecture decisions |
@@ -264,4 +264,4 @@ Verify: ruff check src/ tests/; bandit -c bandit.yaml -r src/ -ll; pytest tests/
 
 ---
 
-*Handover rewritten 2026-08-27 from live tree `030cf87` (192 tests, `v1.0.0`). Prefer `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` over chat memory.*
+*Handover refreshed 2026-10-24 from `main` at `8919862` plus `v1.1.0-rc1` preparation. GA gate authority is `docs/validation/GA_READINESS_AUDIT.md`.*

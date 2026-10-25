@@ -31,6 +31,14 @@ CHUNK_SIZE = int(os.getenv("UNDELETE_CHUNK_SIZE", 1024))
 BATCH_SIZE = int(os.getenv("UNDELETE_BATCH_SIZE", 128))
 NUM_WORKERS = int(os.getenv("UNDELETE_NUM_WORKERS", max(1, os.cpu_count() - 1)))
 
+
+def gpu_enabled() -> bool:
+    """Whether CUDA may be used when available (runtime env, GUI-wired)."""
+    raw = os.getenv("UNDELETE_ENABLE_GPU")
+    if raw is None or not str(raw).strip():
+        return True
+    return str(raw).strip().lower() in ("1", "true", "yes", "on")
+
 # Genetic Algorithm Defaults
 GA_POPULATION_FACTOR = 2
 GA_GENERATION_FACTOR = 3
@@ -47,7 +55,7 @@ MIN_FREE_DISK_MB = int(os.getenv("UNDELETE_MIN_FREE_DISK_MB", "64"))
 MAX_FRAGMENTS = int(os.getenv("UNDELETE_MAX_FRAGMENTS", "100"))  # Beam reassembly cap
 # Phase-1 fragment store on disk (SF-2) — independent of recovered-file cap
 MAX_FRAGMENT_STORE_MB = int(os.getenv("UNDELETE_MAX_FRAGMENT_MB", "2048"))
-MAX_FRAGMENT_COUNT = int(os.getenv("UNDELETE_MAX_FRAGMENT_COUNT", "0"))  # 0 = no count limit
+MAX_FRAGMENT_COUNT = int(os.getenv("UNDELETE_MAX_FRAGMENT_COUNT", "250000"))  # 0 = no count limit
 # GUI pause must stay below worker idle timeout (SF-3)
 WORKER_IDLE_SEC = int(os.getenv("UNDELETE_WORKER_IDLE_SEC", "30"))
 MAX_PAUSE_SEC = int(

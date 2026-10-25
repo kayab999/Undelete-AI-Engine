@@ -21,9 +21,6 @@ from src.config import (
     SEQUENCER_PATH,
     REPAIRER_PATH,
     HEALTHY_THRESHOLD,
-    CORRUPT_THRESHOLD,  # noqa: F401 — re-exported for historical tests
-    MAX_RECOVERY_SIZE_MB as MAX_RECOVERY_SIZE_MB,  # noqa: F401
-    MIN_FREE_DISK_MB as MIN_FREE_DISK_MB,  # noqa: F401
 )
 from src.utils.validators import get_validator as get_validator  # noqa: F401
 from src.services.session import RecoverySession

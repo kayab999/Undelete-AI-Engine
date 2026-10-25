@@ -2,7 +2,7 @@
 LLM / completion backends for Phase 2 repair (Layer 1).
 
 Lives under ``repair`` so domain code does not depend on ``services``.
-``src.services.bridge`` re-exports these symbols for backward compatibility.
+The legacy ``src.services.bridge`` shim has been retired.
 """
 
 from __future__ import annotations

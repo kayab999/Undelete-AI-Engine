@@ -1,4 +1,4 @@
-# GA Debt Ledger — Undeletion v1.0.0
+# GA Debt Ledger — Undeletion v1.1.0-rc1
 #
 # Human-owned, machine-verified. The verifier script (audit_ga_readiness.py)
 # reads this file via stdlib tomllib — no new dependencies.
@@ -8,15 +8,15 @@
 
 [meta]
 schema = 1
-target_release = "v1.0.0"
+target_release = "v1.1.0-rc1"
 authority_doc = "docs/validation/GA_READINESS_AUDIT.md"
 imports = [
     "reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md#§4-6",
     "reports/audits/ARCHITECTURE_AUDIT_RC2.md",
     "reports/audits/UNDELETION_AUDIT_RESULTS.md",
 ]
-last_review = "2026-08-28"
-probes_last_reviewed = "2026-08-28"
+last_review = "2026-10-24"
+probes_last_reviewed = "2026-10-24"
 
 
 # ---------------------------------------------------------------------------
@@ -48,7 +48,7 @@ severity = "P1"
 status = "closed"
 disposition = "must-fix-ga"
 origin = "ARCHITECTURE_AUDIT_RC2 A1-2; HANDOVER §0 explicit GA criterion"
-evidence = ["src/services/bridge.py", "src/services/manager.py"]
+evidence = ["tests/test_architecture_hygiene.py", "src/services/manager.py"]
 resolution = "Retire after RecoverySession; tests patch config or ports"
 verify = [
     "python3 -m pytest tests/test_architecture_hygiene.py -q",
@@ -205,7 +205,7 @@ status = "closed"
 disposition = "must-fix-ga"
 origin = "Observed: HANDOVER → TECHNICAL_AUDIT → ARCHITECTURE_AUDIT_RC2 → RC3_AUDIT"
 evidence = ["docs/validation/GA_READINESS_AUDIT.md"]
-resolution = "This ledger + GA_READINESS_AUDIT.md is now terminal authority for v1.0.0"
+resolution = "This ledger + GA_READINESS_AUDIT.md are the terminal authority for the current target release"
 verify = [
     "test -f docs/validation/GA_READINESS_AUDIT.md",
     "test -f reports/audits/ga_debt_ledger.toml",
@@ -220,7 +220,7 @@ lease_rationale = ""
 
 [[item]]
 id = "GA-010"
-title = "Destructive-suite breadth (only 3 destructive tests)"
+title = "Destructive-suite breadth (remaining post-1.0 expansion targets)"
 class = "testing"
 severity = "P3"
 status = "open"
@@ -232,7 +232,7 @@ verify = [
     "python3 -m pytest tests/destructive/ -q",
 ]
 lease_expires = "2026-12-31"
-lease_rationale = "Current 3 destructive tests cover critical paths (pipeline blast radius, IPC poison, worker kill). Review at GA-010 lease review (2026-08-28): premise unchanged (still 3 tests), expansion targets confirmed post-1.0: SIGKILL mid-reassembly, checkpoint corruption under load. Same lease window (2026-12-31) unless operator says otherwise."
+lease_rationale = "The destructive suite now runs 4 real tests: process-level arena reset/respawn, truncated/oversized frame rejection, SIGKILL blast radius, and pipeline resilience. Remaining post-1.0 expansion targets: SIGKILL mid-reassembly and checkpoint corruption under load. Lease window unchanged (2026-12-31)."
 
 
 # ---------------------------------------------------------------------------

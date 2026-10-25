@@ -131,6 +131,10 @@ class RecoveredFileEntry(BaseModel):
     integrity: float = Field(..., ge=0.0, le=1.0)
     bucket: str = Field(..., pattern="^(healthy|corrupted|unrecoverable)$")
     path: str
+    source_blocks: Optional[List[int]] = Field(
+        default=None,
+        description="Physical block indices assembled into this candidate (forensic provenance).",
+    )
 
 
 class RecoverResponse(BaseModel):

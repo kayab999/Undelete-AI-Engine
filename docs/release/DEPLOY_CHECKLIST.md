@@ -1,8 +1,8 @@
-# Deploy Checklist — Undeletion RC2
+# Deploy Checklist — Undeletion RC
 
 **Audience:** operators packaging, hosting MCP, or shipping a lab install  
-**Version:** `v0.1.0-rc2`  
-**Related:** [`RELEASE_NOTES_v0.1.0-rc2.md`](RELEASE_NOTES_v0.1.0-rc2.md), [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md)
+**Version:** `v1.1.0-rc1`  
+**Related:** [`RELEASE_NOTES_v1.1.0-rc1.md`](RELEASE_NOTES_v1.1.0-rc1.md), [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md)
 
 Use this before any **non-dev** deployment. Dev machines may leave MCP soft-open; release must not.
 
@@ -10,7 +10,7 @@ Use this before any **non-dev** deployment. Dev machines may leave MCP soft-open
 
 ## 0. Pre-flight
 
-- [ ] Git tag / version matches intended ship: `v0.1.0-rc2` (`src/version.py`)
+- [ ] Git tag / version matches intended ship: `v1.1.0-rc1` (`src/version.py`)
 - [ ] `requirements.lock` + `requirements-dev.lock` present; install from lock
 - [ ] `python3 scripts/verify_release.py` passes on the target class of host
 - [ ] `sbom/cyclonedx.json` present for the shipped dependency set
@@ -63,7 +63,7 @@ export UNDELETE_MCP_HOST=127.0.0.1
 | --- | --- | --- |
 | `UNDELETE_MAX_FRAGMENTS` | `100` | Beam/cluster cap; truncations should stay auditable |
 | `UNDELETE_MAX_FRAGMENT_MB` | `2048` | Phase-1 fragment store size cap |
-| `UNDELETE_MAX_FRAGMENT_COUNT` | `0` (unlimited count) | Optional count cap |
+| `UNDELETE_MAX_FRAGMENT_COUNT` | `250000` | Fragment count cap; `0` disables the cap |
 | `UNDELETE_MAX_RECOVERY_MB` | `500` | Recovered payload cap |
 | `UNDELETE_WORKER_IDLE_SEC` | `30` | Worker idle timeout |
 | `UNDELETE_MAX_PAUSE_SEC` | ~ half of idle | GUI pause auto-resume budget |
@@ -118,13 +118,13 @@ export UNDELETE_MCP_TOKEN=test-token-not-for-prod
 ```bash
 export PYTHONPATH=$(pwd)
 python3 src/cli.py --help
-python3 -c "from src.version import __version__; assert __version__ == '0.1.0-rc2'"
+python3 -c "from src.version import __version__; assert __version__ == '1.1.0-rc1'"
 # Optional sealed case (lab only):
 # python3 scripts/run_benchmark_protocol.py --case txt-header-wipe-contig-v1 --rules-only
 ```
 
 - [ ] CLI help loads
-- [ ] Version string matches RC2
+- [ ] Version string matches the intended RC
 
 ---
 
