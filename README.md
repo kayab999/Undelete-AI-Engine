@@ -30,6 +30,24 @@ We promise **process**, not miracles: not “we always reconstruct,” but “we
 
 **Verbs:** carving **recovers**. Undeletion **reconstructs** (and may **resurrect**)—or **stops** with a reason.
 
+## Install (prebuilt Linux AppImage)
+
+Download `Undeletion-AI-<version>-x86_64.AppImage` from Releases, then:
+
+```bash
+chmod +x Undeletion-AI-*-x86_64.AppImage
+./Undeletion-AI-*-x86_64.AppImage            # desktop GUI (default)
+./Undeletion-AI-*-x86_64.AppImage --help     # CLI — all commands preserved
+```
+
+- **Requirements:** x86_64 Linux, glibc ≥ 2.31, an X11/Wayland desktop session with a working OpenGL driver (Mesa/NVIDIA) for Qt, ~4 GB RAM, and free space for the image plus recovery output.
+- **Models:** classifier/sequencer `.pth` files are optional; without them the pipeline runs in heuristics-only degraded mode. The GGUF repair model is never bundled.
+- **FUSE:** if FUSE is unavailable, append `--appimage-extract-and-run`.
+- **Sandbox:** the AppImage sets `UNDELETE_IMAGE_ROOTS=$HOME` by default; override it to restrict which images can be read.
+- **User data:** logs go to `$XDG_STATE_HOME/undeletion-ai/logs`; output defaults to `~/undeletion_output` (`UNDELETE_OUTPUT_DIR` overrides).
+
+Build from source: see [packaging/README.md](packaging/README.md).
+
 ## Two phases (never mixed silently)
 
 1. **Recover / reconstruct** — scan → classify → cluster → reassemble → triage. No inline generative repair.  
@@ -71,6 +89,7 @@ python3 src/cli.py mcp
 | [Technical audit](docs/validation/TECHNICAL_AUDIT.md) | Bug findings + fixes (code health) |
 | [SBOM](sbom/) | CycloneDX / SPDX from lockfiles |
 | [User Manual](USER_MANUAL.md) | Operator workflow |
+| [Packaging](packaging/README.md) | AppImage build, layout, release steps |
 | [Development Guide](DEVELOPMENT_GUIDE.md) | Structure & principles |
 | [Roadmap](ROADMAP.md) | Post-GA objectives |
 | [Manifesto](MANIFESTO.md) | Collaborator tenets |

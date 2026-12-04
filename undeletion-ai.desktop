@@ -1,12 +1,13 @@
 [Desktop Entry]
+Type=Application
 Name=Undeletion AI
-Comment=Evidence-Guided Reconstruction Engine — Decision pipeline over fragmented evidence
+GenericName=Evidence-Guided Reconstruction
+Comment=Reconstruct fragmented files with auditable decisions
 Exec=undeletion-ai
+TryExec=undeletion-ai
 Icon=undeletion-ai
 Terminal=false
-Type=Application
-Categories=Utility;DataRecovery;
+Categories=Utility;FileTools;
 Keywords=recovery;forensic;undelete;reconstruction;
 StartupNotify=true
-# Install prefix is resolved at install time (e.g., /usr/share/applications/); do not hardcode /home/carlos
-# Icon is installed to hicolor theme or resolved via src/gui/assets/icons/undeletion-icon.png
+StartupWMClass=undeletion-ai

@@ -1,0 +1,12 @@
+#!/bin/sh
+# AppImage entry point. No arguments -> GUI; arguments -> CLI passthrough.
+set -e
+
+HERE="$(dirname "$(readlink -f "$0")")"
+export APPDIR="$HERE"
+
+# Desktop-launched AppImages have no meaningful working directory. Allow disk
+# images from the user's home by default; override to restrict the read sandbox.
+export UNDELETE_IMAGE_ROOTS="${UNDELETE_IMAGE_ROOTS:-$HOME}"
+
+exec "$HERE/usr/bin/undeletion-ai" "$@"

@@ -1,17 +1,32 @@
 # -*- mode: python ; coding: utf-8 -*-
+import os
+
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('models', 'models'), ('src/gui/assets', 'src/gui/assets'), ('README.md', '.'), ('USER_MANUAL.md', '.'), ('docs', 'docs')]
+datas = [
+    ('src/gui/assets', 'src/gui/assets'),
+    ('README.md', '.'),
+    ('USER_MANUAL.md', '.'),
+    ('docs', 'docs'),
+]
+
+# Models are optional: a clean clone has none, and the pipeline then runs in
+# heuristics-only degraded mode instead of failing the build.
+if os.path.isdir('models'):
+    datas.append(('models', 'models'))
+
 binaries = []
 hiddenimports = ['PySide6.QtSvg', 'PySide6.QtXml']
-tmp_ret = collect_all('magic')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('torch')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
+
+for package in ('magic', 'torch'):
+    collected = collect_all(package)
+    datas += collected[0]
+    binaries += collected[1]
+    hiddenimports += collected[2]
 
 
 a = Analysis(
-    ['src/cli.py'],
+    ['src/app.py'],
     pathex=[],
     binaries=binaries,
     datas=datas,
@@ -19,7 +34,9 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    # CUDA payloads are not used on the default (CPU) path and add gigabytes.
+    # Keep them only when the operator explicitly opts into a CUDA bundle.
+    excludes=[] if os.getenv('ALLOW_CUDA_BUNDLE') == '1' else ['nvidia', 'triton', 'cupy', 'torch_tb_profiler'],
     noarchive=False,
     optimize=0,
 )

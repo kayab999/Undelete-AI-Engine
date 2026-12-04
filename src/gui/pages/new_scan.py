@@ -18,7 +18,9 @@ class NewScanPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.image_path = ""
-        self.output_dir = os.path.join(os.getcwd(), "recovered_files")
+        self.output_dir = os.environ.get("UNDELETE_OUTPUT_DIR") or os.path.join(
+            os.path.expanduser("~"), "undeletion_output"
+        )
         
         self.layout = QVBoxLayout(self)
         self.layout.setContentsMargins(SP * 4, SP * 4, SP * 4, SP * 4)

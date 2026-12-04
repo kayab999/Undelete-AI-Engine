@@ -18,7 +18,18 @@ def _resolve_log_level(default: int = logging.INFO) -> int:
     return _LEVEL_MAP.get(raw, default)
 
 
-def setup_logger(name: str = "undelete_ai", log_level: int | None = None, log_dir: str = "logs") -> logging.Logger:
+def _default_log_dir() -> str:
+    """Packaged builds must not write into the AppImage or an arbitrary cwd."""
+    if getattr(sys, "frozen", False):
+        state = os.getenv("XDG_STATE_HOME", "").strip()
+        base = Path(state) if state else Path.home() / ".local" / "state"
+        return str(base / "undeletion-ai" / "logs")
+    return "logs"
+
+
+def setup_logger(
+    name: str = "undelete_ai", log_level: int | None = None, log_dir: str | None = None
+) -> logging.Logger:
     """
     Sets up a structured logger with both console and rotating file handlers.
     Log level can be set via LOG_LEVEL env var (DEBUG, INFO, WARNING, ERROR, CRITICAL).
@@ -31,7 +42,7 @@ def setup_logger(name: str = "undelete_ai", log_level: int | None = None, log_di
     level = log_level if log_level is not None else _resolve_log_level()
     logger.setLevel(level)
 
-    log_path = Path(log_dir)
+    log_path = Path(log_dir or _default_log_dir())
     log_path.mkdir(parents=True, exist_ok=True)
 
     log_file = log_path / f"{name}.log"
