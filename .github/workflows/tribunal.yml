@@ -57,8 +57,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.lock
           pip install -r requirements-dev.lock
-      - name: System library for python-magic
-        run: sudo apt-get update && sudo apt-get install -y libmagic1
+      - name: System libraries (python-magic + headless Qt)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmagic1 libegl1 libgl1 libxkbcommon-x11-0 \
+            libdbus-1-3 libfontconfig1 libxcb-cursor0
       - name: Run core tests
         run: python -m pytest tests/ --ignore=tests/destructive --tb=short -q
 
@@ -80,8 +83,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.lock
           pip install -r requirements-dev.lock
-      - name: System library for python-magic
-        run: sudo apt-get update && sudo apt-get install -y libmagic1
+      - name: System libraries (python-magic + headless Qt)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmagic1 libegl1 libgl1 libxkbcommon-x11-0 \
+            libdbus-1-3 libfontconfig1 libxcb-cursor0
       - name: Frame-Length IPC validation
         run: python -m pytest tests/test_sovereign_controls.py::TestFrameLengthIPC -v
       - name: Pydantic contracts validation
@@ -107,8 +113,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.lock
           pip install -r requirements-dev.lock
-      - name: System library for python-magic
-        run: sudo apt-get update && sudo apt-get install -y libmagic1
+      - name: System libraries (python-magic + headless Qt)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmagic1 libegl1 libgl1 libxkbcommon-x11-0 \
+            libdbus-1-3 libfontconfig1 libxcb-cursor0
       - name: Pipeline resilience tests
         run: python -m pytest tests/test_pipeline_resilience.py -v --tb=short
       - name: Destructive suite
@@ -132,8 +141,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.lock
           pip install -r requirements-dev.lock
-      - name: System library for python-magic
-        run: sudo apt-get update && sudo apt-get install -y libmagic1
+      - name: System libraries (python-magic + headless Qt)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmagic1 libegl1 libgl1 libxkbcommon-x11-0 \
+            libdbus-1-3 libfontconfig1 libxcb-cursor0
       - name: Whitelist security tests
         run: python -m pytest tests/test_error_handling.py -v -k "whitelist or path_traversal" --tb=short
       - name: Lock mechanism tests
@@ -195,12 +207,26 @@ jobs:
   ga-readiness:
     name: GA Readiness Ledger
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.lock
+            requirements-dev.lock
+      - name: Install locked dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock
+          pip install -r requirements-dev.lock
+      - name: System libraries (python-magic + headless Qt)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmagic1 libegl1 libgl1 libxkbcommon-x11-0 \
+            libdbus-1-3 libfontconfig1 libxcb-cursor0
       - name: Ledger invariants (summary)
         run: python scripts/audit_ga_readiness.py --summary
         env:
@@ -228,8 +254,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.lock
           pip install -r requirements-dev.lock
-      - name: System library for python-magic
-        run: sudo apt-get update && sudo apt-get install -y libmagic1
+      - name: System libraries (python-magic + headless Qt)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libmagic1 libegl1 libgl1 libxkbcommon-x11-0 \
+            libdbus-1-3 libfontconfig1 libxcb-cursor0
       - name: Verify release metadata, SBOM, lint, bandit, CLI, MCP
         run: python scripts/verify_release.py --skip-tests
         env:
