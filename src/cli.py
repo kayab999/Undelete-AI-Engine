@@ -411,26 +411,40 @@ def repair(
 
 
 @app.command()
-def mcp():
-    """🔌 Launch the FastMCP server for automation agents."""
+def mcp(
+    http: bool = typer.Option(
+        False,
+        "--http",
+        help="Serve streamable HTTP with Bearer auth instead of stdio (default: stdio)",
+    ),
+    host: Optional[str] = typer.Option(
+        None,
+        "--host",
+        help="HTTP bind host (default: UNDELETE_MCP_HOST or 127.0.0.1)",
+    ),
+    port: Optional[int] = typer.Option(
+        None,
+        "--port",
+        help="HTTP bind port (default: UNDELETE_MCP_PORT or 8000)",
+    ),
+):
+    """🔌 Launch the MCP server for automation agents (stdio by default)."""
     try:
-        from src.config import MCP_REQUIRE_TOKEN
-        from src.mcp_server import mcp as mcp_instance, _warn_if_mcp_soft_open
+        from src.mcp_server import run_server
 
-        _warn_if_mcp_soft_open()
-        token_set = bool(os.getenv("UNDELETE_MCP_TOKEN", "").strip())
-        if MCP_REQUIRE_TOKEN and not token_set:
-            console.print(
-                "[red]MCP refuse-to-start: token required but UNDELETE_MCP_TOKEN is unset.[/red]\n"
-                "Set UNDELETE_MCP_TOKEN, or for local dev only: UNDELETE_MCP_REQUIRE_TOKEN=0"
-            )
-            raise typer.Exit(1)
-        console.print("[dim]Initializing FastMCP server...[/dim]")
-        mcp_instance.run()
+        transport = "http" if http else "stdio"
+        if transport == "stdio":
+            console.print("[dim]Starting MCP over stdio (no network listener)...[/dim]")
+        else:
+            console.print(f"[dim]Starting MCP over HTTP on {host or '127.0.0.1'}...[/dim]")
+        run_server(transport, host=host, port=port)
     except typer.Exit:
         raise
+    except SystemExit as e:
+        console.print(f"[red]{e}[/red]")
+        raise typer.Exit(1)
     except Exception as e:
-        console.print(f"[red]Failed to start MCP server: {e}[/red]")
+        console.print(f"[red]Failed to start MCP server: {type(e).__name__}[/red]")
         raise typer.Exit(1)
 
 
