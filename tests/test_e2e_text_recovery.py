@@ -32,7 +32,8 @@ def test_txt_injection_recover_and_resurrect(e2e_env):
     with open(src, "w", encoding="utf-8") as f:
         f.write(ORIGINAL)
 
-    corruptor = DiskCorruptor(img_path, disk_size_mb=2)
+    # Deterministic noise: the recovery claim must not depend on a lucky RNG.
+    corruptor = DiskCorruptor(img_path, disk_size_mb=2, seed=42)
     corruptor.create_empty_disk(fill_byte=0x00)
     start_block = corruptor.inject_file(src, start_block=20)
     corruptor.wipe_header(start_block, bytes_to_wipe=8)
