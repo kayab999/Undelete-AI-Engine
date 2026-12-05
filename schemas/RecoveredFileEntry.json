@@ -23,6 +23,22 @@
     "path": {
       "title": "Path",
       "type": "string"
+    },
+    "source_blocks": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Physical block indices assembled into this candidate (forensic provenance).",
+      "title": "Source Blocks"
     }
   },
   "required": [
