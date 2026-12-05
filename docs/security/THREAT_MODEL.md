@@ -1,0 +1,148 @@
+# Threat Model — Undeletion
+
+**Status:** Draft v0.1 (plan task 0.8)  
+**Date:** 2026-12-05  
+**Scope:** Linux x86_64 desktop/CLI build, local-first operation, optional MCP server.  
+**Out of scope:** multi-tenant hosting, hostile local root, hardware side channels.
+
+This document exists because the security controls in the code were chosen before the
+threat boundaries were written down. It is the basis for prioritizing the remediation
+plan; every control below maps to a task ID from the audit workplan.
+
+---
+
+## 1. Assets
+
+| Asset | Why it matters |
+|---|---|
+| **Evidence integrity** | Recovered files and the reconstruction manifest must be traceable to the source image. |
+| **Host filesystem** | A parser bug or path-traversal bug must not read/write outside the selected scope. |
+| **Source image** | Must never be modified; all reads are read-only. |
+| **Recovered data (PII)** | Carved files can contain personal or sensitive data. |
+| **MCP token / credentials** | Must not leak into agent transcripts, logs, or tool output. |
+| **Model files** | Weights are optional stages; tampering changes decisions. |
+| **Build/release artifacts** | AppImage, SBOM, checksums and attestations must be verifiable. |
+| **Availability** | A crafted image must not exhaust host RAM/disk or wedge the UI. |
+
+## 2. Trust boundaries
+
+```
+┌────────────────┐     ┌──────────────────────────────┐     ┌─────────────────┐
+│ Hostile image  │────▶│ Parser workers (Pillow,      │────▶│ Reconstruction  │
+│ (untrusted)    │     │ libmagic, llama.cpp, IPC)    │     │ + triage        │
+└────────────────┘     └──────────────────────────────┘     └────────┬────────┘
+                                                                     │
+┌────────────────┐     ┌──────────────────────────────┐              │
+│ MCP agent      │────▶│ MCP transport + tools        │──────────────┤
+│ (semi-trusted) │     │ (stdio default; HTTP opt-in) │              │
+└────────────────┘     └──────────────────────────────┘              │
+                                                                     ▼
+┌────────────────┐     ┌──────────────────────────────┐     ┌─────────────────┐
+│ Local user     │────▶│ CLI / GUI                    │────▶│ Output + logs   │
+│ (trusted-ish)  │     │                              │     │ (PII)           │
+└────────────────┘     └──────────────────────────────┘     └─────────────────┘
+
+┌────────────────┐     ┌──────────────────────────────┐
+│ Supply chain   │────▶│ deps, Actions, build, release│
+│ (untrusted)    │     │                              │
+└────────────────┘     └──────────────────────────────┘
+```
+
+1. **Hostile image → engine.** The image is the primary adversary-controlled input.
+2. **MCP agent → engine.** The agent is not trusted with the host filesystem or token.
+3. **Local user → output/logs.** The user is trusted to run the tool, but outputs still
+   contain sensitive data and must not be exposed to other local users.
+4. **Supply chain → build/release.** Dependencies, CI actions and release assets can be
+   compromised or vulnerable.
+
+## 3. Adversaries
+
+| Adversary | Capability |
+|---|---|
+| Crafted disk image | Controls bytes parsed by Pillow/libmagic/validators; can attempt decompression bombs, malformed headers, huge dimensions. |
+| Compromised or curious agent | Can call MCP tools, pass arbitrary paths, read filenames/errors, attempt prompt injection through carved names. |
+| Other local user | Can read world-readable outputs/logs or shared `/tmp` directories. |
+| Supply-chain attacker | Can compromise a dependency, a GitHub Action, or a release artifact. |
+| Accidental operator | Can point output at the wrong directory, retain PII, or publish unsupported claims. |
+
+## 4. STRIDE by boundary
+
+### 4.1 Hostile image → engine
+
+| STRIDE | Threat | Current state | Control / task |
+|---|---|---|---|
+| Spoofing | Crafted header makes a fragment look like a valid file. | Validator gate + integrity score. | 2.3 property tests; 2.4 false-file rate. |
+| Tampering | Malformed container mutates parser state or output. | In-process workers, RLIMITs. | **1.7** worker isolation; 1.2 sandbox. |
+| Repudiation | No per-file hash ties output to input. | Missing. | **1.1** manifest v2. |
+| Information disclosure | Path traversal in carved filenames; logs leak paths. | Partial sanitisation; logs raw. | 1.1/1.8 sanitise + redact. |
+| Denial of service | ZIP/PNG bombs, huge dimensions, RAM exhaustion. | `MAX_IMAGE_PIXELS` not enforced globally; 2.3 GB spike observed. | **1.7** caps + isolation; early scale spike. |
+| Elevation of privilege | Parser memory-safety bug escapes worker. | No OS isolation. | **1.7** Landlock/seccomp/bwrap. |
+
+### 4.2 MCP agent → engine
+
+| STRIDE | Threat | Current state | Control / task |
+|---|---|---|---|
+| Spoofing | Stolen/replayed token. | Token is a tool parameter; global counter without lock. | **1.3** stdio default; HTTP Bearer + per-client lock. |
+| Tampering | Agent passes unexpected paths/args. | `validate_read_path` / `validate_output_path`. | 1.2 strict allowlist; 1.3 input schema. |
+| Repudiation | No audit trail of agent calls. | None. | 1.3 structured audit log. |
+| Information disclosure | `str(e)` includes allowed roots; filenames returned raw. | Confirmed. | **1.3** sanitised errors and names. |
+| Denial of service | Repeated scan calls; global cache. | `_MAX_CACHE_SIZE`, no TTL/lock. | 1.3 cache lock/TTL + rate limit. |
+| Elevation of privilege | Tool path reaches host files. | Read/write sandboxes. | 1.2/1.3. |
+
+### 4.3 Local user → output/logs
+
+| STRIDE | Threat | Current state | Control / task |
+|---|---|---|---|
+| Information disclosure | Other local users read recovered files or logs. | Output dirs/files inherit umask; logs in XDG dir. | **1.8** 0700/0600 + redaction. |
+| Tampering | Accidental overwrite of evidence. | Output lock + atomic writes for some artifacts. | 1.1 atomic manifest; 1.2 per-run dirs. |
+| Repudiation | No retention/deletion record. | None. | **1.8** retention policy + docs. |
+| Denial of service | Output fills disk. | `MIN_FREE_DISK_MB` and `MAX_RECOVERY_SIZE_MB`. | Keep; document. |
+
+### 4.4 Supply chain → build/release
+
+| STRIDE | Threat | Current state | Control / task |
+|---|---|---|---|
+| Spoofing | Typosquatted dependency. | Lockfile. | 0.1 Re-lock; hashes where feasible. |
+| Tampering | Compromised Action or artifact. | Actions pinned by tag, not SHA. | **1.4** SHA pins + cosign/SLSA. |
+| Repudiation | Unsigned tags/artifacts, no provenance. | No remote tags or releases; local tags unsigned. | **1.4** SSH-signed tags + cosign. |
+| Information disclosure | Build logs leak secrets. | Token injected at runtime. | 1.4 CI secret hygiene. |
+| Denial of service | Vulnerable dependency blocks release. | pip-audit weekly only. | **0.1** PR gate; Syft/Grype on images. |
+| Elevation of privilege | Build host compromise. | Single maintainer, no branch protection. | 1.4 + 2.6 + branch protection. |
+
+## 5. Current controls vs planned
+
+| Control | Today | Target |
+|---|---|---|
+| Read sandbox | `UNDELETE_IMAGE_ROOTS`; AppImage sets `$HOME`. | Explicit per-session allowlist; no implicit home. (0.5) |
+| Write sandbox | Whitelisted roots incl. any `/tmp` subpath. | Engine-owned 0700 run dirs; no arbitrary `/tmp`. (1.2) |
+| Worker isolation | RLIMITs only. | No network, syscall filtering, scratch-only writes. (1.7) |
+| Forensic manifest | Name/type/score/size. | Per-file SHA-256, config, model hashes, UTC, `--deterministic`. (1.1) |
+| MCP transport | HTTP + `auth_token` tool parameter. | stdio default; HTTP opt-in with Bearer. (1.3) |
+| MCP errors/names | `str(e)` + raw filenames. | Sanitised, length-capped, escaped. (1.3) |
+| Output/log permissions | umask-dependent. | 0700 dirs, 0600 files, redacted logs. (1.8) |
+| Dependency gate | Weekly pip-audit. | PR gate + image scanning. (0.1) |
+| Release integrity | Optional GPG for zip; no CI. | Signed tags + cosign/SLSA + checksums. (1.4) |
+
+## 6. Residual risks (accepted until closed)
+
+- No OS-level worker isolation (**1.7**).
+- No per-file hash or signed manifest (**1.1**).
+- MCP still exposes HTTP + token parameter until **1.3** lands.
+- `mcp`/`fastmcp` transitively require PyJWT/authlib/cryptography; stdio does not
+  remove them (see ADR-010).
+- No signed release or remote tag yet (**1.4**).
+- Output/log permissions are umask-dependent (**1.8**).
+
+## 7. Non-goals
+
+- Multi-tenant or internet-exposed MCP service.
+- Protection against a hostile local root or kernel compromise.
+- Hardware side-channel resistance.
+- ISO/IEC 27037 certification (mapping is a later task).
+
+## 8. Review and acceptance
+
+- Review after 0.8, before 1.1/1.2/1.3/1.7 implementation.
+- Re-review whenever a trust boundary or transport changes.
+- Acceptance: every threat above has an owner/task, a test or verification method,
+  and a residual-risk entry if not closed.

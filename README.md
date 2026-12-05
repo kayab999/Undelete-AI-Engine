@@ -1,12 +1,12 @@
 # Undeletion — Evidence-Guided Reconstruction Engine
 
-**Current candidate:** `v1.1.0-rc1` · prior GA `v1.0.0` `8919862` · see [release notes](docs/release/RELEASE_NOTES_v1.1.0-rc1.md) · [HANDOVER.md](HANDOVER.md)
+**Current candidate:** `v1.1.0-rc1` · prior GA `v1.0.0` `8919862` · **Maturity: lab-grade RC** — not enterprise- or forensic-audited. See [Status & claims](docs/STATUS.md) and the [Threat model](docs/security/THREAT_MODEL.md).
 
 Traditional **file carving** recovers what still has enough structure to be identified. When a file is fragmented, partially overwritten, or metadata-damaged, the usual result is a corrupt file—or no result.
 
-**Undeletion addresses that intermediate space.** It is not primarily a recovery tool or a repair tool. It is a **decision pipeline over fragmented evidence**: classify, reassemble, score, and optionally repair—with **explicit, auditable reasons** to reconstruct, fail, or stop. **Local-first.** No cloud required for the default path.
+**Undeletion addresses that intermediate space.** It is not primarily a recovery tool or a repair tool. It is a **decision pipeline over fragmented evidence**: classify, reassemble, score, and optionally repair—with **explicit, recorded reasons** to reconstruct, fail, or stop. **Local-first.** No cloud required for the default path.
 
-> When file carving reaches its limits, Undeletion continues with auditable reconstruction decisions.
+> When file carving reaches its limits, Undeletion continues with recorded reconstruction decisions.
 
 We do **not** position as “a better PhotoRec.” PhotoRec-class tools own locate-and-extract. Undeletion owns the **next stage**: governed reconstruction (and optional resurrection) with a trail. See [ADR-006](docs/ADR-006-product-positioning.md) and [When Carving Ends](docs/philosophy/WHEN_CARVING_ENDS.md).
 
@@ -78,6 +78,9 @@ python3 src/cli.py mcp
 | Document | Purpose |
 |----------|---------|
 | **[HANDOVER.md](HANDOVER.md)** | **Cold-start for any human/AI tool** — audit, git risk, bootstrap, filters |
+| **[Status & claims](docs/STATUS.md)** | What is verified, allowed claims, and claims blocked until a gate closes |
+| **[Threat model](docs/security/THREAT_MODEL.md)** | STRIDE across image, MCP, local-user, and supply-chain boundaries |
+| **[MCP transport ADR](docs/ADR-010-mcp-transport.md)** | stdio default, HTTP opt-in, token deprecation (proposed) |
 | **[v1.1.0-rc1 Release Notes](docs/release/RELEASE_NOTES_v1.1.0-rc1.md)** | What changed; **allowed / forbidden claims** |
 | [Deploy checklist](docs/release/DEPLOY_CHECKLIST.md) | Release MCP/GUI/sandbox gate |
 | [Known limitations](docs/release/KNOWN_LIMITATIONS.md) | Explicit product limits |
@@ -96,12 +99,16 @@ python3 src/cli.py mcp
 | [Architecture ADRs](docs/) | IPC, workers, contracts, security, resurrection |
 | [RC1 Checkpoint](CHECKPOINT_RC1.md) | Historical freeze / env table |
 
-## Security model (Enterprise RC)
+## Security model (RC hardening, in progress)
+
+> These are current controls, not an enterprise certification. Known gaps: no OS-level
+> worker isolation, no per-file hashes or signed manifest, and token-based stdio MCP.
+> See the [Threat model](docs/security/THREAT_MODEL.md) and [Status & claims](docs/STATUS.md).
 
 - **Write sandbox:** Output and checkpoints under safe roots (`validate_output_path`).
 - **Read sandbox:** Disk images under `UNDELETE_IMAGE_ROOTS`; sensitive paths blocked.
 - **IPC:** orjson + frame-length prefixing — no pickle.
-- **MCP:** `UNDELETE_MCP_TOKEN` + require-token under release (`UNDELETE_RELEASE=1`); bind localhost by default.
+- **MCP:** stdio by default (FastMCP); release builds currently still require `UNDELETE_MCP_TOKEN`. HTTP + Bearer and token-free stdio are specified in [ADR-010](docs/ADR-010-mcp-transport.md), not yet shipped.
 - **Integrity:** Scans fail loud (`ScanIncompleteError`) on worker death or lost batches.
 
 ## Models (optional stages)

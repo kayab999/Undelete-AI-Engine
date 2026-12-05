@@ -1,12 +1,16 @@
 # Undeletion — Project Handover Document
 
-**Date:** 2026-10-24  
-**Author context:** Post-GA hardening / RC preparation.  
+**Date:** 2026-12-05  
+**Author context:** Post-GA hardening / audit remediation.  
 **Purpose:** Enable any human or AI tool to resume work without prior chat context.  
-**Workspace:** `/home/carlos/undeletion`  
-**Branch:** `main` @ `8919862` (`v1.0.0`) plus uncommitted `v1.1.0-rc1` preparation  
-**Release status:** `v1.0.0` GA tag `8919862` is frozen; `v1.1.0-rc1` is being prepared and is **not yet committed, tagged, or GA-ready**.  
-**Authority for next work:** `docs/validation/GA_READINESS_AUDIT.md` + `reports/audits/ga_debt_ledger.toml`. Older RC audits are frozen-historical.
+**Workspace:** repository root (`git rev-parse --show-toplevel`)  
+**Branch:** `main` (see `git log -1` for the exact commit)  
+**Release status:** local `v1.0.0` tag (`8919862`) exists but is unsigned and was never pushed; `v1.1.0-rc1` is a candidate, **not tagged or released**. Remote has no tags and no GitHub releases.  
+**Maturity:** **lab-grade RC** — not enterprise-ready and not yet forensically auditable.  
+**Authority for next work:** [`docs/STATUS.md`](docs/STATUS.md) + [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md) + `reports/audits/ga_debt_ledger.toml`. Older RC audits are frozen-historical.
+
+> This document is hand-maintained and has lagged behind the tree before. When it
+> conflicts with `docs/STATUS.md` or CI, those win.
 
 ---
 
@@ -18,12 +22,13 @@
 | **Core invariant** | **Pipeline > Model** — classify → cluster → reassemble → triage → [explicit resurrect] |
 | **Product law** | Phase 1 never silently auto-repairs; Phase 2 Resurrect is explicit (`docs/ADR-005`) |
 | **vs PhotoRec** | Complementary next stage when carving ends — **not** a PhotoRec replacement war (`docs/ADR-006`) |
-| **Maturity** | `v1.0.0` GA at `8919862`; `v1.1.0-rc1` candidate; **217 tests** (213 core + 4 destructive); `ruff` clean, `bandit -ll` clean, `verify_release --skip-tests 18/18` |
+| **Maturity** | **Lab-grade RC.** 219 tests pass; `ruff` clean; `bandit -ll` clean; **pip-audit has open advisories (97 in 12 packages on 2026-12-05)**; mypy is not a gate; no OS-level worker isolation. |
 | **Version module** | `src/version.py` `1.1.0-rc1` |
-| **Git remote** | **none** (`git remote -v` empty) — tag/push operator-owned |
-| **Next ship** | **`v1.1.0-rc1`** — hardening candidate; G1–G8 probes green on the working tree, but clean-tree GA evidence is pending the release commit. |
+| **Git remote** | `origin` → `https://github.com/kayab999/Undelete-AI-Engine` (no remote tags/releases) |
+| **Next ship** | **Blocked** until M0–M2 gates in `docs/STATUS.md` close. Do not publish an “Enterprise RC” label. |
+| **Status authority** | [`docs/STATUS.md`](docs/STATUS.md) · [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md) · [`docs/ADR-010-mcp-transport.md`](docs/ADR-010-mcp-transport.md) |
 | **Single source of product truth** | [`docs/ADR-006-product-positioning.md`](docs/ADR-006-product-positioning.md) |
-| **Resume from** | `docs/validation/GA_READINESS_AUDIT.md` §10 and the ledger |
+| **Resume from** | [`docs/STATUS.md`](docs/STATUS.md) and `reports/audits/ga_debt_ledger.toml` |
 
 If you only open three files after this one:
 
@@ -47,23 +52,28 @@ Undeletion is a **decision pipeline over fragmented evidence**. Promise is proce
 
 ---
 
-## 2. Repository state (2026-10-24)
+## 2. Repository state (2026-12-05)
+
+> This table is a snapshot. The authoritative tip is `git log -1`; the authoritative
+> status page is [`docs/STATUS.md`](docs/STATUS.md).
 
 | Item | Reality |
 |------|---------|
-| **Tag `v1.0.0`** | `8919862` — GA tag (parent code commit `94d0aa6`) |
-| **main tip** | `8919862` plus uncommitted RC preparation |
-| **This branch** | `main` (working tree dirty during RC preparation) |
-| **Version** | `1.1.0-rc1` (`src/version.py`) |
-| **Tests** | **217 passed** (213 core + 4 destructive) · `pytest tests/ --ignore=tests/destructive -q` green |
-| **Quality** | `ruff check src/ tests/` clean · `bandit -c bandit.yaml -r src/ -ll` 0 medium+ · `verify_release --skip-tests` 18/18 |
-| **Remote** | none — `git push` requires operator to add origin |
-| **Models** | `models/best_classifier.pth` + `best_sequencer.pth` present; GGUF **not bundled** — set `UNDELETE_REPAIRER_PATH` or `UNDELETE_REPAIR_MODELS_DIR` or use `--rules-only` (never `/media/carlos/data1/models`) |
-| **Do not revert** | Do not `git reset --hard` to old RC trees. The current 217-test tree is authority. |
+| **Tag `v1.0.0`** | local annotated tag at `8919862` — **unsigned and never pushed** |
+| **Remote tags / releases** | **0 / 0** (`git ls-remote --tags origin`, `gh release list`) |
+| **main tip** | see `git log -1` (this table is a snapshot, not authority) |
+| **This branch** | `main` |
+| **Version** | `1.1.0-rc1` (`src/version.py`) — candidate, not tagged or released |
+| **Tests** | **219 passed** · `QT_QPA_PLATFORM=offscreen pytest tests/ -q` |
+| **Quality** | `ruff check src/ tests/` clean · `bandit -c bandit.yaml -r src/ -ll` 0 medium+ · **mypy not a gate (27–32 errors)** · **pip-audit open advisories** |
+| **Remote** | `origin` → `https://github.com/kayab999/Undelete-AI-Engine` |
+| **Models** | `models/best_classifier.pth` + `best_sequencer.pth` present; GGUF **not bundled** — set `UNDELETE_REPAIRER_PATH` or `UNDELETE_REPAIR_MODELS_DIR` or use `--rules-only` |
+| **Maturity** | **lab-grade RC** — not enterprise-ready, not forensically auditable |
+| **Do not revert** | Do not `git reset --hard` to old RC trees. The current 219-test tree is authority. |
 
-**Modified tracked (high signal since v1.0.0):** checkpoint/scan services, pipeline IPC, MCP auth/cache ownership, GUI results/output preflight, release/SBOM/audit scripts, CI workflows, and architecture-hygiene tests.
-
-**Untracked that ARE product (must not lose):** new hardening tests (`tests/test_scan_checkpoint_hardening.py`, `tests/test_mcp_hardening.py`, `tests/test_ga_audit_scope.py`) and release/CI files.
+**Current work:** audit remediation. Start from
+[`docs/STATUS.md`](docs/STATUS.md), [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md),
+and [`docs/ADR-010-mcp-transport.md`](docs/ADR-010-mcp-transport.md).
 
 ### Resume from freeze
 
@@ -72,7 +82,7 @@ git checkout main
 source .venv/bin/activate
 export PYTHONPATH=$(pwd) QT_QPA_PLATFORM=offscreen
 ls models/best_classifier.pth models/best_sequencer.pth
-pytest tests/ -q  # expect 217 passed (213 core + 4 destructive)
+pytest tests/ -q  # expect 219 passed (215 core + 4 destructive)
 ```
 
 ---
@@ -80,7 +90,7 @@ pytest tests/ -q  # expect 217 passed (213 core + 4 destructive)
 ## 3. Environment bootstrap (any machine)
 
 ```bash
-cd /home/carlos/undeletion
+cd "$(git rev-parse --show-toplevel)"
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.lock
@@ -158,8 +168,8 @@ Output buckets: `healthy/` · `corrupted/` · `unrecoverable/` · `resurrected/`
 ```bash
 export PYTHONPATH=$(pwd) QT_QPA_PLATFORM=offscreen
 source .venv/bin/activate
-pytest tests/ -q                              # 217
-pytest tests/ --ignore=tests/destructive -q   # 213
+pytest tests/ -q                              # 219
+pytest tests/ --ignore=tests/destructive -q   # 215
 pytest tests/destructive -q                   # 4
 pytest tests/test_e2e_text_recovery.py -q
 pytest tests/test_benchmark_protocol.py -q
@@ -168,7 +178,7 @@ python3 scripts/export_schemas.py --verify
 
 CI `.github/workflows/tribunal.yml` — ruff, core pytest, destructive, security, schema verify.
 
-**Last verified (2026-10-24 working tree):** 217 passed · ruff clean · bandit 0 medium+ · verify_release --skip-tests 18/18.
+**Last verified (2026-12-05 working tree):** 219 passed · ruff clean · bandit 0 medium+ · pip-audit **not clean** (97 advisories in 12 packages).
 
 ---
 
@@ -241,8 +251,8 @@ Accept iff improves: evidence quality at stage, explicitness of decision (incl. 
 ## 13. Prompt for next AI assistant
 
 ```
-You are continuing work on Undeletion at /home/carlos/undeletion.
-Read reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md, docs/ADR-006, docs/philosophy/WHAT_UNDELETION_IS_NOT.md, docs/ADR-005 before coding.
+You are continuing work on Undeletion at the repository root.
+Read docs/STATUS.md, docs/security/THREAT_MODEL.md, docs/ADR-006, docs/philosophy/WHAT_UNDELETION_IS_NOT.md, docs/ADR-005 before coding.
 Hard rules: Pipeline>Model; Phase1 never silently repairs; not PhotoRec replacement; no superiority claims; do not reopen closed P0s; no RecoverySession/shm IPC/new deps unless phase says; orjson+Pydantic no pickle; sandboxes; minimal diff; NEEDS_APPROVAL for new packages.
 Bootstrap: source .venv/bin/activate && export PYTHONPATH=$(pwd) && export QT_QPA_PLATFORM=offscreen
 Verify: ruff check src/ tests/; bandit -c bandit.yaml -r src/ -ll; pytest tests/ -q
@@ -254,8 +264,12 @@ Verify: ruff check src/ tests/; bandit -c bandit.yaml -r src/ -ll; pytest tests/
 
 | Doc | Use |
 |-----|-----|
-| **HANDOVER.md** (this) | Cold start (now points to RC3 audit for bugs) |
-| `docs/validation/GA_READINESS_AUDIT.md` | **Current release gate authority** |
+| **HANDOVER.md** (this) | Cold start |
+| `docs/STATUS.md` | **Current status and allowed/blocked claims** |
+| `docs/security/THREAT_MODEL.md` | STRIDE across image, MCP, local-user, supply chain |
+| `docs/ADR-010-mcp-transport.md` | stdio default / HTTP opt-in decision |
+| `reports/audits/ga_debt_ledger.toml` | Debt ledger (source of truth for open gates) |
+| `docs/validation/GA_READINESS_AUDIT.md` | Historical release audit (frozen) |
 | `reports/audits/RC3_AUDIT_AND_OPENCODE_HANDOVER.md` | Frozen-historical RC3 audit |
 | `README.md` | Public narrative |
 | `ROADMAP.md` | Long-term roadmap (ticks updated) |
@@ -264,4 +278,4 @@ Verify: ruff check src/ tests/; bandit -c bandit.yaml -r src/ -ll; pytest tests/
 
 ---
 
-*Handover refreshed 2026-10-24 from `main` at `8919862` plus `v1.1.0-rc1` preparation. GA gate authority is `docs/validation/GA_READINESS_AUDIT.md`.*
+*Handover refreshed 2026-12-05. Status authority is [`docs/STATUS.md`](docs/STATUS.md); verify the tip with `git log -1`.*
