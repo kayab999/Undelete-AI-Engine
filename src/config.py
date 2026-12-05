@@ -29,7 +29,7 @@ REPAIRER_FALLBACK_PATH = Path(
 # Hardware / Performance
 CHUNK_SIZE = int(os.getenv("UNDELETE_CHUNK_SIZE", 1024))
 BATCH_SIZE = int(os.getenv("UNDELETE_BATCH_SIZE", 128))
-NUM_WORKERS = int(os.getenv("UNDELETE_NUM_WORKERS", max(1, os.cpu_count() - 1)))
+NUM_WORKERS = int(os.getenv("UNDELETE_NUM_WORKERS", max(1, (os.cpu_count() or 2) - 1)))
 
 
 def gpu_enabled() -> bool:
