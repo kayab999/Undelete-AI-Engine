@@ -13,8 +13,8 @@ it is updated manually; after that, CI generates the “Verified facts” block.
 
 | Check | Result | Command / source |
 |---|---|---|
-| Test suite | **233 passed** | `QT_QPA_PLATFORM=offscreen pytest tests/ -q` |
-| `def test_` functions | 222 (44 class methods; 233 collected) | `pytest --collect-only -q` |
+| Test suite | **249 passed** | `QT_QPA_PLATFORM=offscreen pytest tests/ -q` |
+| `def test_` functions | 238 (45 class methods; 249 collected) | `pytest --collect-only -q` |
 | Ruff | clean with the current narrow rule set (`F,E4,E7,E9`) | `ruff check src/ tests/` |
 | Bandit | 0 medium/high; 23 low | `bandit -c bandit.yaml -r src/ -ll` |
 | Layer probe | clean | `python3 scripts/check_layering.py` |
@@ -27,7 +27,7 @@ it is updated manually; after that, CI generates the “Verified facts” block.
 | GitHub releases | **0** | `gh release list` |
 | AppImage | build script + AppDir recipe exist; **not built in CI, not released** | `packaging/build_appimage.sh` |
 | MCP default | **stdio**, no token or port; HTTP is opt-in with Bearer auth; `auth_token` is deprecated and ignored | `src/mcp_server.py::run_server`; `tests/test_mcp_transport.py` |
-| Worker isolation | RLIMITs only; no network/syscall/filesystem isolation | `src/utils/pipeline.py` |
+| Worker isolation | RLIMITs (AS/CPU/CORE/NOFILE/NPROC) + image/ZIP decompression caps; no network/syscall/filesystem isolation | `src/utils/pipeline.py`, `src/utils/validators.py`, `tests/test_resource_caps.py` |
 | Forensic manifest | no per-file SHA-256, no config/model snapshot, no UTC, not signed | `src/utils/reporter.py` |
 
 ## Allowed claims today
@@ -36,7 +36,7 @@ it is updated manually; after that, CI generates the “Verified facts” block.
   triage → optional repair.”
 - “Local-first by default; no cloud or network required for the default path.”
 - “Rules-only resurrection works airgapped.”
-- “233 tests pass on the current commit.”
+- “249 tests pass on the current commit.”
 - “Models are optional stages; heuristics-only degraded mode exists.”
 - “MCP runs over stdio with no token by default; HTTP is opt-in with Bearer auth.”
 - “Not a PhotoRec replacement; it is the next stage after carving.”

@@ -75,10 +75,10 @@ plan; every control below maps to a task ID from the audit workplan.
 | STRIDE | Threat | Current state | Control / task |
 |---|---|---|---|
 | Spoofing | Crafted header makes a fragment look like a valid file. | Validator gate + integrity score. | 2.3 property tests; 2.4 false-file rate. |
-| Tampering | Malformed container mutates parser state or output. | In-process workers, RLIMITs. | **1.7** worker isolation; 1.2 sandbox. |
+| Tampering | Malformed container mutates parser state or output. | In-process workers; RLIMITs (AS/CPU/CORE/NOFILE/NPROC); image/ZIP caps. | **1.7** `bwrap` isolation; 1.2 sandbox. |
 | Repudiation | No per-file hash ties output to input. | Missing. | **1.1** manifest v2. |
 | Information disclosure | Path traversal in carved filenames; logs leak paths. | Partial sanitisation; logs raw. | 1.1/1.8 sanitise + redact. |
-| Denial of service | ZIP/PNG bombs, huge dimensions, RAM exhaustion. | `MAX_IMAGE_PIXELS` not enforced globally; 2.3 GB spike observed. | **1.7** caps + isolation; early scale spike. |
+| Denial of service | ZIP/PNG bombs, huge dimensions, RAM exhaustion. | Image pixel cap enforced before decode; ZIP declared-size/ratio/entry caps; worker RLIMITs. No OS isolation yet. | **1.7 partial** (caps done, `bwrap` pending); early scale spike. |
 | Elevation of privilege | Parser memory-safety bug escapes worker. | No OS isolation. | **1.7** Landlock/seccomp/bwrap. |
 
 ### 4.2 MCP agent → engine
@@ -118,7 +118,7 @@ plan; every control below maps to a task ID from the audit workplan.
 |---|---|---|
 | Read sandbox | `UNDELETE_IMAGE_ROOTS`; AppImage sets `$HOME`. | Explicit per-session allowlist; no implicit home. (0.5) |
 | Write sandbox | Whitelisted roots incl. any `/tmp` subpath. | Engine-owned 0700 run dirs; no arbitrary `/tmp`. (1.2) |
-| Worker isolation | RLIMITs only. | No network, syscall filtering, scratch-only writes. (1.7) |
+| Worker isolation | RLIMITs + image/ZIP decompression caps. | No network, syscall filtering, scratch-only writes. (1.7 `bwrap`) |
 | Forensic manifest | Name/type/score/size. | Per-file SHA-256, config, model hashes, UTC, `--deterministic`. (1.1) |
 | MCP transport | **Done:** stdio default; HTTP opt-in with Bearer; `auth_token` deprecated. | Remove `auth_token` in v1.2. |
 | MCP errors/names | **Done:** path-free errors; filenames length-capped and escaped. | — |
@@ -128,7 +128,8 @@ plan; every control below maps to a task ID from the audit workplan.
 
 ## 6. Residual risks (accepted until closed)
 
-- No OS-level worker isolation (**1.7**).
+- No OS-level worker isolation yet (**1.7**); decompression and RLIMIT caps are in
+  place, but a parser bug still shares the host network and filesystem.
 - No per-file hash or signed manifest (**1.1**).
 - The deprecated `auth_token` tool argument remains until v1.2; it is ignored.
 - `mcp`/`fastmcp` transitively require PyJWT/authlib/cryptography; stdio does not

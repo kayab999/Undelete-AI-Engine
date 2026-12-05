@@ -49,10 +49,21 @@ Checkpoint files must have parent directories within this sandbox (`validate_che
 Configurable via environment:
 - `UNDELETE_WORKER_MEM_LIMIT_MB` (default: 8192)
 - `UNDELETE_WORKER_CPU_SEC` (default: 1800)
+- `UNDELETE_WORKER_NOFILE` (default: 256)
+- `UNDELETE_WORKER_NPROC` (default: 4096)
+- `RLIMIT_CORE` is fixed at 0.
+
+Image and archive validators add decompression caps:
+- `UNDELETE_MAX_IMAGE_PIXELS` (default: 64000000)
+- `UNDELETE_MAX_ZIP_UNCOMPRESSED_MB` (default: 4096)
+- `UNDELETE_MAX_ZIP_RATIO` (default: 200)
+- `UNDELETE_MAX_ZIP_ENTRIES` (default: 100000)
+- `UNDELETE_MAGIC_PROBE_BYTES` (default: 1048576)
 
 ### 6. MCP Authentication
 
-When `UNDELETE_MCP_TOKEN` is set, all MCP tools require matching `auth_token`. Default bind: `127.0.0.1` (`UNDELETE_MCP_HOST`).
+Superseded by [ADR-010](ADR-010-mcp-transport.md): stdio is the default with no token;
+HTTP is opt-in and requires `Authorization: Bearer` backed by `UNDELETE_MCP_TOKEN`.
 
 ### 7. Forensic Integrity
 

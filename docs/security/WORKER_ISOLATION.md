@@ -1,7 +1,8 @@
 # Worker isolation — design reference (plan task 1.7)
 
-**Status:** Design only, not implemented  
-**Date:** 2026-12-05  
+**Status:** Caps implemented; `bwrap` isolation design only
+
+**Date:** 2026-12-05
 **Related:** [`THREAT_MODEL.md`](THREAT_MODEL.md), `src/utils/pipeline.py`,
 `src/utils/validators.py`, `packaging/`
 
@@ -87,40 +88,50 @@ That is a later refinement, not the first release gate.
 
 ## 4. Decompression and resource caps (independent of A)
 
-These land first because they are small and reduce the blast radius even without
-namespaces:
+These landed first because they are small and reduce the blast radius even without
+namespaces. **All rows below are implemented** (2026-12-05), tested in
+`tests/test_resource_caps.py`:
 
 | Surface | Control |
 |---|---|
-| Pillow | Set `Image.MAX_IMAGE_PIXELS` (for example 64M, env-configurable) and treat `DecompressionBombError` as a validation failure, not a warning. |
-| ZIP/DOCX | Before `ZipFile.testzip()`, sum `info.file_size` and reject if it exceeds `UNDELETE_MAX_ZIP_UNCOMPRESSED_MB` or the ratio exceeds `UNDELETE_MAX_ZIP_RATIO`. Reject encrypted entries. |
-| Worker process | `RLIMIT_NOFILE`, `RLIMIT_NPROC`, `RLIMIT_CORE=0` in addition to `RLIMIT_AS`/`RLIMIT_CPU`. |
-| IPC | Keep the frame-length cap; add a maximum decoded frame size test. |
-| libmagic | Bound the input buffer passed to `python-magic`. |
+| Pillow | `Image.MAX_IMAGE_PIXELS` is set from `UNDELETE_MAX_IMAGE_PIXELS` (default 64M). Dimensions are checked from the header before decode; `DecompressionBombError` and over-limit sizes are validation failures (score 0.0). |
+| ZIP/DOCX | Before extraction, `_zip_within_limits()` sums `info.file_size` and rejects above `UNDELETE_MAX_ZIP_UNCOMPRESSED_MB` (default 4096), above `UNDELETE_MAX_ZIP_RATIO` (default 200), above `UNDELETE_MAX_ZIP_ENTRIES`, or with encrypted entries. `_zip_entries_within_limits()` then reads entries in 1 MiB chunks with the same byte cap, so a lying header cannot expand past it. |
+| Worker process | `RLIMIT_CORE=0`, `RLIMIT_NOFILE` (`UNDELETE_WORKER_NOFILE`, default 256), `RLIMIT_NPROC` (`UNDELETE_WORKER_NPROC`, default 4096) in addition to `RLIMIT_AS`/`RLIMIT_CPU`. Soft and hard limits are both set; failures are logged, not fatal. |
+| IPC | Frame-length cap kept; a boundary test asserts exactly `max_size` is accepted and one byte more is rejected. |
+| libmagic | `UNDELETE_MAGIC_PROBE_BYTES` (default 1 MiB) bounds the buffer passed to `python-magic`. |
 
 ## 5. Acceptance tests
 
-Create `tests/test_worker_isolation.py`:
+Caps (implemented in `tests/test_resource_caps.py`):
 
-1. If `bwrap` is available, launch a child through the builder and assert it cannot
+1. A PNG with absurd dimensions is rejected without decoding pixels.
+2. The image pixel cap is configurable and a normal PNG still scores.
+3. ZIP declared-size, ratio, entry-count, and encrypted-entry bombs are rejected
+   before extraction, and a lying header is stopped by the actual-read cap; a
+   normal ZIP and DOCX still validate.
+4. libmagic receives at most the configured probe size.
+5. Worker RLIMITs are applied as soft+hard values, clamped to the host hard limit,
+   and a refused limit is logged without aborting.
+6. IPC accepts exactly `max_size` and rejects one byte more.
+
+Isolation (pending, to be added in `tests/test_worker_isolation.py`):
+
+7. If `bwrap` is available, launch a child through the builder and assert it cannot
    connect to `1.1.1.1:80`.
-2. The same child cannot create a file outside the declared output directory.
-3. A symlink inside the output that points outside is not followed for writes.
-4. A ZIP with a 10 GB declared uncompressed size is rejected before extraction.
-5. A PNG with absurd dimensions raises a validation failure without allocating the
-   decoded buffer.
-6. `UNDELETE_RELEASE=1` with `bwrap` absent exits non-zero.
-7. `UNDELETE_API_BOOST=0` produces `--unshare-net`; `=1` requires the explicit network
-   override.
-8. Existing pipeline tests (arena reset, heartbeat, `ScanIncompleteError`) still pass
-   under the sandbox.
+8. The same child cannot create a file outside the declared output directory.
+9. A symlink inside the output that points outside is not followed for writes.
+10. `UNDELETE_RELEASE=1` with `bwrap` absent exits non-zero.
+11. `UNDELETE_API_BOOST=0` produces `--unshare-net`; `=1` requires the explicit
+    network override.
+12. Existing pipeline tests (arena reset, heartbeat, `ScanIncompleteError`) still pass
+    under the sandbox.
 
 Tests that need `bwrap` are skipped with a clear reason when it is unavailable; the
 fail-closed release test runs everywhere.
 
 ## 6. Rollout order
 
-1. Caps: Pillow, ZIP, RLIMITs, tests.
+1. **Done:** caps: Pillow, ZIP, RLIMITs, libmagic, IPC boundary test.
 2. Launcher + `sandbox` command + unit tests for argv construction.
 3. Integration tests on Linux with `bwrap`; document distro bind requirements.
 4. Wire `UNDELETE_SANDBOX` into the CLI and AppImage launcher.

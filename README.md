@@ -84,7 +84,7 @@ python3 src/cli.py mcp --http --host 127.0.0.1 --port 8000
 | **[HANDOVER.md](HANDOVER.md)** | **Cold-start for any human/AI tool** — audit, git risk, bootstrap, filters |
 | **[Status & claims](docs/STATUS.md)** | What is verified, allowed claims, and claims blocked until a gate closes |
 | **[Threat model](docs/security/THREAT_MODEL.md)** | STRIDE across image, MCP, local-user, and supply-chain boundaries |
-| **[Worker isolation design](docs/security/WORKER_ISOLATION.md)** | `bwrap` sandbox and decompression caps (task 1.7, not yet implemented) |
+| **[Worker isolation design](docs/security/WORKER_ISOLATION.md)** | Decompression/RLIMIT caps implemented; `bwrap` sandbox pending (task 1.7) |
 | **[MCP transport ADR](docs/ADR-010-mcp-transport.md)** | stdio default, HTTP opt-in with Bearer auth |
 | **[v1.1.0-rc1 Release Notes](docs/release/RELEASE_NOTES_v1.1.0-rc1.md)** | What changed; **allowed / forbidden claims** |
 | [Deploy checklist](docs/release/DEPLOY_CHECKLIST.md) | Release MCP/GUI/sandbox gate |

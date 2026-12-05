@@ -22,7 +22,7 @@
 | **Core invariant** | **Pipeline > Model** — classify → cluster → reassemble → triage → [explicit resurrect] |
 | **Product law** | Phase 1 never silently auto-repairs; Phase 2 Resurrect is explicit (`docs/ADR-005`) |
 | **vs PhotoRec** | Complementary next stage when carving ends — **not** a PhotoRec replacement war (`docs/ADR-006`) |
-| **Maturity** | **Lab-grade RC.** 233 tests pass; `ruff` clean; `bandit -ll` clean; **pip-audit has open advisories (97 in 12 packages on 2026-12-05)**; mypy is not a gate; no OS-level worker isolation. |
+| **Maturity** | **Lab-grade RC.** 249 tests pass; `ruff` clean; `bandit -ll` clean; **pip-audit has open advisories (97 in 12 packages on 2026-12-05)**; mypy is not a gate; no OS-level worker isolation. |
 | **Version module** | `src/version.py` `1.1.0-rc1` |
 | **Git remote** | `origin` → `https://github.com/kayab999/Undelete-AI-Engine` (no remote tags/releases) |
 | **Next ship** | **Blocked** until M0–M2 gates in `docs/STATUS.md` close. Do not publish an “Enterprise RC” label. |
@@ -64,12 +64,12 @@ Undeletion is a **decision pipeline over fragmented evidence**. Promise is proce
 | **main tip** | see `git log -1` (this table is a snapshot, not authority) |
 | **This branch** | `main` |
 | **Version** | `1.1.0-rc1` (`src/version.py`) — candidate, not tagged or released |
-| **Tests** | **233 passed** · `QT_QPA_PLATFORM=offscreen pytest tests/ -q` |
+| **Tests** | **249 passed** · `QT_QPA_PLATFORM=offscreen pytest tests/ -q` |
 | **Quality** | `ruff check src/ tests/` clean · `bandit -c bandit.yaml -r src/ -ll` 0 medium+ · **mypy not a gate (27–32 errors)** · **pip-audit open advisories** |
 | **Remote** | `origin` → `https://github.com/kayab999/Undelete-AI-Engine` |
 | **Models** | `models/best_classifier.pth` + `best_sequencer.pth` present; GGUF **not bundled** — set `UNDELETE_REPAIRER_PATH` or `UNDELETE_REPAIR_MODELS_DIR` or use `--rules-only` |
 | **Maturity** | **lab-grade RC** — not enterprise-ready, not forensically auditable |
-| **Do not revert** | Do not `git reset --hard` to old RC trees. The current 233-test tree is authority. |
+| **Do not revert** | Do not `git reset --hard` to old RC trees. The current 249-test tree is authority. |
 
 **Current work:** audit remediation. Start from
 [`docs/STATUS.md`](docs/STATUS.md), [`docs/security/THREAT_MODEL.md`](docs/security/THREAT_MODEL.md),
@@ -82,7 +82,7 @@ git checkout main
 source .venv/bin/activate
 export PYTHONPATH=$(pwd) QT_QPA_PLATFORM=offscreen
 ls models/best_classifier.pth models/best_sequencer.pth
-pytest tests/ -q  # expect 233 passed (229 core + 4 destructive)
+pytest tests/ -q  # expect 249 passed (245 core + 4 destructive)
 ```
 
 ---
@@ -168,8 +168,8 @@ Output buckets: `healthy/` · `corrupted/` · `unrecoverable/` · `resurrected/`
 ```bash
 export PYTHONPATH=$(pwd) QT_QPA_PLATFORM=offscreen
 source .venv/bin/activate
-pytest tests/ -q                              # 233
-pytest tests/ --ignore=tests/destructive -q   # 229
+pytest tests/ -q                              # 249
+pytest tests/ --ignore=tests/destructive -q   # 245
 pytest tests/destructive -q                   # 4
 pytest tests/test_e2e_text_recovery.py -q
 pytest tests/test_benchmark_protocol.py -q
@@ -178,7 +178,7 @@ python3 scripts/export_schemas.py --verify
 
 CI `.github/workflows/tribunal.yml` — ruff, core pytest, destructive, security, schema verify.
 
-**Last verified (2026-12-05 working tree):** 233 passed · ruff clean · bandit 0 medium+ · pip-audit **not clean** (97 advisories in 12 packages).
+**Last verified (2026-12-05 working tree):** 249 passed · ruff clean · bandit 0 medium+ · pip-audit **not clean** (97 advisories in 12 packages).
 
 ---
 
