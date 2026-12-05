@@ -5,6 +5,9 @@
 **Scope:** Linux x86_64 desktop/CLI build, local-first operation, optional MCP server.  
 **Out of scope:** multi-tenant hosting, hostile local root, hardware side channels.
 
+**Related design:** [`WORKER_ISOLATION.md`](WORKER_ISOLATION.md) — option A (`bwrap`
+around the engine) and the decompression/resource caps for task 1.7.
+
 This document exists because the security controls in the code were chosen before the
 threat boundaries were written down. It is the basis for prioritizing the remediation
 plan; every control below maps to a task ID from the audit workplan.
@@ -82,11 +85,11 @@ plan; every control below maps to a task ID from the audit workplan.
 
 | STRIDE | Threat | Current state | Control / task |
 |---|---|---|---|
-| Spoofing | Stolen/replayed token. | Token is a tool parameter; global counter without lock. | **1.3** stdio default; HTTP Bearer + per-client lock. |
-| Tampering | Agent passes unexpected paths/args. | `validate_read_path` / `validate_output_path`. | 1.2 strict allowlist; 1.3 input schema. |
-| Repudiation | No audit trail of agent calls. | None. | 1.3 structured audit log. |
-| Information disclosure | `str(e)` includes allowed roots; filenames returned raw. | Confirmed. | **1.3** sanitised errors and names. |
-| Denial of service | Repeated scan calls; global cache. | `_MAX_CACHE_SIZE`, no TTL/lock. | 1.3 cache lock/TTL + rate limit. |
+| Spoofing | Stolen/replayed token. | HTTP Bearer, constant-time compare, per-client 429 window. stdio has no token. | **1.3 done** (`BearerAuthMiddleware`). |
+| Tampering | Agent passes unexpected paths/args. | `validate_read_path` / `validate_output_path`; MCP input schema. | 1.2 strict allowlist. |
+| Repudiation | No audit trail of agent calls. | Only local logs; not a structured MCP audit trail. | 1.3 follow-up. |
+| Information disclosure | `str(e)` includes allowed roots; filenames returned raw. | Path-free `_safe_error`; filenames control-escaped and capped. | **1.3 done.** |
+| Denial of service | Repeated scan calls; global cache. | Cache lock + TTL; HTTP auth rate limit. | **1.3 done** for MCP; 1.7 for parser DoS. |
 | Elevation of privilege | Tool path reaches host files. | Read/write sandboxes. | 1.2/1.3. |
 
 ### 4.3 Local user → output/logs
@@ -117,8 +120,8 @@ plan; every control below maps to a task ID from the audit workplan.
 | Write sandbox | Whitelisted roots incl. any `/tmp` subpath. | Engine-owned 0700 run dirs; no arbitrary `/tmp`. (1.2) |
 | Worker isolation | RLIMITs only. | No network, syscall filtering, scratch-only writes. (1.7) |
 | Forensic manifest | Name/type/score/size. | Per-file SHA-256, config, model hashes, UTC, `--deterministic`. (1.1) |
-| MCP transport | HTTP + `auth_token` tool parameter. | stdio default; HTTP opt-in with Bearer. (1.3) |
-| MCP errors/names | `str(e)` + raw filenames. | Sanitised, length-capped, escaped. (1.3) |
+| MCP transport | **Done:** stdio default; HTTP opt-in with Bearer; `auth_token` deprecated. | Remove `auth_token` in v1.2. |
+| MCP errors/names | **Done:** path-free errors; filenames length-capped and escaped. | — |
 | Output/log permissions | umask-dependent. | 0700 dirs, 0600 files, redacted logs. (1.8) |
 | Dependency gate | Weekly pip-audit. | PR gate + image scanning. (0.1) |
 | Release integrity | Optional GPG for zip; no CI. | Signed tags + cosign/SLSA + checksums. (1.4) |
@@ -127,7 +130,7 @@ plan; every control below maps to a task ID from the audit workplan.
 
 - No OS-level worker isolation (**1.7**).
 - No per-file hash or signed manifest (**1.1**).
-- MCP still exposes HTTP + token parameter until **1.3** lands.
+- The deprecated `auth_token` tool argument remains until v1.2; it is ignored.
 - `mcp`/`fastmcp` transitively require PyJWT/authlib/cryptography; stdio does not
   remove them (see ADR-010).
 - No signed release or remote tag yet (**1.4**).
@@ -142,7 +145,7 @@ plan; every control below maps to a task ID from the audit workplan.
 
 ## 8. Review and acceptance
 
-- Review after 0.8, before 1.1/1.2/1.3/1.7 implementation.
+- Review after 0.8 and after 1.3; re-review before 1.1/1.2/1.7 implementation.
 - Re-review whenever a trust boundary or transport changes.
 - Acceptance: every threat above has an owner/task, a test or verification method,
   and a residual-risk entry if not closed.

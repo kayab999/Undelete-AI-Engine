@@ -93,9 +93,14 @@ Scratch cleanup only touches `output/.scratch` and `output/.tmp` — never `heal
 
 ### MCP (agents)
 
-- Dev: soft-open only if token unset **and** not release/frozen.
-- Release / `UNDELETE_RELEASE=1` / PyInstaller: **token required** (`UNDELETE_MCP_TOKEN`).
-- Local override: `UNDELETE_MCP_REQUIRE_TOKEN=0` (dev only).
+- **Default: stdio.** `undeletion-ai mcp` speaks over stdin/stdout, opens no port and
+  requires no token.
+- **HTTP is opt-in.** `undeletion-ai mcp --http` requires `UNDELETE_MCP_TOKEN` and
+  `Authorization: Bearer <token>` on every request. Release builds refuse a
+  non-loopback bind.
+- `auth_token` as a tool argument is deprecated for one release: it is ignored and
+  logs a warning. Use the HTTP header instead.
+- `UNDELETE_MCP_REQUIRE_TOKEN` now only affects the legacy helper; stdio ignores it.
 
 ## Troubleshooting
 

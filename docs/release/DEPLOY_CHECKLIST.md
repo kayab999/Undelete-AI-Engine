@@ -18,19 +18,20 @@ Use this before any **non-dev** deployment. Dev machines may leave MCP soft-open
 
 ---
 
-## 1. Security env (required for release / packaged / MCP public surface)
+## 1. Security env (release / packaged / MCP HTTP)
 
 | Variable | Required value | Why |
 | --- | --- | --- |
-| `UNDELETE_RELEASE` | `1` | Forces MCP fail-closed if token require unset |
-| `UNDELETE_MCP_REQUIRE_TOKEN` | `1` | Explicit require (redundant with release but clear) |
-| `UNDELETE_MCP_TOKEN` | strong secret | Tool auth; refuse when mismatch/unset under require |
-| `UNDELETE_MCP_HOST` | `127.0.0.1` (default) | Localhost bind; do not expose `0.0.0.0` without auth + network policy |
+| `UNDELETE_RELEASE` | `1` | Release mode; HTTP MCP refuses a non-loopback bind |
+| `UNDELETE_MCP_TOKEN` | strong secret | HTTP Bearer token; required only when `--http` is used |
+| `UNDELETE_MCP_HOST` | `127.0.0.1` (default) | HTTP bind host; do not expose `0.0.0.0` |
 | `UNDELETE_MCP_PORT` | `8000` (default) | Document if changed |
+
+`UNDELETE_MCP_REQUIRE_TOKEN` is legacy: stdio is unauthenticated by design and HTTP
+always requires the token.
 
 ```bash
 export UNDELETE_RELEASE=1
-export UNDELETE_MCP_REQUIRE_TOKEN=1
 export UNDELETE_MCP_TOKEN="$(openssl rand -hex 32)"
 export UNDELETE_MCP_HOST=127.0.0.1
 ```
@@ -100,15 +101,17 @@ export UNDELETE_MCP_HOST=127.0.0.1
 
 ```bash
 export UNDELETE_RELEASE=1
-export UNDELETE_MCP_REQUIRE_TOKEN=1
 export UNDELETE_MCP_TOKEN=test-token-not-for-prod
-# Start: python3 src/cli.py mcp   (or mcp_server)
-# Call a tool without token → must refuse
-# Call with correct token → allowed under sandbox
+# stdio (default): python3 src/cli.py mcp
+# HTTP:           python3 src/cli.py mcp --http --host 127.0.0.1 --port 8000
+# HTTP without Authorization header → 401
+# HTTP with "Authorization: Bearer $UNDELETE_MCP_TOKEN" → allowed under sandbox
 ```
 
-- [ ] Refuse without token under release
-- [ ] Refuse with wrong token
+- [ ] stdio starts with no token and opens no socket
+- [ ] HTTP refuses to start without `UNDELETE_MCP_TOKEN`
+- [ ] HTTP rejects a missing/wrong Bearer header with 401
+- [ ] HTTP accepts the correct Bearer header
 - [ ] Bind is localhost unless explicitly overridden **and** justified
 
 ---

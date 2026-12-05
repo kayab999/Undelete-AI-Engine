@@ -1,46 +1,56 @@
 # ADR-010 — MCP transport: stdio by default, HTTP opt-in
 
-**Status:** Proposed (plan task 1.3)  
-**Date:** 2026-12-05  
-**Supersedes:** none  
+**Status:** Accepted and implemented (plan task 1.3)
+
+**Date:** 2026-12-05
+
+**Supersedes:** none
+
 **Related:** `docs/security/THREAT_MODEL.md`, `src/mcp_server.py`, `src/cli.py`
 
 ## Context
 
-The MCP server is built on FastMCP. Two facts matter and one common assumption is wrong:
+The MCP server is built on the MCP SDK's `mcp.server.fastmcp.FastMCP`. Three facts
+matter and one common assumption is wrong:
 
-1. **FastMCP already defaults to stdio.** `FastMCP.run()` uses
-   `fastmcp.settings.transport`, whose default is `"stdio"`. The current
-   `undeletion-ai mcp` command therefore does **not** open a network port by default.
-2. **The current code still imposes token auth on stdio.** In release/frozen builds,
-   `MCP_REQUIRE_TOKEN` is true, and `_check_mcp_auth()` rejects every tool call unless
-   `UNDELETE_MCP_TOKEN` is set and passed as the `auth_token` argument of each tool.
-   The CLI also refuses to start when the token is unset. That is unnecessary for a
-   local pipe and pushes a secret into agent tool arguments and transcripts.
-3. **HTTP is not exposed by the CLI.** `mcp` is constructed with host/port, but
-   `mcp_instance.run()` is called without a transport, so HTTP is not reachable from
+1. **The SDK already defaults to stdio.** `FastMCP.run(transport="stdio")` is the
+   default, and the shipped `undeletion-ai mcp` command therefore did **not** open a
+   network port even before this ADR.
+2. **The old code still imposed token auth on stdio.** In release/frozen builds,
+   `MCP_REQUIRE_TOKEN` was true, and `_check_mcp_auth()` rejected every tool call unless
+   `UNDELETE_MCP_TOKEN` was set and passed as the `auth_token` argument of each tool.
+   The CLI also refused to start when the token was unset. That was unnecessary for a
+   local pipe and pushed a secret into agent tool arguments and transcripts.
+3. **The module entry point was the exception.** `python -m src.mcp_server` called
+   `mcp.run(transport="sse")`, so a direct invocation did open a network listener.
+   That path is now stdio unless `--http` is passed explicitly.
+4. **HTTP was not exposed by the CLI.** `mcp` was constructed with host/port, but
+   `mcp_instance.run()` was called without a transport, so HTTP was unreachable from
    the shipped command.
 
-The audit’s “HTTP by default” premise is incorrect; the real problem is **token
-handling on a stdio transport** and the lack of an explicit, safe HTTP opt-in.
+The audit’s “HTTP by default” premise is inaccurate for the CLI; the real problems were
+**token handling on a stdio transport**, the SSE `__main__` default, and the lack of an
+explicit, safe HTTP opt-in.
 
 ## Decision
 
 1. **stdio is the default and requires no token.**
    `undeletion-ai mcp` speaks MCP over stdin/stdout, binds no port, and does not read
-   or require `UNDELETE_MCP_TOKEN`. The `auth_token` tool argument is removed from
-   stdio tool schemas.
+   or require `UNDELETE_MCP_TOKEN`. The `auth_token` tool argument remains in the
+   schema for one deprecation release but is ignored.
 2. **HTTP is explicit and authenticated.**
    `undeletion-ai mcp --http [--host 127.0.0.1] [--port 8000]` requires
    `UNDELETE_MCP_TOKEN` and authenticates every request with
    `Authorization: Bearer <token>` at the ASGI layer. The token never appears in a
    tool argument or tool result.
 3. **Deprecation, not a flag day.**
-   For one release, `auth_token` remains accepted but ignored in stdio and rejected in
-   HTTP with a warning telling the caller to use the header. It is removed in v1.2.
+   For one release, `auth_token` remains accepted and triggers a one-time warning; it
+   has no effect. HTTP callers must use the header. It is removed in v1.2.
 4. **HTTP defaults to loopback.**
    Binding to a non-loopback address requires an explicit `--host` plus a token; in
-   release mode a non-loopback bind without a token is a startup error.
+   release mode a non-loopback bind is a startup error. A dev-only non-loopback bind
+   logs a warning and disables the localhost DNS-rebinding allowlist, because the
+   reachable interface address is not known in advance.
 
 ## Transport matrix
 
@@ -56,65 +66,63 @@ handling on a stdio transport** and the lack of an explicit, safe HTTP opt-in.
 - Default installs have no listening socket and no MCP secret to manage.
 - Existing HTTP deployments must add `--http` and send a Bearer header.
 - Existing agents that pass `auth_token` keep working for one release with a warning.
-- `_AUTH_FAILURES` becomes HTTP-only and must be protected by a lock (per-client key,
-  not a single global list).
+- The legacy `_AUTH_FAILURES` list remains only for the deprecated helper; HTTP auth
+  uses `BearerAuthMiddleware` with a per-client failure window under a lock.
 - **Dependency caveat:** stdio does **not** remove `authlib`, `PyJWT`, or
   `cryptography`. `mcp==1.29.0` requires `pyjwt[crypto]` unconditionally, and
   `fastmcp==3.4.5` pulls `fastmcp-slim[client,server]`, whose `client`/`server` extras
   include `authlib`. Removing those packages requires upstream extras or replacing the
   SDK; do not claim that 1.3 eliminates those advisories.
 
-## Implementation sketch
+## Implementation
 
 `src/mcp_server.py`:
 
 ```python
-def check_http_auth(authorization: str | None) -> str | None:
-    """Validate a Bearer header. Only used for the HTTP transport."""
-    ...
-
-def build_app():
-    """Return the FastMCP ASGI app with Bearer middleware."""
-    ...
-
-def run(transport: str = "stdio", host: str = "127.0.0.1", port: int = 8000) -> None:
+def run_server(transport="stdio", host=None, port=None) -> None:
     if transport == "stdio":
-        mcp.run(transport="stdio", show_banner=False)
+        mcp.run(transport="stdio")          # no token, no socket
         return
-    if not os.getenv("UNDELETE_MCP_TOKEN", "").strip():
-        raise SystemExit("HTTP MCP requires UNDELETE_MCP_TOKEN")
-    mcp.run(transport="http", host=host, port=port)
+    token = os.getenv("UNDELETE_MCP_TOKEN", "").strip()
+    if not token:
+        raise SystemExit("HTTP MCP requires UNDELETE_MCP_TOKEN.")
+    if os.getenv("UNDELETE_RELEASE") == "1" and host not in LOOPBACK:
+        raise SystemExit("Release HTTP MCP must bind to loopback.")
+    app = BearerAuthMiddleware(mcp.streamable_http_app(), token)
+    uvicorn.run(app, host=host or "127.0.0.1", port=port or 8000)
 ```
 
-Tool signatures drop `auth_token` (or keep it `deprecated=True` for one release).
-`src/cli.py` exposes `--http/--stdio`, `--host`, `--port`; the default is stdio and it
-must not require `UNDELETE_MCP_TOKEN`.
+`BearerAuthMiddleware` checks `Authorization: Bearer <token>` in constant time,
+returns 401 without echoing the credential, and applies a per-client 429 window.
+`src/cli.py` exposes `--http`, `--host`, `--port`; the default is stdio and never
+requires `UNDELETE_MCP_TOKEN`. `python -m src.mcp_server` follows the same default.
 
-Errors are sanitised before returning: no `str(e)` with allowed roots, no raw
-exception text, no raw filenames. Filenames are length-capped and control characters
-escaped.
+Tool signatures keep `auth_token` for one release. Providing it logs a one-time
+deprecation warning and has no effect. Errors are sanitised: no `str(e)` with allowed
+roots, no raw exception text, no raw filenames. Schema validation errors return only
+the exception class. Filenames are length-capped and control characters escaped.
 
 ## Acceptance tests
 
-Create `tests/test_mcp_transport.py`:
+Implemented in `tests/test_mcp_transport.py`:
 
-1. `undeletion-ai mcp` with no token starts in stdio mode and does not bind a socket.
-2. In stdio mode, a tool call succeeds with no `auth_token` argument.
-3. `--http` without `UNDELETE_MCP_TOKEN` exits non-zero (release and dev).
-4. `--http` with a wrong/missing Bearer header returns 401 and does not execute the tool.
-5. `--http` with the correct Bearer header executes the tool.
-6. A deprecated `auth_token` argument is accepted in stdio with a warning and ignored.
-7. Error responses never contain `Allowed roots`, absolute paths, or exception reprs.
-8. Concurrent bad-auth requests are rate-limited under a lock (no lost increments).
-9. Returned filenames containing `\n`, `\r`, and control characters are escaped.
-10. `--http --host 0.0.0.0` without a token fails closed.
+1. stdio with no token starts and does not require `MCP_REQUIRE_TOKEN`.
+2. HTTP without `UNDELETE_MCP_TOKEN` exits non-zero.
+3. A wrong/missing Bearer header returns 401 and never echoes the credential.
+4. The correct Bearer header reaches the ASGI app.
+5. Repeated bad auth returns 429, and the correct token still works.
+6. `UNDELETE_RELEASE=1` + non-loopback bind fails closed.
+7. Unknown transports are rejected.
+8. `auth_token` produces one warning and no effect.
+9. Error responses contain only the exception class, never paths.
+10. Returned filenames escape `\n`, `\r`, separators, and are capped at 255.
+11. Cache TTL pruning runs under the cache lock.
 
 ## Rollout
 
-1. Land transport plumbing + tests behind the existing command.
-2. Update `USER_MANUAL.md`, `README.md`, and `HANDOFF` with stdio/HTTP examples.
-3. One release with `auth_token` deprecation warning.
-4. Remove `auth_token` and the stdio token path.
+1. **Done:** transport plumbing, tests, README, `USER_MANUAL.md`, deploy checklist.
+2. One release with the `auth_token` deprecation warning.
+3. Remove `auth_token` and the legacy helper in v1.2.
 
 ## Rejected alternatives
 

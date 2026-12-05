@@ -64,6 +64,10 @@ change the public CLI/GUI/MCP workflow.
 
 ### MCP security
 
+- **MCP now defaults to stdio with no token and no network listener.** HTTP is
+  explicit (`mcp --http`) and authenticates every request with
+  `Authorization: Bearer` backed by `UNDELETE_MCP_TOKEN`; release builds refuse a
+  non-loopback bind. The `auth_token` tool argument is deprecated and ignored.
 - A valid token is accepted before failure-lockout accounting, so unrelated bad
   attempts cannot deny a legitimate caller.
 - Engine-owned cache cleanup accepts only exact
@@ -140,7 +144,8 @@ Full detail: [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md),
 
 ## Upgrade from v1.0.0
 
-- Public CLI, GUI, and MCP entry points are unchanged.
+- Public CLI and GUI entry points are unchanged. The MCP command keeps stdio as its
+  default and adds `--http/--host/--port`; stdio no longer requires a token.
 - Internal importers of `src.services.bridge` must import from
   `src.repair.backends` instead; the compatibility shim is retired.
 - Checkpoints are written as schema version 2; version 1 checkpoints remain
