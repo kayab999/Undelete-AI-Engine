@@ -18,6 +18,7 @@ it is updated manually; after that, CI generates the “Verified facts” block.
 | Ruff | clean with the current narrow rule set (`F,E4,E7,E9`) | `ruff check src/ tests/` |
 | Bandit | 0 medium/high; 23 low | `bandit -c bandit.yaml -r src/ -ll` |
 | Layer probe | clean | `python3 scripts/check_layering.py` |
+| CI (Tribunal) | **green** on `main` | GitHub Actions run 47495030194 |
 | Dependency audit | **97 advisories in 12 packages** (snapshot) | `pip-audit -r requirements.lock` |
 | `torch` / `torchvision` | not auditable by pip-audit | CPU wheels from the PyTorch index |
 | mypy | **27 errors** (`--ignore-missing-imports`), **32** default; not a gate | `mypy src` |
