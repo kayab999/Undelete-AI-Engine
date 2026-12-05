@@ -93,6 +93,18 @@ class TestFrameLengthIPC:
         with pytest.raises(ValueError, match="exceeds max"):
             receiver.recv()
 
+    def test_decoded_frame_at_max_size_accepted_one_over_rejected(self):
+        payload = b'{"k": "v"}'
+
+        at_limit = mp.Queue()
+        at_limit.put(struct.pack(HEADER_FORMAT, len(payload)) + payload)
+        assert SafeReceiver(at_limit, max_size=len(payload)).recv() == {"k": "v"}
+
+        over_limit = mp.Queue()
+        over_limit.put(struct.pack(HEADER_FORMAT, len(payload)) + payload)
+        with pytest.raises(ValueError, match="exceeds max"):
+            SafeReceiver(over_limit, max_size=len(payload) - 1).recv()
+
     def test_short_frame_rejected(self):
         q = mp.Queue()
         receiver = SafeReceiver(q)

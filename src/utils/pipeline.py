@@ -32,6 +32,46 @@ def _worker_cpu_limit_seconds() -> int:
     return int(os.getenv("UNDELETE_WORKER_CPU_SEC", "1800"))
 
 
+def _worker_nofile_limit() -> int:
+    return int(os.getenv("UNDELETE_WORKER_NOFILE", "256"))
+
+
+def _worker_nproc_limit() -> int:
+    return int(os.getenv("UNDELETE_WORKER_NPROC", "4096"))
+
+
+def _apply_worker_rlimits() -> None:
+    """Bound what a compromised worker can consume or spawn.
+
+    RLIMIT_AS/RLIMIT_CPU are hard requirements. RLIMIT_CORE/NOFILE/NPROC are
+    best-effort: an unusual host limit must not stop a recovery, but a failure
+    is logged. Both the soft and hard limit are set so the worker cannot raise
+    them back.
+    """
+    import resource
+
+    mem_limit = _worker_mem_limit_bytes()
+    cpu_limit = _worker_cpu_limit_seconds()
+    resource.setrlimit(resource.RLIMIT_AS, (mem_limit, mem_limit))
+    resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit, cpu_limit))
+
+    for name, value in (
+        ("RLIMIT_CORE", 0),
+        ("RLIMIT_NOFILE", _worker_nofile_limit()),
+        ("RLIMIT_NPROC", _worker_nproc_limit()),
+    ):
+        limit = getattr(resource, name, None)
+        if limit is None:
+            continue
+        try:
+            _, hard = resource.getrlimit(limit)
+            if hard != resource.RLIM_INFINITY:
+                value = min(value, hard)
+            resource.setrlimit(limit, (value, value))
+        except (OSError, ValueError) as e:
+            logger.warning("Worker: could not apply %s: %s", name, e)
+
+
 def _arena_reset_interval() -> int:
     return int(os.getenv("UNDELETE_ARENA_RESET_INTERVAL", str(ARENA_RESET_INTERVAL)))
 
@@ -53,16 +93,12 @@ def worker_process(
     """
     import signal
     import gc
-    import resource
 
     if max_iterations is None:
         max_iterations = _arena_reset_interval()
     signal.signal(signal.SIGINT, signal.SIG_IGN)
 
-    mem_limit = _worker_mem_limit_bytes()
-    cpu_limit = _worker_cpu_limit_seconds()
-    resource.setrlimit(resource.RLIMIT_AS, (mem_limit, mem_limit))
-    resource.setrlimit(resource.RLIMIT_CPU, (cpu_limit, cpu_limit))
+    _apply_worker_rlimits()
 
     pid = os.getpid()
     model = None

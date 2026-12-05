@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import os
+
 import magic
+
+# libmagic only needs a header; never hand it an unbounded recovered blob.
+_MAGIC_PROBE_BYTES = int(os.getenv("UNDELETE_MAGIC_PROBE_BYTES", str(1024 * 1024)))
 
 
 class FileValidator:
@@ -17,7 +22,7 @@ class FileValidator:
         if not data or not self.target_mime:
             return 0.0
         try:
-            detected = self.magic_checker.from_buffer(data)
+            detected = self.magic_checker.from_buffer(data[:_MAGIC_PROBE_BYTES])
             return 0.5 if self.target_mime in detected else 0.0
         except Exception:
             return 0.0
